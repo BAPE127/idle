@@ -358,8 +358,8 @@ balance = dict(
  prestige=dict(req_asc=6, cap_bonus=20, stat_per_tier=0.35, refund=0.8, points=lambda r, t: 0, max_tier=10),
  level=dict(exp=[30,1.4], gold=[12,1.4], step_stat=0.10),
  enhance=dict(max=15, ore=[6,1.35], gold=[150,1.3], per_level=0.08),
- idle=dict(base_cap_h=12, gold_per_min=60, exp_per_min=35, ore_per_hr=6, stone_per_hr=1.4, ess_per_hr=1.2, scroll_per_hr=0.5, item_per_hr=0.9, growth=0.032),
- stage_k=0.03, crit_dmg=1.5, energy=dict(max=100, per_hit=12, per_hurt=6), battle_time=90)
+ idle=dict(base_cap_h=12, gold_per_min=50, exp_per_min=95, ore_per_hr=6, stone_per_hr=1.4, ess_per_hr=1.2, scroll_per_hr=0.5, item_per_hr=0.9, growth=0.032),
+ stage_k=0.03, crit_dmg=1.5, energy=dict(max=100, per_hit=6, per_hurt=3), battle_time=90)
 balance["prestige"].pop("points"); balance["prestige"]["points_base"] = 10
 dump("balance.json", dict(balance=balance, elements=elements, faction_bonus=fac_bonus, synergies=synergies, mixed=mixed, formations=formations, perks=perks,
      factions=[{k: v for k, v in f.items()} for f in FACTIONS]))
