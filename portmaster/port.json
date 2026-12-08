@@ -1,0 +1,18 @@
+{
+  "version": 2,
+  "name": "eternaldominion.zip",
+  "items": ["EternalDominion.sh", "eternaldominion"],
+  "items_opt": null,
+  "attr": {
+    "title": "Eternal Dominion",
+    "porter": "Eternal Dominion project",
+    "desc": "Original idle fantasy RPG: collect 120 heroes, clear 160 stages, climb towers and earn while offline. Procedural 2.5D graphics and audio; no external assets.",
+    "inst": "Unzip into your ports folder. Fully offline; saves are stored in eternaldominion/save.",
+    "genres": ["rpg", "strategy"],
+    "image": {},
+    "rtr": false,
+    "exp": false,
+    "runtime": null,
+    "reqs": []
+  }
+}

@@ -1,0 +1,31 @@
+#!/bin/bash
+# PortMaster launcher for Eternal Dominion (aarch64, SDL2, controller-only).
+XDG_DATA_HOME=${XDG_DATA_HOME:-$HOME/.local/share}
+if [ -d "/opt/system/Tools/PortMaster/" ]; then controlfolder="/opt/system/Tools/PortMaster"
+elif [ -d "/opt/tools/PortMaster/" ]; then controlfolder="/opt/tools/PortMaster"
+elif [ -d "$XDG_DATA_HOME/PortMaster/" ]; then controlfolder="$XDG_DATA_HOME/PortMaster"
+else controlfolder="/roms/ports/PortMaster"; fi
+[ -f "$controlfolder/control.txt" ] && source "$controlfolder/control.txt"
+[ -f "${controlfolder}/mod_${CFW_NAME}.txt" ] && source "${controlfolder}/mod_${CFW_NAME}.txt"
+[ -n "$(type -t get_controls)" ] && get_controls
+
+GAMEDIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/eternaldominion"
+cd "$GAMEDIR" || exit 1
+mkdir -p "$GAMEDIR/save"
+exec > >(tee "$GAMEDIR/log.txt") 2>&1
+
+export ED_HOME="$GAMEDIR"
+export ED_SAVE="$GAMEDIR/save"
+export LD_LIBRARY_PATH="$GAMEDIR/libs:$LD_LIBRARY_PATH"
+# The game reads the pad through SDL's GameController API; PortMaster supplies the mapping for this device.
+export SDL_GAMECONTROLLERCONFIG="$sdl_controllerconfig"
+# Prefer the device's own SDL2 (set by PortMaster runtimes); fall back to software rendering only if asked.
+[ -n "$ED_SOFTWARE" ] && SOFT="--software"
+
+chmod +x ./eternaldominion
+$GPTOKEYB "eternaldominion" &   # provides the Select+Start (hotkey+start) emergency exit; the game itself reads the pad via SDL
+./eternaldominion $SOFT
+RC=$?
+pm_finish 2>/dev/null
+kill -9 $(pidof gptokeyb) 2>/dev/null
+exit $RC
