@@ -44,11 +44,13 @@ int main(int argc, char** argv) {
         i64 t = ticksMs(); float dt = clampv((t - last) / 1000.f, 0.001f, 0.1f); last = t; if (!script.empty()) dt = 1.f / 30;
         if (!script.empty()) { input.resetInject(); if (hold > 0) { input.inject(heldB, true); hold--; } else if (wait > 0) wait--; else if (si < steps.size()) { std::string s = steps[si++].tok; Btn b; if (btnFrom(s, b)) { heldB = b; hold = 3; wait = 4; input.inject(b, true); } else if (s[0] == 'W') wait = atoi(s.c_str() + 1); else if (s[0] == 'S') { /* screenshot after this frame is drawn */ steps[si - 1].n = 1; } }
         }
-        input.poll(dt); gfx.begin(C(0, 0, 0)); app.frame(dt); gfx.end();
+        { Uint64 f0 = SDL_GetPerformanceCounter(); input.poll(dt); gfx.begin(C(0, 0, 0)); app.frame(dt); gfx.end(); g_perf.add(2, (SDL_GetPerformanceCounter() - f0) * 1000.0 / SDL_GetPerformanceFrequency()); }
         if (!script.empty() && si > 0 && steps[si - 1].n == 1 && steps[si - 1].tok[0] == 'S') { steps[si - 1].n = 2; gfx.begin(C(0, 0, 0)); app.frame(0.0001f); std::string f = shotDir + "/" + steps[si - 1].tok.substr(1) + ".bmp"; gfx.saveShot(f); gfx.end(); }
         if (input.screenshot) gfx.saveShot("shot_" + std::to_string(frame) + ".bmp");
         frame++; if (maxFrames > 0 && frame >= maxFrames) break; if (!script.empty() && si >= steps.size() && wait == 0 && hold == 0) break;
         if (script.empty() && !soft) { i64 spent = ticksMs() - t; if (spent < 8) SDL_Delay(8 - (Uint32)spent); } else if (script.empty()) { i64 spent = ticksMs() - t; if (spent < 16) SDL_Delay(16 - (Uint32)spent); }
     }
-    app.save(); input.shutdown(); Audio::shutdown(); gfx.shutdown(); SDL_Quit(); return exitCode;
+    app.save(); LOGF("exit after %d frames", frame);
+    if (getenv("ED_PERF")) { const char* nm[3] = {"sim+fx", "draw", "whole frame (incl. present)"}; for (int k = 0; k < 3; k++) if (g_perf.n[k]) fprintf(stderr, "PERF %s: frames=%ld avg=%.2fms max=%.2fms\n", nm[k], g_perf.n[k], g_perf.sum[k] / g_perf.n[k], g_perf.mx[k]); }
+    input.shutdown(); Audio::shutdown(); gfx.shutdown(); SDL_Quit(); return exitCode;
 }

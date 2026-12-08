@@ -26,3 +26,5 @@ i64 nowSec() { return (i64)time(nullptr); }
 int dayKey(i64 t) { time_t tt = (time_t)t; struct tm lt; localtime_r(&tt, &lt); return (lt.tm_year + 1900) * 10000 + (lt.tm_mon + 1) * 100 + lt.tm_mday; }
 int weekKey(i64 t) { time_t tt = (time_t)t; struct tm lt; localtime_r(&tt, &lt); return (lt.tm_year + 1900) * 100 + (lt.tm_yday / 7); }
 i64 ticksMs() { return (i64)(SDL_GetPerformanceCounter() * 1000ull / SDL_GetPerformanceFrequency()); }
+
+PerfStats g_perf;

@@ -18,7 +18,7 @@ bool Gfx::init(bool fullscreen, bool soft, const std::string& assets, std::strin
     if (!ren) ren = SDL_CreateRenderer(win, -1, SDL_RENDERER_SOFTWARE);
     if (!ren) { err = SDL_GetError(); return false; }
     SDL_RenderSetLogicalSize(ren, SCR_W, SCR_H); SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_BLEND); SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "1");
-    SDL_RendererInfo ri; SDL_GetRendererInfo(ren, &ri); software = (ri.flags & SDL_RENDERER_SOFTWARE) != 0; SDL_version v; SDL_GetVersion(&v); g_geomFn = (RenderGeomFn)SDL_LoadFunction(nullptr, "SDL_RenderGeometry"); geom = g_geomFn != nullptr && (v.major > 2 || v.minor > 0 || v.patch >= 18);
+    SDL_RendererInfo ri; SDL_GetRendererInfo(ren, &ri); software = (ri.flags & SDL_RENDERER_SOFTWARE) != 0; SDL_version v; SDL_GetVersion(&v); g_geomFn = (RenderGeomFn)SDL_LoadFunction(nullptr, "SDL_RenderGeometry"); geom = g_geomFn != nullptr && !getenv("ED_NOGEOM") && !software && (v.major > 2 || v.minor > 0 || v.patch >= 18);
     LOGF("renderer: %s (SDL %d.%d.%d, geometry=%d)", ri.name, v.major, v.minor, v.patch, geom);
     SDL_Surface* s = SDL_LoadBMP((assets + "/font.bmp").c_str()); if (!s) { err = std::string("font.bmp: ") + SDL_GetError(); return false; }
     SDL_Surface* rgba = SDL_CreateRGBSurfaceWithFormat(0, s->w, s->h, 32, SDL_PIXELFORMAT_RGBA32); SDL_LockSurface(s); SDL_LockSurface(rgba);

@@ -42,3 +42,7 @@ extern bool g_verbose;
 extern bool g_devUlt;        // --ultdemo: heroes start battles with nearly full energy (presentation demos / screenshots)
 extern int g_devCleared;     // --cleared N: unlock campaign up to stage N (dev screenshots only)
 #define LOGF(...) do { fprintf(stderr, __VA_ARGS__); fputc('\n', stderr); } while (0)
+
+// Battle frame-cost statistics (raw ms per frame), printed at exit when ED_PERF is set.
+struct PerfStats { double sum[3] = {0, 0, 0}, mx[3] = {0, 0, 0}; long n[3] = {0, 0, 0}; void add(int k, double ms) { sum[k] += ms; n[k]++; if (ms > mx[k]) mx[k] = ms; } };
+extern PerfStats g_perf;

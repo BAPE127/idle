@@ -172,7 +172,7 @@ struct BattleScreen : Screen {
         if (!cin && phaseT > 1.4f) { for (auto& u : b.units) if (u.boss && u.alive) { tx = 640 + (vx[u.id] - 640) * 0.5f; ty = 360 + (vy[u.id] - 90 - 360) * 0.4f; tz = 1.12f; break; } }
         float a = clampv(camRate * dt, 0.f, 1.f); cx += (tx - cx) * a; cy += (ty - cy) * a; cz += (tz - cz) * a;
         float tDim = cine.on ? (cine.stage == US_IMPACT ? 90.f : (cine.stage == US_RECOVER ? 90.f * (1 - cine.k) : 150.f)) : 0.f; dimA += (tDim - dimA) * clampv(10 * dt, 0.f, 1.f); letter += ((cine.on ? 1.f : 0.f) - letter) * clampv(8 * dt, 0.f, 1.f);
-        perfUpd = perfUpd * 0.95f + 0.05f * (float)((SDL_GetPerformanceCounter() - t0) * 1000.0 / SDL_GetPerformanceFrequency());
+        { float ms = (float)((SDL_GetPerformanceCounter() - t0) * 1000.0 / SDL_GetPerformanceFrequency()); perfUpd = perfUpd * 0.95f + 0.05f * ms; g_perf.add(0, ms); }
     }
     void manualInput() {
         std::vector<int> ready; for (auto& u : b.units) if (u.side == 0 && u.alive && !u.summoned && u.ult) ready.push_back(u.id); if (ready.empty()) return;
@@ -253,7 +253,7 @@ struct BattleScreen : Screen {
             gfx.rrect(x, y, w, 62, 8, C(10, 10, 24, 220)); if (rdy) gfx.rrect(x - 2, y - 2, w + 4, 66, 9, alpha(C(255, 220, 70), (int)(70 + 120 * pr))); if (s) gfx.rrectLine(x, y, w, 62, 8, ui::cGold, 3);
             if (u.hd) drawPortrait(*u.hd, x + 4, y + 3, w - 8, 40, !rdy, app.time); ui::bar(x + 4, y + 47, w - 8, 8, (float)(u.energy / 100.0), rdy ? C(255, 220, 70) : C(90, 150, 255)); if (rdy) gfx.text("X", x + w - 12, y + 1, 14, C(255, 230, 120), AL_CENTER); } }
     void draw() override {
-        double t0 = SDL_GetPerformanceCounter(); drawWorld(); drawHud(); if (showResult) drawResult(); perfDraw = perfDraw * 0.95f + 0.05f * (float)((SDL_GetPerformanceCounter() - t0) * 1000.0 / SDL_GetPerformanceFrequency()); }
+        double t0 = SDL_GetPerformanceCounter(); drawWorld(); drawHud(); if (showResult) drawResult(); { float ms = (float)((SDL_GetPerformanceCounter() - t0) * 1000.0 / SDL_GetPerformanceFrequency()); perfDraw = perfDraw * 0.95f + 0.05f * ms; g_perf.add(1, ms); } }
     void drawResult() {
         gfx.rect(0, 0, SCR_W, SCR_H, C(0, 0, 0, 150)); bool win = b.heroWin; float w = 700, h = 400, x = (SCR_W - w) / 2, y = 130; ui::panel(x, y, w, h, win ? ui::cGold : ui::cBad);
         ui::bigText(win ? "VICTORY" : (b.timedOut ? "TIME UP" : "DEFEAT"), SCR_W / 2.f, y + 14, 60, win ? ui::cGold : ui::cBad); float yy = y + 90;
