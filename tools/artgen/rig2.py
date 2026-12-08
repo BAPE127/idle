@@ -183,7 +183,7 @@ def head_parts(S, parent):
             for i, (fx, fy) in enumerate([(-hr * 0.8, cy - hr * 0.9), (hr * 0.2, cy - hr * 1.3), (hr * 0.9, cy - hr * 0.8)]):
                 for k in range(5): a = k * 1.2566; paint(cv, ellipse((fx + math.cos(a) * 3.4, fy + math.sin(a) * 3.4), 2.8, 2.0, a), (255, 160, 200), outline=0.4, rim=(255, 230, 240))
                 dot(cv, (fx, fy), 1.8, (255, 230, 120))
-    out.append(Part('head', parent, 0, -50, 'head', 6, (-hr * 3.2, cy - hr * 3.8, hr * 3.2, 10), hd))
+    out.append(Part('head', parent, 0, -53, 'head', 8, (-hr * 3.2, cy - hr * 3.8, hr * 3.2, 10), hd))
     return out
 
 def halo_part(S, parent):

@@ -10,7 +10,7 @@ def default_spec(**kw):
              crown=False, antlers=False, flowers=False, horns=False, scale=1.0, floaty=0, off='none', name='x')
     S.update(kw)
     b = S['build']
-    dims = {'avg': (24, 11, 13, 14.5, 5.8, 5.4), 'slim': (16.5, 10.5, 13.5, 12, 4.6, 4.6), 'bulky': (28, 20, 22, 14, 8, 7.2), 'small': (17, 11.5, 14.5, 13.5, 5, 4.8)}[b]
+    dims = {'avg': (24, 11, 13, 18.5, 5.8, 5.4), 'slim': (16.5, 10.5, 13.5, 16.5, 4.6, 4.6), 'bulky': (28, 20, 22, 17.5, 8, 7.2), 'small': (17, 11.5, 14.5, 13.5, 5, 4.8)}[b]
     S['sw'], S['ww'], S['hw'], S['hr'], S['arm_r'], S['leg_r'] = dims; S['ulen'], S['llen'] = 34, 32
     if b == 'small': S['scale'] *= 0.86
     if S['tier'] >= 6: S['scale'] *= 1.32
