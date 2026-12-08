@@ -7,11 +7,11 @@ static std::string exeDir() { char buf[1024]; ssize_t n = readlink("/proc/self/e
 static bool exists(const std::string& p) { return access(p.c_str(), R_OK) == 0; }
 
 int main(int argc, char** argv) {
-    std::string base = exeDir(), data, assets, saveDir, script, shotDir; bool windowed = false, soft = false, noAudio = false; int maxFrames = -1;
+    std::string openName, base = exeDir(), data, assets, saveDir, script, shotDir; bool windowed = false, soft = false, noAudio = false; int maxFrames = -1;
     if (getenv("ED_HOME")) base = getenv("ED_HOME");
     for (int i = 1; i < argc; i++) { std::string a = argv[i]; auto nx = [&]() { return i + 1 < argc ? std::string(argv[++i]) : std::string(); };
         if (a == "--data") data = nx(); else if (a == "--save") saveDir = nx(); else if (a == "--windowed") windowed = true; else if (a == "--software") soft = true; else if (a == "--no-audio") noAudio = true;
-        else if (a == "--script") script = nx(); else if (a == "--shots") shotDir = nx(); else if (a == "--frames") maxFrames = atoi(nx().c_str()); else if (a == "-v") g_verbose = true; else if (a == "--ultdemo") g_devUlt = true; else if (a == "--cleared") g_devCleared = atoi(nx().c_str()); }
+        else if (a == "--script") script = nx(); else if (a == "--shots") shotDir = nx(); else if (a == "--frames") maxFrames = atoi(nx().c_str()); else if (a == "-v") g_verbose = true; else if (a == "--ultdemo") g_devUlt = true; else if (a == "--open") openName = nx(); else if (a == "--cleared") g_devCleared = atoi(nx().c_str()); }
     if (data.empty()) { for (std::string d : {base + "/data", base + "/../data", std::string("data")}) if (exists(d + "/balance.json")) { data = d; break; } }
     assets = data.empty() ? "assets" : data + "/../assets"; if (!exists(assets + "/font.bmp")) for (std::string d : {base + "/assets", std::string("assets")}) if (exists(d + "/font.bmp")) { assets = d; break; }
     if (saveDir.empty()) saveDir = getenv("ED_SAVE") ? getenv("ED_SAVE") : base + "/save";
@@ -26,7 +26,15 @@ int main(int argc, char** argv) {
     i64 now = nowSec(), away = G.lastWall > 0 && now > G.lastWall ? now - G.lastWall : 0; if (G.lastWall > now) LOGF("clock moved backwards (%lld s); ignoring", (long long)(G.lastWall - now));
     double before = G.idleSec; R::idleAdvance((double)away); R::dailyRollover(); G.lastWall = now; double gained = G.idleSec - before; R::checkAchievements();
     app.push(makeHub()); if (G.flags.count("new")) { G.flags.erase("new"); app.push(makeMessage("Welcome to Eternal Dominion", {"Summon heroes, build a team, and push the campaign.", "Your heroes keep earning while you are away.", "START opens the menu. SELECT edits your team."}, ui::cGold)); }
-    if (away >= 60 && gained > 30) app.push(makeIdle(true));
+    if (!openName.empty()) {   // developer shortcut for screenshots/tests: --open <screen>
+        G.flags.insert("seen_region_0"); while (app.st.size() > 1) app.st.pop_back();
+        struct N { const char* n; std::function<Screen*()> f; }; std::vector<int> all; for (size_t i = 0; i < DB.heroes.size(); i++) all.push_back((int)i);
+        std::vector<N> tbl = {{"heroes", [] { return makeHeroes(); }}, {"detail", [&] { return makeHeroDetail(all, 0, 0); }}, {"skills", [&] { return makeHeroDetail(all, 0, 1); }}, {"upgrade", [&] { return makeHeroDetail(all, 0, 2); }}, {"herogear", [&] { return makeHeroDetail(all, 0, 3); }}, {"lore", [&] { return makeHeroDetail(all, 0, 4); }},
+            {"equipment", [] { return makeEquipment(); }}, {"summon", [] { return makeSummon(false); }}, {"forge", [] { return makeSummon(true); }}, {"idle", [] { return makeIdle(false); }}, {"welcome", [] { return makeIdle(true); }}, {"modes", [] { return makeModes(); }}, {"tower", [] { return makeTower(); }}, {"arena", [] { return makeArena(); }},
+            {"hunt", [] { return makeBossHunt(); }}, {"trials", [] { return makeTrials(); }}, {"dungeon", [] { return makeDungeon(); }}, {"daily", [] { return makeDaily(0); }}, {"login", [] { return makeDaily(1); }}, {"profile", [] { return makeProfile(); }}, {"stats", [] { return makeStats(); }},
+            {"settings", [] { return makeSettings(); }}, {"team", [] { return makeTeam(); }}, {"perks", [] { return makePerks(); }}, {"achievements", [] { return makeAchievements(); }}, {"odds", [] { return makeOdds(0); }}, {"history", [] { return makeHistory(); }}, {"campaign", [] { return makeCampaign(); }}};
+        for (auto& e : tbl) if (openName == e.n) { app.push(e.f()); break; } }
+    else if (away >= 60 && gained > 30) app.push(makeIdle(true));
     else if (G.loginClaimedDay != G.dayKeyV) app.push(makeDaily(1));
     // optional scripted run (for automated screenshots / smoke tests)
     struct Step { std::string tok; int n; }; std::vector<Step> steps; { size_t p = 0; while (p < script.size()) { size_t q = script.find(',', p); if (q == std::string::npos) q = script.size(); steps.push_back({script.substr(p, q - p), 0}); p = q + 1; } } size_t si = 0; int wait = 0, frame = 0, hold = 0; Btn heldB = B_COUNT;

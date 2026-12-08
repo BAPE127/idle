@@ -1,5 +1,14 @@
 #include "gfx.h"
 #include <fstream>
+// SDL_RenderGeometry needs SDL >= 2.0.18. Older headers (e.g. the arm64 sysroot) lack it, so the
+// symbol is resolved at runtime; without it the scanline fallback is used.
+#if !SDL_VERSION_ATLEAST(2, 0, 18)
+struct SDL_Vertex { SDL_FPoint position; SDL_Color color; SDL_FPoint tex_coord; };
+#endif
+typedef int (*RenderGeomFn)(SDL_Renderer*, SDL_Texture*, const SDL_Vertex*, int, const int*, int);
+static RenderGeomFn g_geomFn = nullptr;
+static int SDL_RenderGeometryCompat(SDL_Renderer* r, SDL_Texture* t, const SDL_Vertex* v, int nv, const int* i, int ni) { return g_geomFn ? g_geomFn(r, t, v, nv, i, ni) : -1; }
+#define SDL_RenderGeometry SDL_RenderGeometryCompat
 Gfx gfx;
 bool Gfx::init(bool fullscreen, bool soft, const std::string& assets, std::string& err) {
     Uint32 flags = SDL_WINDOW_SHOWN; if (fullscreen) flags |= SDL_WINDOW_FULLSCREEN_DESKTOP;
@@ -9,7 +18,7 @@ bool Gfx::init(bool fullscreen, bool soft, const std::string& assets, std::strin
     if (!ren) ren = SDL_CreateRenderer(win, -1, SDL_RENDERER_SOFTWARE);
     if (!ren) { err = SDL_GetError(); return false; }
     SDL_RenderSetLogicalSize(ren, SCR_W, SCR_H); SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_BLEND); SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "1");
-    SDL_RendererInfo ri; SDL_GetRendererInfo(ren, &ri); software = (ri.flags & SDL_RENDERER_SOFTWARE) != 0; SDL_version v; SDL_GetVersion(&v); geom = (v.major > 2 || v.minor > 0 || v.patch >= 18);
+    SDL_RendererInfo ri; SDL_GetRendererInfo(ren, &ri); software = (ri.flags & SDL_RENDERER_SOFTWARE) != 0; SDL_version v; SDL_GetVersion(&v); g_geomFn = (RenderGeomFn)SDL_LoadFunction(nullptr, "SDL_RenderGeometry"); geom = g_geomFn != nullptr && (v.major > 2 || v.minor > 0 || v.patch >= 18);
     LOGF("renderer: %s (SDL %d.%d.%d, geometry=%d)", ri.name, v.major, v.minor, v.patch, geom);
     SDL_Surface* s = SDL_LoadBMP((assets + "/font.bmp").c_str()); if (!s) { err = std::string("font.bmp: ") + SDL_GetError(); return false; }
     SDL_Surface* rgba = SDL_CreateRGBSurfaceWithFormat(0, s->w, s->h, 32, SDL_PIXELFORMAT_RGBA32); SDL_LockSurface(s); SDL_LockSurface(rgba);

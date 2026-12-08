@@ -47,6 +47,10 @@ void particles(float t, Col c, float cx, float cy, float r, int n);
 std::string heroTitle(const HeroDef& d);
 std::string statStr(const std::string& k, float v);
 }
+// ---- shared helpers for the content screens
+namespace ui { std::string prettyDesc(std::string s); std::vector<std::string> modLines(const Mods& m, int maxLines = 12); }          // "+12.0% Attack" style lines for non-zero modifiers
+namespace ui { std::string costLine(const R::Cost& c, int fac); }                                // "Gold 1.2K, Shards 3" style summary
+struct Pager { int sel = 0, top = 0; void fix(int count, int cols, int rows) { if (count <= 0) { sel = top = 0; return; } sel = clampv(sel, 0, count - 1); int r = sel / cols; if (r < top) top = r; if (r >= top + rows) top = r - rows + 1; top = std::max(0, top); } };
 // ---- modal screens
 Screen* makeConfirm(const std::string& title, const std::string& body, std::function<void()> yes, const char* yesLabel = "Confirm");
 Screen* makeMessage(const std::string& title, const std::vector<std::string>& lines, Col accent = Col{240, 200, 80, 255});
@@ -56,5 +60,5 @@ Screen* makeHub(); Screen* makeCampaign(); Screen* makeHeroes(int pickSlot = -1,
 Screen* makeEquipment(); Screen* makeSummon(bool equip); Screen* makeIdle(bool welcome = false); Screen* makeModes(); Screen* makeTower(); Screen* makeArena(); Screen* makeBossHunt(); Screen* makeTrials();
 Screen* makeDungeon(); Screen* makeDaily(int tab = 0); Screen* makeProfile(); Screen* makeStats(); Screen* makeSettings(); Screen* makeTeam(); Screen* makePerks(); Screen* makeAchievements();
 Screen* makeBattle(const Encounter& e, std::function<void(const Outcome&)> done, bool arenaChain = false);
-Screen* makeOdds(int pool); Screen* makeHistory(); Screen* makeQuickMenu();
+Screen* makeEquipPicker(int hero, int slot); Screen* makeOdds(int pool); Screen* makeHistory(); Screen* makeQuickMenu();
 void startBattle(const Encounter& e, std::function<void(const Outcome&)> done);

@@ -47,8 +47,8 @@ void cost(int c, i64 need, float x, float y, float size, bool left) {
     bool ok = G.cur[c] >= need; std::string s = fmtNum((double)need); float w = gfx.textW(s, size) + size * 1.2f; float sx = left ? x : x - w; curIcon(c, sx + size * 0.5f, y + size * 0.55f, size * 0.95f); gfx.text(s, sx + size * 1.2f, y, size, ok ? cText : cBad);
 }
 void resBar(bool all) {
-    gfx.grad(0, 0, SCR_W, 38, C(6, 6, 16, 235), C(14, 12, 28, 210)); int list[] = {C_GOLD, C_EXP, C_GEMS, C_SCROLL_STD, C_SCROLL_ADV, C_TOK_EQUIP}; float x = 920;
-    int n = all ? 6 : 3; x = SCR_W - 18; for (int i = n - 1; i >= 0; i--) { std::string s = fmtNum((double)G.cur[list[i]]); float w = gfx.textW(s, 21) + 34; x -= w; curIcon(list[i], x + 12, 20, 20); gfx.text(s, x + 28, 7, 21, cText); x -= 6; }
+    int list[] = {C_GOLD, C_EXP, C_GEMS, C_SCROLL_STD, C_SCROLL_ADV, C_TOK_EQUIP}; float x = 920;
+    int n = all ? 6 : 3; { float tw = 20; for (int i = 0; i < n; i++) tw += gfx.textW(fmtNum((double)G.cur[list[i]]), 21) + 40; gfx.grad(SCR_W - tw, 0, tw, 38, C(6, 6, 16, 235), C(14, 12, 28, 210)); } x = SCR_W - 18; for (int i = n - 1; i >= 0; i--) { std::string s = fmtNum((double)G.cur[list[i]]); float w = gfx.textW(s, 21) + 34; x -= w; curIcon(list[i], x + 12, 20, 20); gfx.text(s, x + 28, 7, 21, cText); x -= 6; }
 }
 void bar(float x, float y, float w, float h, float f, Col c, Col bg) { gfx.rrect(x, y, w, h, h / 2, bg); f = clampv(f, 0.f, 1.f); if (f > 0.01f) { gfx.rrect(x, y, std::max(h, w * f), h, h / 2, c); gfx.rrect(x + 2, y + 1, std::max(h - 4, w * f - 4), h * 0.35f, h / 4, C(255, 255, 255, 50)); } }
 struct Toast { std::string s; Col c; float t; }; static std::vector<Toast> toasts;
@@ -77,6 +77,15 @@ int nav(int sel, int count, int cols, bool wrap) {
     if (input.rep(B_UP)) { if (s - cols >= 0) s -= cols; else if (wrap) s = count - 1; }
     if (s != sel) Audio::play(SFX_MOVE, 0.7f); return s;
 }
+std::string prettyDesc(std::string s) {
+    static const std::pair<const char*, const char*> rep[] = {{"atk_pct", "ATK"}, {"hp_pct", "HP"}, {"def_pct", "DEF"}, {"spd_pct", "SPD"}, {"cdmg", "Crit damage"}, {"heal_pow", "healing power"}, {"dmg_red", "damage reduction"}, {"energy_gain", "energy gain"}, {"start_energy", "starting energy"}, {"skill_dmg", "skill damage"}, {"ult_dmg", "ultimate damage"}, {"stun_ch", "stun chance"}, {"bleed_ch", "bleed chance"}, {"lifesteal", "lifesteal"}, {"crit", "crit chance"}, {"pen", "armor pierce"}, {"multi", "multi-hit"}};
+    for (auto& r : rep) { size_t p = 0; std::string k = r.first; while ((p = s.find(k, p)) != std::string::npos) { bool ok = (p == 0 || !isalpha((unsigned char)s[p - 1])) && (p + k.size() >= s.size() || !(isalpha((unsigned char)s[p + k.size()]) || s[p + k.size()] == '_')); if (ok) { s.replace(p, k.size(), r.second); p += strlen(r.second); } else p += k.size(); } } return s; }
+std::vector<std::string> modLines(const Mods& m, int maxLines) {
+    static const char* nm[M_COUNT] = {"Max HP", "Attack", "Defense", "Speed", "Crit chance", "Crit damage", "Healing power", "Damage reduction", "Lifesteal", "Energy gain", "Start energy", "Skill damage", "Ultimate damage", "Armor pierce", "Dodge", "Multi-hit", "Stun chance", "Bleed chance"};
+    std::vector<std::string> out; for (int i = 0; i < M_COUNT && (int)out.size() < maxLines; i++) if (fabsf(m.v[i]) > 1e-4f) out.push_back(i == M_START_ENERGY ? strf("+%d %s", (int)m.v[i], nm[i]) : strf("%+.1f%% %s", m.v[i] * 100, nm[i])); return out; }
+std::string costLine(const R::Cost& c, int fac) {
+    std::string s; auto add = [&](const char* n, int64_t v) { if (v > 0) { if (!s.empty()) s += ", "; s += strf("%s %s", n, fmtNum((double)v).c_str()); } };
+    add("Gold", c.gold); add("EXP", c.exp); add("Shards", c.shards); add("Stones", c.stones); add(fac >= 0 ? DB.factions[fac].shortName.c_str() : "Essence", c.ess); add("Crystals", c.crystals); add("Ore", c.ore); return s; }
 void particles(float t, Col c, float cx, float cy, float r, int n) { for (int i = 0; i < n; i++) { float a = t * (0.6f + (i % 4) * 0.2f) + i * 6.283f / n, rr = r * (0.5f + 0.5f * sinf(t * 1.3f + i * 1.7f)); gfx.circle(cx + cosf(a) * rr, cy + sinf(a) * rr * 0.6f, 2 + (i % 3), alpha(c, 90 + (int)(100 * sinf(t * 3 + i)))); } }
 }
 

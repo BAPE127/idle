@@ -3,3 +3,5 @@ build-arm64/
 dist/
 sysroot/
 *.o
+sysroot-arm64
+build-arm64
