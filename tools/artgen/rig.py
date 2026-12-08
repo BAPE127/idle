@@ -32,6 +32,14 @@ def export(parts, atlas_path, meta_path, header):
     for p in parts: p.render()
     atlas, pos = pack(parts)
     # bleed edge colour into transparent pixels so bilinear filtering never shows dark fringes
+    import numpy as np
+    from PIL import ImageFilter
+    a = np.asarray(atlas, np.float32); al = a[..., 3:4] / 255; pre = Image.fromarray((a[..., :3] * al).astype(np.uint8)); aa = Image.fromarray(a[..., 3].astype(np.uint8))
+    for _ in range(2):
+        pb = np.asarray(pre.filter(ImageFilter.BoxBlur(2)), np.float32); ab = np.asarray(aa.filter(ImageFilter.BoxBlur(2)), np.float32)[..., None] / 255
+        fill = np.clip(pb / np.maximum(ab, 1e-3), 0, 255); m = (a[..., 3:4] < 1)
+        a[..., :3] = np.where(m, fill, a[..., :3]); pre = Image.fromarray((a[..., :3] * (np.maximum(a[..., 3:4], 255 * (ab > 0.02)) / 255)).astype(np.uint8)); aa = Image.fromarray(np.maximum(a[..., 3], 255 * (ab[..., 0] > 0.02)).astype(np.uint8))
+    atlas = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), 'RGBA')
     atlas.save(atlas_path, optimize=True)
     names = [p.name for p in parts]; nodes = []
     for p in sorted(parts, key=lambda q: q.z):

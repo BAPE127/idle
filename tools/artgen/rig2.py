@@ -7,7 +7,23 @@ def torso_draw(S):
     sw, ww, hw = S['sw'], S['ww'], S['hw']; c1, c2, c3 = S['c1'], S['c2'], S['c3']; heavy, robe = S['heavy'], S['robe']; tier = S['tier']; ec = S['elem_col']; skin = S['skin']
     def draw(cv):
         top = -52
-        if robe:
+        if S.get('bare'):
+            body = catmull([(-sw * 0.9, top + 3), (-sw * 0.98, top + 14), (-ww * 1.25, -22), (-ww * 1.05, -4), (-hw * 1.1, 6), (0, 12), (hw * 1.1, 6), (ww * 1.05, -4), (ww * 1.25, -22), (sw * 0.98, top + 14), (sw * 0.9, top + 3), (0, top - 2)], True, 6)
+            skinp(cv, body, skin, grad=(1.08, 0.86))
+            for k in (-1, 1):   # pectoral/ab definition
+                line(cv, [(k * 2.2, -30), (k * 2.4, -12)], 0.7, shadec(skin, 0.62)); line(cv, [(0, -22 + k * 5), (k * 4, -22 + k * 5)], 0.6, shadec(skin, 0.7))
+            line(cv, [(0, top + 14), (0, -2)], 0.8, shadec(skin, 0.6))
+            bra = catmull([(-sw * 0.62, top + 8), (sw * 0.62, top + 8), (sw * 0.66, -40), (0, -34), (-sw * 0.66, -40)], True, 5)
+            (cloth if not heavy else metal)(cv, bra, mix(c1, c2, 0.15), grad=(1.1, 0.8)); trim(cv, [(-sw * 0.62, -40), (0, -34), (sw * 0.66, -40)], c3, 1.5, 1.5)
+            gold(cv, ellipse((0, -36), 3.8, 3.8), outline=0.7); emis(cv, ellipse((0, -36), 2, 2), ec, 3, 1.2)
+            trim(cv, [(-sw * 0.4, top + 4), (-ww * 0.5, -36)], c3, 1.2); trim(cv, [(sw * 0.4, top + 4), (ww * 0.5, -36)], c3, 1.2)
+            emis(cv, ellipse((0, -6), 2.4, 2.4), ec, 3, 1.1)
+            for sx in (-1, 1):   # side-hip loincloth tassets + belt chains
+                cloth(cv, catmull([(sx * hw * 0.7, -4), (sx * hw * 1.5, 2), (sx * hw * 1.7, 34), (sx * hw * 0.9, 38)], True, 4), c1, grad=(1.1, 0.8)); trim(cv, [(sx * hw * 0.9, 36), (sx * hw * 1.7, 32)], c3, 1.2)
+            cloth(cv, catmull([(-hw * 0.7, -2), (hw * 0.7, -2), (hw * 0.52, 44), (0, 52), (-hw * 0.52, 44)], True, 5), c2, grad=(1.05, 0.78)); trim(cv, [(-hw * 0.52, 44), (0, 52), (hw * 0.52, 44)], c3, 1.4)
+            gold(cv, catmull([(-ww * 1.2, -8), (ww * 1.2, -8), (ww * 1.15, -1), (-ww * 1.15, -1)], True, 4)); gold(cv, ellipse((0, -4.5), 4.4, 3.8)); emis(cv, ellipse((0, -4.5), 2, 2), ec, 3, 1.2)
+            col = catmull([(-sw * 0.5, top + 2), (-sw * 0.42, top - 6), (0, top - 9), (sw * 0.42, top - 6), (sw * 0.5, top + 2), (0, top + 10)], True, 4); gold(cv, col, outline=0.8)
+        elif robe:
             hem = 84 + (6 if tier >= 5 else 0); fl = hw * (2.5 if tier >= 5 else 2.0)
             body = catmull([(-sw * 0.92, top + 2), (-sw, top + 12), (-ww * 1.1, -14), (-hw * 1.1, 8), (-fl * 0.8, hem * 0.6), (-fl, hem), (0, hem + 5), (fl, hem), (fl * 0.8, hem * 0.6), (hw * 1.1, 8), (ww * 1.1, -14), (sw, top + 12), (sw * 0.92, top + 2), (0, top - 3)], True, 6)
             cloth(cv, body, c1, grad=(1.1, 0.78), tex=0.09)
@@ -56,6 +72,11 @@ def leg_draw(S, side):
             skinp(cv, capsule(hip, knee, tr * 1.35, tr * 1.05), fur, tex=0.14, outline=1.1); skinp(cv, capsule(knee, hock, tr * 1.05, tr * 0.8), fur, tex=0.14); skinp(cv, capsule(hock, ankle, tr * 0.8, tr * 0.7), fur, tex=0.14)
             skinp(cv, catmull([(ankle[0] - 5, ankle[1] - 2), (toe[0] + 10, toe[1] + 1), (toe[0] + 8, toe[1] + 6), (ankle[0] - 7, ankle[1] + 8)], True, 4), shadec(fur, 0.8))
             for k in range(3): metal(cv, [(toe[0] + 6 + k * 2.6, toe[1] + 2), (toe[0] + 17 + k * 2.6, toe[1] + 6), (toe[0] + 6 + k * 2.6, toe[1] + 7)], (236, 230, 214), outline=0.6)
+        elif S.get('bare'):
+            hip, knee, ankle = (0, 0), (1, 42), (0, 80)
+            skinp(cv, capsule(hip, knee, tr * 1.3, tr * 1.0), skin, grad=(1.1, 0.85)); skinp(cv, capsule(knee, ankle, tr * 1.0, tr * 0.75), skin, grad=(1.1, 0.85))
+            gold(cv, [(-tr * 1.1, 36), (tr * 1.1, 36), (tr * 1.0, 41), (-tr * 1.0, 41)], outline=0.5); gold(cv, [(-tr * 0.9, 62), (tr * 0.9, 62), (tr * 0.85, 66), (-tr * 0.85, 66)], outline=0.5)
+            boot = catmull([(-tr * 0.95, 66), (tr * 0.95, 66), (tr * 1.1, 82), (tr * 3.0, 84), (tr * 3.2, 90), (-tr * 1.1, 90)], True, 4); metal(cv, boot, mix(c1, (170, 176, 196), 0.3)); trim(cv, [(-tr, 70), (tr, 70)], c3, 1.2)
         else:
             hip, knee, ankle = (0, 0), (1, 42), (0, 80)
             (metal if heavy else cloth)(cv, capsule(hip, knee, tr * 1.25, tr * 1.0), mix(col, (160, 168, 186), 0.5) if heavy else col)

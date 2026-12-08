@@ -6,6 +6,7 @@ static volatile sig_atomic_t g_sig = 0; static void onSig(int) { g_sig = 1; }
 static std::string exeDir() { char buf[1024]; ssize_t n = readlink("/proc/self/exe", buf, sizeof buf - 1); if (n <= 0) return "."; buf[n] = 0; return dirname(buf); }
 static bool exists(const std::string& p) { return access(p.c_str(), R_OK) == 0; }
 
+extern std::string g_rigRoot;
 int main(int argc, char** argv) {
     std::string openName, base = exeDir(), data, assets, saveDir, script, shotDir; bool windowed = false, soft = false, noAudio = false; int maxFrames = -1;
     if (getenv("ED_HOME")) base = getenv("ED_HOME");
@@ -19,7 +20,7 @@ int main(int argc, char** argv) {
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER | SDL_INIT_JOYSTICK) != 0) { LOGF("SDL_Init failed: %s", SDL_GetError()); return 3; }
     if (!gfx.init(!windowed && shotDir.empty(), soft, assets, err)) { LOGF("Graphics init failed: %s", err.c_str()); return 4; }
     SDL_ShowCursor(SDL_DISABLE); input.init(); if (!noAudio) Audio::init(); signal(SIGTERM, onSig); signal(SIGINT, onSig);
-    app.dataDir = data; app.saveDir = saveDir; app.io.dir = saveDir;
+    g_rigRoot = data; app.dataDir = data; app.saveDir = saveDir; app.io.dir = saveDir;
     std::string info; if (!app.io.load(G, info)) { G.init(); LOGF("starting a new game (%s)", info.c_str()); } else LOGF("save: %s", info.c_str());
     if (g_devCleared >= 0) G.cleared = g_devCleared; input.swapAB = G.set.swapAB; Audio::setVolumes(G.set.music, G.set.sfx);
     // offline progression: reliable even if the device clock was reset (negative deltas are ignored)
