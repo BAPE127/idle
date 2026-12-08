@@ -12,7 +12,7 @@ const int SCR_W = 1280, SCR_H = 720;
 
 class Gfx {
 public:
-    SDL_Window* win = nullptr; SDL_Renderer* ren = nullptr; SDL_Texture* font = nullptr; int adv[96]; int cw = 48, ch = 56, cols = 16, fsz = 40; bool geom = false; bool software = false;
+    SDL_Window* win = nullptr; SDL_Renderer* ren = nullptr; SDL_Texture* font = nullptr; int adv[96]; int cw = 48, ch = 56, cols = 16, fsz = 40; bool geom = false; bool software = false; bool aa = true; int quality = 1;   // quality: 0 = flat (fast), 1 = outlined + cel shaded
     // world camera: when camOn, all draws are transformed: screen = (world - cam) * zoom + camC (UI is drawn with camOn=false)
     bool camOn = false; float camX = SCR_W / 2.f, camY = SCR_H / 2.f, camCX = SCR_W / 2.f, camCY = SCR_H / 2.f, zoom = 1;
     void camera(float cx, float cy, float z, float shx = 0, float shy = 0) { camX = cx; camY = cy; camCX = SCR_W / 2.f + shx; camCY = SCR_H / 2.f + shy; zoom = z; camOn = true; } void cameraOff() { camOn = false; }
@@ -28,6 +28,8 @@ public:
     void circle(float cx, float cy, float r, Col c); void ring(float cx, float cy, float r, float th, Col c);
     void ellipse(float cx, float cy, float rx, float ry, Col c);
     void poly(const float* xy, int n, Col c);                         // convex polygon (triangle fan)
+    void shape(const SDL_FPoint* p, int n, Col c);                    // any simple (also concave) polygon, screen/world coords
+    void capsule(float x1, float y1, float x2, float y2, float r1, float r2, Col c);
     void tri(float x1, float y1, float x2, float y2, float x3, float y3, Col c);
     void quad(float x1, float y1, float x2, float y2, float x3, float y3, float x4, float y4, Col c);
     void line(float x1, float y1, float x2, float y2, Col c, float th = 1);
@@ -39,6 +41,7 @@ public:
     void clip(float x, float y, float w, float h); void unclip();
     bool saveShot(const std::string& path);
 private:
-    void fan(const SDL_FPoint* pts, int n, Col c);
+public:
+    void fan(const SDL_FPoint* pts, int n, Col c, bool convex = true);
 };
 extern Gfx gfx;

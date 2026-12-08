@@ -50,7 +50,7 @@ int main(int argc, char** argv) {
         frame++; if (maxFrames > 0 && frame >= maxFrames) break; if (!script.empty() && si >= steps.size() && wait == 0 && hold == 0) break;
         if (script.empty() && !soft) { i64 spent = ticksMs() - t; if (spent < 8) SDL_Delay(8 - (Uint32)spent); } else if (script.empty()) { i64 spent = ticksMs() - t; if (spent < 16) SDL_Delay(16 - (Uint32)spent); }
     }
-    app.save(); LOGF("exit after %d frames", frame);
+    app.save(); LOGF("exit after %d frames", frame); { extern long g_stat[3]; if (getenv("ED_PERF") && frame) fprintf(stderr, "PERF per frame: polys=%ld body rects=%ld edge rects=%ld\n", g_stat[0] / frame, g_stat[1] / frame, g_stat[2] / frame); }
     if (getenv("ED_PERF")) { const char* nm[3] = {"sim+fx", "draw", "whole frame (incl. present)"}; for (int k = 0; k < 3; k++) if (g_perf.n[k]) fprintf(stderr, "PERF %s: frames=%ld avg=%.2fms max=%.2fms\n", nm[k], g_perf.n[k], g_perf.sum[k] / g_perf.n[k], g_perf.mx[k]); }
     input.shutdown(); Audio::shutdown(); gfx.shutdown(); SDL_Quit(); return exitCode;
 }

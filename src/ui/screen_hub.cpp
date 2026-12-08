@@ -1,4 +1,5 @@
 #include "ui.h"
+#include "battlefield.h"
 namespace {
 const char* TILE_NAMES[6] = {"Campaign", "Heroes", "Equipment", "Summoning", "Game Modes", "Rewards"};
 const char* TILE_SUB[6] = {"Fight the war", "Your roster", "Gear up", "Call new allies", "Tower & more", "Idle & daily"};
@@ -25,7 +26,7 @@ struct Hub : Screen {
         if (input.pressed(B_Y)) app.push(makeIdle()); if (input.pressed(B_X)) app.push(makeDaily()); if (input.pressed(B_START)) app.push(makeQuickMenu()); if (input.pressed(B_SELECT)) app.push(makeTeam());
     }
     void draw() override {
-        ui::background(app.time, -1); ui::resBar(true); float t = app.time;
+        drawBattlefield(app.time, 5, 0); gfx.cameraOff(); gfx.gradH(0, 0, 640, SCR_H, C(8, 10, 24, 175), C(8, 10, 24, 105)); gfx.gradH(640, 0, 640, SCR_H, C(8, 10, 24, 105), C(8, 10, 24, 140)); ui::resBar(true); float t = app.time;
         // logo
         gfx.textShadow("ETERNAL", 52, 46, 70, C(255, 225, 120)); gfx.textShadow("DOMINION", 56, 112, 56, C(190, 150, 255)); gfx.text("An Idle Fantasy RPG", 58, 176, 20, ui::cDim);
         // team showcase

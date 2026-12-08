@@ -1,5 +1,6 @@
 // Hero collection grid and the hero detail screen (overview / skills / upgrade / equipment / lore + inspect view).
 #include "ui.h"
+#include "../game/rules.h"
 #include "vfx.h"
 namespace {
 const char* SORTS[] = {"Power", "Rarity", "Level", "Faction", "Name"};
@@ -37,26 +38,56 @@ struct Heroes : Screen {
 };
 
 // ---------------------------------------------------------------- inspect
+static void goldRing(float x, float y, float r, Col glow) {   // ornate medallion frame
+    gfx.circle(x, y, r + 9, C(0, 0, 0, 90)); for (int i = 3; i >= 1; i--) gfx.circle(x, y, r + 5 + i * 3, alpha(glow, 16));
+    gfx.circle(x, y, r + 5, C(120, 80, 30)); gfx.circle(x, y, r + 3, C(236, 190, 90)); gfx.circle(x, y, r + 0.5f, C(150, 100, 40)); gfx.circle(x, y, r - 2, C(14, 24, 44));
+    gfx.ring(x, y, r + 4, 1.6f, C(255, 235, 170)); for (int i = 0; i < 8; i++) { float a = i * 0.7854f + 0.39f; gfx.circle(x + cosf(a) * (r + 5), y + sinf(a) * (r + 5), 2.2f, C(255, 226, 140)); } }
+static void laurel(float x, float y, float dir, Col c) { for (int i = 0; i < 6; i++) { float a = -0.9f + i * 0.34f; float px = x + dir * (14 + i * 3.5f), py = y - 6 + sinf(a) * 14 - i * 1.2f; SDL_FPoint q[4] = {{px, py - 5}, {px + dir * 9, py - 1}, {px, py + 5}, {px - dir * 2, py - 1}}; gfx.shape(q, 4, c); } }
 struct Inspect : Screen {
-    const HeroDef* d; int pose = 0; bool flip = false; float turn = 1, poseT = 0; bool autoPlay = true; bool overlay() const override { return true; }
+    const HeroDef* d; int pose = 0, sel = 0; bool flip = false; float turn = 1, poseT = 0; bool autoPlay = true; bool overlay() const override { return true; }
     static const char* nm(int i) { static const char* n[] = {"Idle", "Attack", "Skill", "Ultimate", "Hurt", "Victory"}; return n[i]; }
     void update(float dt) override {
         if (input.pressed(B_B) || input.pressed(B_Y)) { Audio::play(SFX_BACK); done = true; return; }
         if (input.pressed(B_L2) || input.pressed(B_R2) || input.pressed(B_X)) { flip = !flip; Audio::play(SFX_MOVE, 0.6f); }
+        if (input.pressed(B_UP) || input.pressed(B_DOWN)) { sel = (sel + (input.pressed(B_DOWN) ? 1 : 3)) % 4; Audio::play(SFX_MOVE, 0.6f); }
         if (input.pressed(B_RIGHT)) { pose = (pose + 1) % 6; poseT = 0; autoPlay = false; Audio::play(SFX_MOVE, 0.6f); } if (input.pressed(B_LEFT)) { pose = (pose + 5) % 6; poseT = 0; autoPlay = false; Audio::play(SFX_MOVE, 0.6f); }
         if (input.pressed(B_A)) { autoPlay = !autoPlay; poseT = 0; }
-        float dur = pose == 3 ? 2.4f : 1.0f; poseT += dt; if (poseT > dur) { poseT = 0; if (autoPlay && pose != 0) {} } float target = flip ? -1.f : 1.f; turn += (target - turn) * clampv(10 * dt, 0.f, 1.f); }
+        float dur = pose == 3 ? 2.4f : 1.0f; poseT += dt; if (poseT > dur) poseT = 0; float target = flip ? -1.f : 1.f; turn += (target - turn) * clampv(10 * dt, 0.f, 1.f); }
     void draw() override {
-        gfx.rect(0, 0, SCR_W, SCR_H, C(4, 3, 12, 240)); Col ec = elemColor(d->elem); UltStyle us = makeUltStyle(d->c, d->elem, d->fac, d->idx + 1);
-        gfx.camera(SCR_W / 2.f, SCR_H / 2.f, 1.f); drawSigil(SCR_W / 2.f, 620, 250, app.time * 0.8f, 3 + d->fac % 6, 8, ec, 200); gfx.ellipse(SCR_W / 2.f, 620, 200, 40, alpha(ec, 40)); gfx.cameraOff();
-        for (int i = 0; i < 24; i++) elemParticle(d->elem, SCR_W / 2.f + sinf(app.time * 0.7f + i) * 300 + (i - 12) * 18, 650 - fmodf(app.time * 40 + i * 53, 520), app.time, 3 + (i % 3), 160);
-        Pose p; p.t = app.time; p.aura = true; float k = clampv(poseT / (pose == 3 ? 2.4f : 1.0f), 0.f, 1.f); int kind[] = {0, 1, 2, 2, 3, 4}; p.kind = kind[pose]; p.k = pose == 0 ? 0 : (pose == 3 ? 0.5f : k);
-        float sx = fabsf(turn); p.flip = turn < 0; float s = 3.1f; float cxp = SCR_W / 2.f; (void)sx;
-        if (pose == 3) { drawUltStage(us, (UltStage)clampv((int)(k * 3), 0, 2), fmodf(k * 3, 1.f), {cxp, 610}, {cxp + 280, 610}, {90, 40}, app.time); }
-        drawHero(*d, cxp, 620, s, p, G.heroes[d->idx].awaken);
-        gfx.textShadow(d->name, SCR_W / 2.f, 76, 44, ui::rar(d->rarity), AL_CENTER); gfx.text(d->title, SCR_W / 2.f, 126, 24, ui::cDim, AL_CENTER);
-        gfx.text(strf("Pose: %s%s", nm(pose), autoPlay ? "" : "  (manual)"), SCR_W / 2.f, 662 - 14, 22, ui::cGold, AL_CENTER);
-        ui::hints({{B_LEFT, "Pose"}, {B_RIGHT, "Pose"}, {B_X, "Turn around"}, {B_A, "Auto"}, {B_B, "Close"}});
+        float T = app.time, cxp = SCR_W / 2.f; Col ec = elemColor(d->elem), rc = ui::rar(d->rarity); UltStyle us = makeUltStyle(d->c, d->elem, d->fac, d->idx + 1);
+        // study backdrop: warm, deep, with arched shelves and a pool of light behind the hero
+        gfx.grad(0, 0, SCR_W, SCR_H, C(34, 22, 30), C(14, 10, 20));
+        for (int i = 0; i < 5; i++) { float x = 110 + i * 265; gfx.rrect(x, 110, 150, 330, 70, C(48, 32, 38)); gfx.rrect(x + 10, 120, 130, 310, 62, C(26, 17, 26)); for (int j = 0; j < 4; j++) gfx.rect(x + 14, 190 + j * 62, 122, 5, C(70, 48, 44)); }
+        for (int i = 14; i >= 1; i--) gfx.ellipse(cxp, 400, 60 + i * 38, 40 + i * 30, alpha(lerpC(ec, C(255, 170, 70), 0.55f), 9));
+        gfx.rect(0, 0, SCR_W, SCR_H, C(0, 0, 0, 40)); gfx.grad(0, 0, SCR_W, 100, C(0, 0, 0, 170), C(0, 0, 0, 0));
+        gfx.camera(SCR_W / 2.f, SCR_H / 2.f, 1.f); gfx.ellipse(cxp, 626, 340, 62, C(0, 0, 0, 120)); gfx.ellipse(cxp, 620, 320, 56, C(70, 44, 36)); gfx.ellipse(cxp, 616, 304, 52, C(112, 72, 46));
+        drawSigil(cxp, 618, 250, T * 0.8f, 3 + d->fac % 6, 8, lerpC(ec, C(255, 160, 60), 0.5f), 230); gfx.ellipse(cxp, 618, 150, 28, alpha(C(255, 170, 70), 50)); gfx.cameraOff();
+        for (int i = 0; i < 26; i++) elemParticle(d->elem, cxp + sinf(T * 0.7f + i) * 280 + (i - 13) * 16, 650 - fmodf(T * 40 + i * 53, 540), T, 3 + (i % 3), 150);
+        Pose p; p.t = T; p.aura = true; float k = clampv(poseT / (pose == 3 ? 2.4f : 1.0f), 0.f, 1.f); int kind[] = {0, 1, 2, 2, 3, 4}; p.kind = kind[pose]; p.k = pose == 0 ? 0 : (pose == 3 ? 0.5f : k); p.flip = turn < 0;
+        if (pose == 3) drawUltStage(us, (UltStage)clampv((int)(k * 3), 0, 2), fmodf(k * 3, 1.f), {cxp, 610}, {cxp + 280, 610}, {90, 40}, T);
+        drawHero(*d, cxp, 590, 2.55f, p, G.heroes[d->idx].awaken);
+        // header: rarity gem, title, name
+        float gy = 40; for (int i = 4; i >= 1; i--) gfx.circle(cxp, gy, 30 + i * 6, alpha(rc, 14)); SDL_FPoint gm[6] = {{cxp, gy - 26}, {cxp + 22, gy - 8}, {cxp + 14, gy + 20}, {cxp - 14, gy + 20}, {cxp - 22, gy - 8}, {cxp, gy - 26}}; gfx.shape(gm, 5, C(70, 52, 40)); gfx.rrect(cxp - 18, gy - 20, 36, 36, 18, shade(rc, 0.5f)); gfx.circle(cxp, gy - 2, 13, lerpC(rc, C(255, 255, 255), 0.4f)); gfx.circle(cxp - 4, gy - 6, 4.5f, C(255, 255, 255, 220));
+        gfx.textShadow(DB.bal.rarNames[clampv(d->rarity, 0, 6)], cxp, 68, 20, lerpC(rc, C(255, 255, 255), 0.35f), AL_CENTER); gfx.textShadow(d->title, cxp, 90, 20, C(255, 236, 190), AL_CENTER); gfx.textShadow(d->name, cxp, 112, 30, lerpC(rc, C(255, 255, 255), 0.55f), AL_CENTER);
+        // skill medallions: ultimate / active (left), passives (right)
+        const HeroState& hs0 = G.heroes[d->idx];
+        struct Sk { float x, y; const char* tag; std::string name, desc; int lv; } sk[4] = {{104, 300, "ULTIMATE SKILL", d->ult.name, d->ult.desc, 1 + hs0.asc}, {104, 446, "", d->active.name, d->active.desc, 1 + hs0.asc},
+            {SCR_W - 104.f, 300, "", d->passives.size() > 0 ? d->passives[0].name : "-", d->passives.size() > 0 ? d->passives[0].desc : "", 1}, {SCR_W - 104.f, 446, "", d->passives.size() > 1 ? d->passives[1].name : "-", d->passives.size() > 1 ? d->passives[1].desc : "", 1}};
+        for (int i = 0; i < 4; i++) { float x = sk[i].x, y = sk[i].y, r = 40; bool on = i == sel; goldRing(x, y, r, on ? C(255, 220, 120) : ec); gfx.circle(x, y, r - 4, shade(ec, 0.28f)); gfx.circle(x, y - 6, r - 12, alpha(ec, 90)); if (i < 2) drawElemIcon(d->elem, x, y - 2, r * 0.62f); else drawClassIcon(d->c, x, y - 2, r * 0.62f, lerpC(ec, C(255, 255, 255), 0.4f));
+            if (i == 0) { gfx.rrect(x - 50, y - r - 30, 132, 20, 4, C(150, 90, 30)); gfx.rrect(x - 48, y - r - 28, 128, 16, 3, C(236, 190, 90)); gfx.text("ULTIMATE SKILL", x + 16, y - r - 29, 13, C(60, 30, 10), AL_CENTER); }
+            gfx.circle(x - r * 0.72f, y + r * 0.72f, 12, C(30, 20, 18)); gfx.ring(x - r * 0.72f, y + r * 0.72f, 11, 2, C(236, 190, 90)); gfx.text(std::to_string(sk[i].lv), x - r * 0.72f, y + r * 0.72f - 9, 16, C(255, 245, 220), AL_CENTER);
+            if (on) { gfx.ring(x, y, r + 10, 2, alpha(C(255, 235, 170), 120 + (int)(80 * sinf(T * 5)))); } }
+        for (int sd = -1; sd <= 1; sd += 2) { float ax = cxp + sd * 270, ay = 520; gfx.tri(ax - sd * 18, ay - 22, ax - sd * 18, ay + 22, ax + sd * 12, ay, C(236, 190, 90)); gfx.tri(ax - sd * 14, ay - 14, ax - sd * 14, ay + 14, ax + sd * 6, ay, C(120, 70, 30)); }
+        // skill tooltip
+        { auto& K = sk[sel]; float w = 300, x = sel < 2 ? 160 : SCR_W - 160 - w, y = sel % 2 ? 330 : 190; gfx.rrect(x, y, w, 130, 10, C(10, 8, 18, 225)); gfx.rrectLine(x, y, w, 130, 10, C(236, 190, 90, 200), 2); gfx.text(K.name, x + w / 2, y + 8, 21, C(255, 226, 150), AL_CENTER); gfx.wrap(K.desc, x + 14, y + 38, w - 28, 16, ui::cText, 19, 4); }
+        // power plaque + stats
+        R::Calc cc = R::heroCalc(d->idx); const HeroState& hs = G.heroes[d->idx];
+        float py = 596; gfx.rrect(cxp - 150, py - 6, 300, 44, 22, C(30, 20, 28, 240)); gfx.rrectLine(cxp - 150, py - 6, 300, 44, 22, C(236, 190, 90), 3); laurel(cxp - 150, py + 16, -1, C(236, 190, 90)); laurel(cxp + 150, py + 16, 1, C(236, 190, 90));
+        gfx.rrect(cxp - 132, py + 4, 22, 24, 6, C(236, 190, 90)); gfx.rect(cxp - 126, py + 8, 10, 16, C(120, 70, 30)); gfx.textShadow(fmtNum(cc.power), cxp + 6, py + 2, 30, C(255, 226, 140), AL_CENTER);
+        float sy = 646; const char* lb[4] = {"LV", "HP", "ATK", "DEF"}; std::string vv[4] = {std::to_string(hs.level), fmtNum(cc.st.hp), fmtNum(cc.st.atk), fmtNum(cc.st.def)}; float xs[4] = {cxp - 330, cxp - 150, cxp + 30, cxp + 210};
+        for (int i = 0; i < 4; i++) { gfx.text(lb[i], xs[i], sy, 20, i == 0 ? C(255, 220, 120) : (i == 1 ? C(255, 120, 130) : (i == 2 ? C(255, 190, 90) : C(190, 200, 230))), AL_LEFT); gfx.textShadow(vv[i], xs[i] + 58, sy, 22, ui::cText, AL_LEFT); }
+        gfx.text(strf("Pose: %s%s", nm(pose), autoPlay ? "" : " (manual)"), cxp, 150, 16, alpha(ui::cDim, 190), AL_CENTER);
+        ui::hints({{B_LEFT, "Pose"}, {B_RIGHT, "Pose"}, {B_UP, "Skill"}, {B_X, "Turn around"}, {B_A, "Auto"}, {B_B, "Close"}});
     }
 };
 

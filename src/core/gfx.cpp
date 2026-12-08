@@ -1,5 +1,7 @@
 #include "gfx.h"
 #include <fstream>
+#include <algorithm>
+#include <vector>
 // SDL_RenderGeometry needs SDL >= 2.0.18. Older headers (e.g. the arm64 sysroot) lack it, so the
 // symbol is resolved at runtime; without it the scanline fallback is used.
 #if !SDL_VERSION_ATLEAST(2, 0, 18)
@@ -18,7 +20,7 @@ bool Gfx::init(bool fullscreen, bool soft, const std::string& assets, std::strin
     if (!ren) ren = SDL_CreateRenderer(win, -1, SDL_RENDERER_SOFTWARE);
     if (!ren) { err = SDL_GetError(); return false; }
     SDL_RenderSetLogicalSize(ren, SCR_W, SCR_H); SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_BLEND); SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "1");
-    SDL_RendererInfo ri; SDL_GetRendererInfo(ren, &ri); software = (ri.flags & SDL_RENDERER_SOFTWARE) != 0; SDL_version v; SDL_GetVersion(&v); g_geomFn = (RenderGeomFn)SDL_LoadFunction(nullptr, "SDL_RenderGeometry"); geom = g_geomFn != nullptr && !getenv("ED_NOGEOM") && !software && (v.major > 2 || v.minor > 0 || v.patch >= 18);
+    SDL_RendererInfo ri; SDL_GetRendererInfo(ren, &ri); software = (ri.flags & SDL_RENDERER_SOFTWARE) != 0; SDL_version v; SDL_GetVersion(&v); g_geomFn = (RenderGeomFn)SDL_LoadFunction(nullptr, "SDL_RenderGeometry"); quality = getenv("ED_LOWFX") ? 0 : 1; geom = g_geomFn != nullptr && !getenv("ED_NOGEOM") && !software && (v.major > 2 || v.minor > 0 || v.patch >= 18);
     LOGF("renderer: %s (SDL %d.%d.%d, geometry=%d)", ri.name, v.major, v.minor, v.patch, geom);
     SDL_Surface* s = SDL_LoadBMP((assets + "/font.bmp").c_str()); if (!s) { err = std::string("font.bmp: ") + SDL_GetError(); return false; }
     SDL_Surface* rgba = SDL_CreateRGBSurfaceWithFormat(0, s->w, s->h, 32, SDL_PIXELFORMAT_RGBA32); SDL_LockSurface(s); SDL_LockSurface(rgba);
@@ -32,15 +34,54 @@ void Gfx::begin(Col c) { SDL_SetRenderDrawColor(ren, c.r, c.g, c.b, 255); SDL_Re
 void Gfx::end() { SDL_RenderPresent(ren); }
 void Gfx::rect(float x, float y, float w, float h, Col c) { SDL_SetRenderDrawColor(ren, c.r, c.g, c.b, c.a); if (camOn) { x = (x - camX) * zoom + camCX; y = (y - camY) * zoom + camCY; w *= zoom; h *= zoom; } SDL_FRect r{x, y, w, h}; SDL_RenderFillRectF(ren, &r); }
 void Gfx::rectLine(float x, float y, float w, float h, Col c, int t) { rect(x, y, w, t, c); rect(x, y + h - t, w, t, c); rect(x, y, t, h, c); rect(x + w - t, y, t, h, c); }
-void Gfx::fan(const SDL_FPoint* p0, int n, Col c) {
-    if (n < 3) return; static SDL_FPoint tp[64]; const SDL_FPoint* p = p0; if (camOn) { n = std::min(n, 64); for (int i = 0; i < n; i++) tp[i] = {(p0[i].x - camX) * zoom + camCX, (p0[i].y - camY) * zoom + camCY}; p = tp; }
-    if (geom) { static std::vector<SDL_Vertex> v; static std::vector<int> idx; v.resize(n); idx.resize((n - 2) * 3); for (int i = 0; i < n; i++) { v[i].position = p[i]; v[i].color = c; v[i].tex_coord = {0, 0}; }
-        for (int i = 0; i < n - 2; i++) { idx[i * 3] = 0; idx[i * 3 + 1] = i + 1; idx[i * 3 + 2] = i + 2; } SDL_RenderGeometry(ren, nullptr, v.data(), n, idx.data(), (n - 2) * 3); return; }
-    // fallback: scanline fill for convex polygons
-    float miny = p[0].y, maxy = p[0].y; for (int i = 1; i < n; i++) { miny = std::min(miny, p[i].y); maxy = std::max(maxy, p[i].y); } SDL_SetRenderDrawColor(ren, c.r, c.g, c.b, c.a);
-    for (int y = (int)miny; y <= (int)maxy; y++) { float xl = 1e9f, xr = -1e9f; for (int i = 0; i < n; i++) { SDL_FPoint a = p[i], b = p[(i + 1) % n]; if ((a.y <= y && b.y > y) || (b.y <= y && a.y > y)) { float x = a.x + (y - a.y) / (b.y - a.y) * (b.x - a.x); xl = std::min(xl, x); xr = std::max(xr, x); } } if (xr >= xl) SDL_RenderDrawLineF(ren, xl, (float)y, xr, (float)y); }
+long g_stat[3] = {0, 0, 0};
+static void earClip(const SDL_FPoint* p, int n, float area, std::vector<int>& idx) {   // triangulate a simple polygon
+    static std::vector<int> V; V.resize(n); for (int i = 0; i < n; i++) V[i] = area > 0 ? i : n - 1 - i;
+    int guard = 0;
+    while ((int)V.size() > 3 && guard++ < 4000) { int cnt = (int)V.size(); bool clipped = false;
+        for (int i = 0; i < cnt; i++) { int a = V[(i + cnt - 1) % cnt], b = V[i], c = V[(i + 1) % cnt];
+            float cr = (p[b].x - p[a].x) * (p[c].y - p[a].y) - (p[b].y - p[a].y) * (p[c].x - p[a].x); if (cr <= 1e-5f) continue;
+            bool in = false; for (int k = 0; k < cnt && !in; k++) { int q = V[k]; if (q == a || q == b || q == c) continue;
+                float d1 = (p[b].x - p[a].x) * (p[q].y - p[a].y) - (p[b].y - p[a].y) * (p[q].x - p[a].x), d2 = (p[c].x - p[b].x) * (p[q].y - p[b].y) - (p[c].y - p[b].y) * (p[q].x - p[b].x), d3 = (p[a].x - p[c].x) * (p[q].y - p[c].y) - (p[a].y - p[c].y) * (p[q].x - p[c].x);
+                if (d1 >= 0 && d2 >= 0 && d3 >= 0) in = true; }
+            if (in) continue; idx.push_back(a); idx.push_back(b); idx.push_back(c); V.erase(V.begin() + i); clipped = true; break; }
+        if (!clipped) break; }
+    for (size_t i = 1; i + 1 < V.size(); i++) { idx.push_back(V[0]); idx.push_back(V[i]); idx.push_back(V[i + 1]); }
 }
-void Gfx::poly(const float* xy, int n, Col c) { SDL_FPoint p[32]; n = std::min(n, 32); for (int i = 0; i < n; i++) p[i] = {xy[i * 2], xy[i * 2 + 1]}; fan(p, n, c); }
+void Gfx::fan(const SDL_FPoint* p0, int n, Col c, bool convex) {
+    if (n < 3 || c.a == 0) return; static SDL_FPoint tp[200]; n = std::min(n, 200); const SDL_FPoint* p = p0; if (camOn) { for (int i = 0; i < n; i++) tp[i] = {(p0[i].x - camX) * zoom + camCX, (p0[i].y - camY) * zoom + camCY}; p = tp; }
+    float area = 0; for (int i = 0; i < n; i++) { const SDL_FPoint &a = p[i], &b = p[(i + 1) % n]; area += a.x * b.y - b.x * a.y; }
+    if (!convex) { bool pos = false, neg = false; for (int i = 0; i < n && !(pos && neg); i++) { const SDL_FPoint &a = p[i], &b = p[(i + 1) % n], &c2 = p[(i + 2) % n]; float cr = (b.x - a.x) * (c2.y - b.y) - (b.y - a.y) * (c2.x - b.x); if (cr > 0.001f) pos = true; else if (cr < -0.001f) neg = true; } if (!(pos && neg)) convex = true; }   // convex after all: cheap fan
+    if (geom) { static std::vector<SDL_Vertex> v; static std::vector<int> idx; v.clear(); idx.clear(); SDL_Vertex vv; vv.color = c; vv.tex_coord = {0, 0}; for (int i = 0; i < n; i++) { vv.position = p[i]; v.push_back(vv); }
+        if (convex) { for (int i = 0; i < n - 2; i++) { idx.push_back(0); idx.push_back(i + 1); idx.push_back(i + 2); } } else earClip(p, n, area, idx);
+        if (aa && fabsf(area) > 6) {   // 1px feathered rim (vertex alpha ramps to 0) gives smooth edges
+            float sg = area > 0 ? 1.f : -1.f; vv.color.a = 0;
+            for (int i = 0; i < n; i++) { const SDL_FPoint &a = p[(i + n - 1) % n], &b = p[(i + 1) % n]; float tx = b.x - a.x, ty = b.y - a.y, l = sqrtf(tx * tx + ty * ty); if (l < 1e-4f) { vv.position = p[i]; } else vv.position = {p[i].x + ty / l * sg * 1.1f, p[i].y - tx / l * sg * 1.1f}; v.push_back(vv); }
+            for (int i = 0; i < n; i++) { int j = (i + 1) % n; idx.push_back(i); idx.push_back(j); idx.push_back(n + j); idx.push_back(i); idx.push_back(n + j); idx.push_back(n + i); } }
+        SDL_RenderGeometry(ren, nullptr, v.data(), (int)v.size(), idx.data(), (int)idx.size()); return; }
+    // fallback: even-odd scanline fill (batched spans, half-alpha edge pixels for smoothing)
+    float miny = p[0].y, maxy = p[0].y; for (int i = 1; i < n; i++) { miny = std::min(miny, p[i].y); maxy = std::max(maxy, p[i].y); }
+    static std::vector<SDL_FRect> body, edge; static std::vector<std::vector<float>> rows; body.clear(); edge.clear();
+    int ys = (int)floorf(miny), ye = (int)ceilf(maxy); int R = ye - ys + 1; if (R <= 0 || R > 4000) return; if ((int)rows.size() < R) rows.resize(R); for (int i = 0; i < R; i++) rows[i].clear();
+    for (int i = 0; i < n; i++) { const SDL_FPoint &a = p[i], &b = p[(i + 1) % n]; if (a.y == b.y) continue; const SDL_FPoint& lo = a.y < b.y ? a : b; const SDL_FPoint& hi = a.y < b.y ? b : a; float sl = (hi.x - lo.x) / (hi.y - lo.y);
+        for (int y = (int)ceilf(lo.y - 0.5f); y < (int)ceilf(hi.y - 0.5f); y++) { int r = y - ys; if (r >= 0 && r < R) rows[r].push_back(lo.x + (y + 0.5f - lo.y) * sl); } }
+    for (int r = 0; r < R; r++) { std::vector<float>& xs = rows[r]; if (xs.size() < 2) continue; int y = ys + r; std::sort(xs.begin(), xs.end());
+        for (size_t k = 0; k + 1 < xs.size(); k += 2) { float xl = xs[k], xr = xs[k + 1]; if (xr <= xl) continue;
+            if (!aa) { body.push_back({xl, (float)y, xr - xl, 1}); continue; }
+            float il = ceilf(xl), ir = floorf(xr); if (ir > il) body.push_back({il, (float)y, ir - il, 1}); else { edge.push_back({floorf(xl), (float)y, 1, 1}); continue; }
+            if (il - xl > 0.08f) edge.push_back({il - 1, (float)y, 1, 1}); if (xr - ir > 0.08f) edge.push_back({ir, (float)y, 1, 1}); } }
+    g_stat[0]++; g_stat[1] += (long)body.size(); g_stat[2] += (long)edge.size();
+    if (!body.empty()) { SDL_SetRenderDrawColor(ren, c.r, c.g, c.b, c.a); SDL_RenderFillRectsF(ren, body.data(), (int)body.size()); }
+    if (!edge.empty()) { SDL_SetRenderDrawColor(ren, c.r, c.g, c.b, c.a / 2); SDL_RenderFillRectsF(ren, edge.data(), (int)edge.size()); }
+}
+void Gfx::shape(const SDL_FPoint* p, int n, Col c) { fan(p, n, c, false); }
+void Gfx::capsule(float x1, float y1, float x2, float y2, float r1, float r2, Col c) {
+    float dx = x2 - x1, dy = y2 - y1, l = sqrtf(dx * dx + dy * dy); float a0 = l < 0.001f ? 0 : atan2f(dy, dx); SDL_FPoint q[40]; int n = 0, S = clampv((int)(std::max(r1, r2) * 0.5f), 4, 9);
+    for (int i = 0; i <= S; i++) { float a = a0 - 1.5708f + 3.14159265f * i / S; q[n++] = {x2 + cosf(a) * r2, y2 + sinf(a) * r2}; }
+    for (int i = 0; i <= S; i++) { float a = a0 + 1.5708f + 3.14159265f * i / S; q[n++] = {x1 + cosf(a) * r1, y1 + sinf(a) * r1}; }
+    fan(q, n, c, false);
+}
+void Gfx::poly(const float* xy, int n, Col c) { SDL_FPoint p[64]; n = std::min(n, 64); for (int i = 0; i < n; i++) p[i] = {xy[i * 2], xy[i * 2 + 1]}; fan(p, n, c, false); }
 void Gfx::tri(float x1, float y1, float x2, float y2, float x3, float y3, Col c) { SDL_FPoint p[3] = {{x1, y1}, {x2, y2}, {x3, y3}}; fan(p, 3, c); }
 void Gfx::quad(float x1, float y1, float x2, float y2, float x3, float y3, float x4, float y4, Col c) { SDL_FPoint p[4] = {{x1, y1}, {x2, y2}, {x3, y3}, {x4, y4}}; fan(p, 4, c); }
 void Gfx::rrect(float x, float y, float w, float h, float r, Col c) {
@@ -57,14 +98,14 @@ void Gfx::rrectLine(float x, float y, float w, float h, float r, Col c, int t) {
 void Gfx::grad(float x, float y, float w, float h, Col t, Col b) {
     if (camOn) { x = (x - camX) * zoom + camCX; y = (y - camY) * zoom + camCY; w *= zoom; h *= zoom; }
     if (geom) { SDL_Vertex v[4]; v[0].position = {x, y}; v[1].position = {x + w, y}; v[2].position = {x + w, y + h}; v[3].position = {x, y + h}; v[0].color = v[1].color = t; v[2].color = v[3].color = b; for (auto& q : v) q.tex_coord = {0, 0}; int idx[6] = {0, 1, 2, 0, 2, 3}; SDL_RenderGeometry(ren, nullptr, v, 4, idx, 6); return; }
-    bool sv = camOn; camOn = false; int n = std::max(1, (int)(h / 4)); for (int i = 0; i < n; i++) rect(x, y + h * i / n, w, h / n + 1, lerpC(t, b, (float)i / n)); camOn = sv;
+    bool sv = camOn; camOn = false; int n = std::max(1, (int)(h / 3)); for (int i = 0; i < n; i++) { float y0 = floorf(y + h * i / n), y1 = floorf(y + h * (i + 1) / n); if (i == n - 1) y1 = ceilf(y + h); rect(x, y0, w, y1 - y0, lerpC(t, b, (i + 0.5f) / n)); } camOn = sv;
 }
 void Gfx::gradH(float x, float y, float w, float h, Col l, Col r) {
     if (camOn) { x = (x - camX) * zoom + camCX; y = (y - camY) * zoom + camCY; w *= zoom; h *= zoom; }
     if (geom) { SDL_Vertex v[4]; v[0].position = {x, y}; v[1].position = {x + w, y}; v[2].position = {x + w, y + h}; v[3].position = {x, y + h}; v[0].color = v[3].color = l; v[1].color = v[2].color = r; for (auto& q : v) q.tex_coord = {0, 0}; int idx[6] = {0, 1, 2, 0, 2, 3}; SDL_RenderGeometry(ren, nullptr, v, 4, idx, 6); return; }
-    bool sv = camOn; camOn = false; int n = std::max(1, (int)(w / 4)); for (int i = 0; i < n; i++) rect(x + w * i / n, y, w / n + 1, h, lerpC(l, r, (float)i / n)); camOn = sv;
+    bool sv = camOn; camOn = false; int n = std::max(1, (int)(w / 3)); for (int i = 0; i < n; i++) { float x0 = floorf(x + w * i / n), x1 = floorf(x + w * (i + 1) / n); if (i == n - 1) x1 = ceilf(x + w); rect(x0, y, x1 - x0, h, lerpC(l, r, (i + 0.5f) / n)); } camOn = sv;
 }
-void Gfx::ellipse(float cx, float cy, float rx, float ry, Col c) { int n = clampv((int)(std::max(rx, ry) * 0.6f), 10, 28); SDL_FPoint p[28]; for (int i = 0; i < n; i++) { float a = i * 6.2831853f / n; p[i] = {cx + cosf(a) * rx, cy + sinf(a) * ry}; } fan(p, n, c); }
+void Gfx::ellipse(float cx, float cy, float rx, float ry, Col c) { int n = clampv((int)(std::max(rx, ry) * 0.7f) + 8, 12, 40); SDL_FPoint p[40]; for (int i = 0; i < n; i++) { float a = i * 6.2831853f / n; p[i] = {cx + cosf(a) * rx, cy + sinf(a) * ry}; } fan(p, n, c); }
 void Gfx::circle(float cx, float cy, float r, Col c) { ellipse(cx, cy, r, r, c); }
 void Gfx::ring(float cx, float cy, float r, float th, Col c) { int n = clampv((int)(r * 0.8f), 12, 40); float px = cx + r, py = cy; for (int i = 1; i <= n; i++) { float a = i * 6.2831853f / n; float X = cx + cosf(a) * r, Y = cy + sinf(a) * r; line(px, py, X, Y, c, th); px = X; py = Y; } }
 void Gfx::line(float x1, float y1, float x2, float y2, Col c, float th) {
