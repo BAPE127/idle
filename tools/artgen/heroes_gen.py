@@ -102,7 +102,9 @@ def spec_for(h):
     if head in ('visor', 'golem'): skin = (46, 52, 70)
     c1, c2, c3 = tuple(L['c1']), tuple(L['c2']), tuple(L['c3'])
     ec = tuple(c3) if sum(c3) > 300 else mix(c3, (255, 255, 255), 0.4)
-    fur = pick(FUR, hv >> 6); S = default_spec(name=hid, tier=rar, cls=cls, build=body, head=head, hs=L['hs'], weapon=L['wpn'] if L['wpn'] not in ('shield', 'relic') else 'sword',
+    fur = pick(FUR, hv >> 6)
+    if plan_name in ('demon', 'succubus', 'voidspawn', 'vampire', 'horror', 'kraken', 'wraith'): fur = mix(skin, c1, 0.35)
+    S = default_spec(name=hid, tier=rar, cls=cls, build=body, head=head, hs=L['hs'], weapon=L['wpn'] if L['wpn'] not in ('shield', 'relic') else 'sword',
         heavy=heavy, robe=robe, pauld=heavy or over.get('pauld', False), spikes=over.get('spikes', rar >= 4 and heavy), bracer=over.get('bracer', heavy), claws=over.get('claws', False),
         c1=c1, c2=c2, c3=c3, skin=skin, hair=tuple(L['hair']), elem_col=ec, ext=ext, off='shield' if L['wpn'] == 'shield' else ('relic' if L['wpn'] == 'relic' else 'none'),
         crown=over.get('crown', False), horns=over.get('horns', False), antlers=over.get('antlers', False), flowers=over.get('flowers', False), legs=over.get('legs', 'human'), bare=over.get('bare', False),

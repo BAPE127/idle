@@ -44,6 +44,8 @@ const PoseT IDLE{-4, 5, -38, -52, 112, 20, -35, -13, 15, 0, 0};
 }
 
 const Rig* rigFor(const char* group, const std::string& id) {
+    static const bool on = getenv("ED_RIGS") != nullptr;   // character library is not wired into the shipped game yet (opt-in while it is being finished)
+    if (!on) return nullptr;
     std::string key = std::string(group) + "/" + id; auto it = g_rigs.find(key); if (it != g_rigs.end()) { it->second->stamp = ++g_stamp; return it->second; }
     if (g_missing.count(key)) return nullptr; Rig* r = load(group, id); if (!r) { g_missing[key] = true; return nullptr; } r->stamp = ++g_stamp; g_rigs[key] = r; evict(); return r;
 }

@@ -56,6 +56,28 @@ def build_character(S):
                     for k in range(5): p = pts[min(3, 1 + k // 2)]; dot(cv, (p[0] * (0.3 + k * 0.15), p[1] * (0.3 + k * 0.15)), 1.1, mix(ec, WHITE, 0.4), 2, 0.8)
                     dot(cv, pts[-1], 2.0, mix(ec, WHITE, 0.5), 4, 1.0)
                 add(Part(f'tent{i}', 'torso', -4 + i * 2, -40 + i * 4, 'sway', 0.12, (-110, -90, 60, 130), tn, amp=10, freq=1.4 + i * 0.13, phase=i * 0.9))
+        if e == 'tail_scorpion':
+            col = S.get('tail_col', c1); band = S.get('tail_band', c2); cp = [(0, 8), (-26, 16), (-50, 8), (-62, -14), (-56, -42), (-36, -58)]
+            def ts(cv):
+                tail_curve(cv, cp, 7, 3.2, col)
+                L = catmull(cp, False, 8)
+                for i in range(5, len(L) - 6, 5):
+                    a = math.atan2(L[i + 1][1] - L[i - 1][1], L[i + 1][0] - L[i - 1][0]); r = 9 - 5 * i / len(L)
+                    line(cv, [(L[i][0] + math.cos(a + 1.57) * r, L[i][1] + math.sin(a + 1.57) * r), (L[i][0] - math.cos(a + 1.57) * r, L[i][1] - math.sin(a + 1.57) * r)], 1.4, band)
+                end = L[-1]; st = catmull([(end[0] + 2, end[1] - 9), (end[0] + 18, end[1] - 6), (end[0] + 28, end[1] + 12), (end[0] + 20, end[1] + 6), (end[0] + 8, end[1] + 4), (end[0] - 4, end[1] + 6)], True, 6)
+                paint(cv, st, mix(col, c3, 0.3), outline=1.3, spec=0.8, rim=(255, 230, 200)); gold(cv, ellipse((end[0] + 3, end[1] - 1), 6.5, 6.5), outline=0.8)
+                pass
+            add(Part('tail', 'torso', -6, -2, 'sway', 0.15, (-130, -130, 60, 60), ts, amp=5, freq=1.5, phase=0.4))
+        if e == 'fur_collar':
+            def fc(cv):
+                fur = S.get('fur_col', (244, 242, 238)); n = 14
+                pts = []
+                for i in range(n + 1):
+                    t = i / n; x = -S['sw'] * 1.25 + t * S['sw'] * 2.5; pts.append((x, -52 + 6 * math.sin(t * math.pi) - 10 * math.sin(t * math.pi) ** 0.5 - (6 if i % 2 else 0)))
+                low = [(S['sw'] * 1.05 - t * S['sw'] * 2.1, -36 + (7 if int(t * 10) % 2 else 0) + 10 * math.sin(t * math.pi)) for t in [i / n for i in range(n + 1)]]
+                paint(cv, pts + low, fur, outline=1.3, tex=0.0, stripe=0.4, texscale=2, rim=(255, 255, 255), spec=0.15, amb=0.6, grad=(1.08, 0.8))
+                for i in range(7): x = -S['sw'] + i * S['sw'] / 3.2; line(cv, [(x, -50), (x + 3, -40)], 0.6, shadec(fur, 0.82))
+            add(Part('furcol', 'torso', 0, 0, 'sway', 7.2, (-S['sw'] * 1.6, -80, S['sw'] * 1.6, -10), fc, amp=1, freq=1.2, phase=0))
         if e == 'flames':
             def fl(cv):
                 for k in range(7):
@@ -100,7 +122,7 @@ def build_character(S):
             ex[0].name = f'armX{k}_up'; ex[1].name = f'armX{k}_lo'; ex[1].parent = ex[0].name; ex[0].role = 'armX_up'; ex[1].role = 'armX_lo'
             for p in ex: add(p)
     # weapon + off-hand
-    wk = S['weapon']; d, b = weapon_part(wk, tier, c1, c2, c3, ec)
+    wk = S['weapon']; d, b = weapon_part(wk, tier, c1, c2, c3, ec, S.get('steel'), S.get('haft'), S.get('wscale', 1.0))
     add(Part('weapon', 'armF_lo', 0, S['llen'] + S['arm_r'] * 1.1, 'weapon', 7, b, d, extra=dict(wk=wk)))
     if S.get('off') in ('shield', 'relic'):
         d2, b2 = weapon_part(S['off'], tier, c1, c2, c3, ec); add(Part('offhand', 'armB_lo', 0, S['llen'] + S['arm_r'] * 1.1, 'offhand', 6.9 if S['off'] == 'shield' else 7, b2, d2, extra=dict(wk=S['off'])))
@@ -119,7 +141,7 @@ def compose_preview(parts, S, size=(460, 520), bg=(70, 80, 100), pose=None):
     def resolve(p):
         if p.name in M: return M[p.name]
         a = ang(p)
-        if p.parent is None: m = (cx + p.ox * PPU * k, cy + p.oy * PPU * k, a)
+        if p.parent is None: m = (cx + p.ox * PPU * k, cy + (p.oy + pose.get('dy', 0)) * PPU * k, a)
         else:
             px, py, pa = resolve(byname[p.parent]); c, sn = math.cos(pa), math.sin(pa)
             ox, oy = p.ox * PPU * k, p.oy * PPU * k

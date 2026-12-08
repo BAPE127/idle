@@ -2,12 +2,35 @@
 import math
 from engine import *
 from rig import *
+from face import *
 
 def torso_draw(S):
     sw, ww, hw = S['sw'], S['ww'], S['hw']; c1, c2, c3 = S['c1'], S['c2'], S['c3']; heavy, robe = S['heavy'], S['robe']; tier = S['tier']; ec = S['elem_col']; skin = S['skin']
     def draw(cv):
         top = -52
-        if S.get('bare'):
+        if S.get('gown'):
+            hem = 88; fl = hw * 2.9; st = S['gown']
+            # bodice with deep neckline
+            bod = catmull([(-sw * 0.8, top + 4), (-sw * 0.86, top + 16), (-ww * 1.2, -20), (-ww * 1.1, -2), (ww * 1.1, -2), (ww * 1.2, -20), (sw * 0.86, top + 16), (sw * 0.8, top + 4), (0, top - 1)], True, 6)
+            skinp(cv, bod, skin, grad=(1.06, 0.88))
+            bc = catmull([(-sw * 0.82, top + 10), (0, top + 20), (sw * 0.82, top + 10), (sw * 0.84, -26), (0, -20), (-sw * 0.84, -26)], True, 5); cloth(cv, bc, c2, grad=(1.1, 0.82), outline=1.2)
+            trim(cv, [(-sw * 0.82, top + 10), (0, top + 20), (sw * 0.82, top + 10)], c3, 1.3, 1.5); gold(cv, ellipse((0, top + 20), 3.2, 3.2), outline=0.6); emis(cv, ellipse((0, top + 20), 1.5, 1.5), ec, 2.5)
+            if st == 'tiered':
+                for k in range(4):
+                    y0 = -14 + k * 22; wt = fl * (0.42 + 0.2 * k); wb = fl * (0.62 + 0.24 * k); n = 8 + k
+                    edge = [(wb * (-1 + 2 * i / (n - 1)), y0 + 22 + (5 if i % 2 else 0) + math.sin(i * 2.1) * 1.5) for i in range(n)]
+                    P = catmull([(-wt, y0)] + [(-wb * 1.02, y0 + 14)] + edge + [(wb * 1.02, y0 + 14), (wt, y0)], True, 5) if False else [(-wt, y0), (wt, y0), (wb * 1.04, y0 + 12)] + list(reversed(edge)) + [(-wb * 1.04, y0 + 12)]
+                    cloth(cv, P, mix(c2, c1, 0.08 * (k % 2)), grad=(1.12, 0.8), outline=1.2); trim(cv, [(-wb * 0.98, y0 + 24), (0, y0 + 27), (wb * 0.98, y0 + 24)], c3, 0.8)
+            else:   # swooping layered gown: long panels ending in sharp points
+                for side in (-1, 1):
+                    for k in range(3):
+                        sx = side * fl * (0.55 + 0.26 * k); tip = (sx * 1.18, hem + 6 - k * 6)
+                        P = catmull([(side * ww * (0.9 - 0.2 * k), -4 + k * 4), (side * fl * (0.4 + 0.2 * k), 30), (side * fl * (0.8 + 0.2 * k), 62), tip, (side * fl * (0.55 + 0.18 * k), hem - 4), (side * fl * 0.2, hem - 8)], True, 5)
+                        cloth(cv, P, mix(c1, (30, 6, 8), 0.12 * k), grad=(1.1, 0.7), outline=1.2); trim(cv, [(side * fl * (0.45 + 0.22 * k), 36), (side * fl * (0.7 + 0.22 * k), 64), (sx * 1.1, hem)], c3, 1.0, 1)
+                mid = catmull([(-ww * 1.0, -4), (ww * 1.0, -4), (fl * 0.55, 54), (fl * 0.3, hem), (0, hem + 4), (-fl * 0.3, hem), (-fl * 0.55, 54)], True, 5); cloth(cv, mid, c2, grad=(1.1, 0.82), outline=1.2)
+                for i in range(4): y = 8 + i * 18; trim(cv, catmull([(-fl * 0.18, y), (0, y + 6), (fl * 0.18, y - 2)], False, 5), c3, 1.0, 1)
+            gold(cv, catmull([(-ww * 1.15, -9), (ww * 1.15, -9), (ww * 1.1, -2), (-ww * 1.1, -2)], True, 4)); emis(cv, ellipse((0, -5.5), 2.4, 2.4), ec, 3)
+        elif S.get('bare'):
             body = catmull([(-sw * 0.9, top + 3), (-sw * 0.98, top + 14), (-ww * 1.25, -22), (-ww * 1.05, -4), (-hw * 1.1, 6), (0, 12), (hw * 1.1, 6), (ww * 1.05, -4), (ww * 1.25, -22), (sw * 0.98, top + 14), (sw * 0.9, top + 3), (0, top - 2)], True, 6)
             skinp(cv, body, skin, grad=(1.08, 0.86))
             for k in (-1, 1):   # pectoral/ab definition
@@ -53,14 +76,14 @@ def torso_draw(S):
         else:
             tun = catmull([(-sw * 0.92, top + 3), (-sw, top + 14), (-ww * 1.2, -18), (-hw * 1.2, 14), (0, 22), (hw * 1.2, 14), (ww * 1.2, -18), (sw, top + 14), (sw * 0.92, top + 3), (0, top - 2)], True, 6)
             cloth(cv, tun, c1, grad=(1.1, 0.8))
-            cloth(cv, catmull([(-hw * 1.2, 8), (hw * 1.2, 8), (hw * 1.5, 34), (0, 40), (-hw * 1.5, 34)], True, 5), c2, grad=(1.0, 0.75))
+            cloth(cv, catmull([(-ww * 0.95, 4), (ww * 0.95, 4), (hw * 0.8, 32), (0, 42), (-hw * 0.8, 32)], True, 5), c2, grad=(1.0, 0.75)); trim(cv, [(-hw * 0.8, 32), (0, 42), (hw * 0.8, 32)], c3, 1.1)
             v = [(-ww * 0.5, top + 2), (0, top + 20), (ww * 0.5, top + 2)]; skinp(cv, v, skin, outline=0.5)
             ban = [(-sw * 0.88, top + 5), (-sw * 0.6, top + 5), (ww * 1.1, -12), (ww * 0.8, -12)]; cloth(cv, ban, c3, outline=0.8); gold(cv, ellipse((-sw * 0.2, top + 18), 2.6, 2.6), outline=0.5)
             cloth(cv, catmull([(-ww * 1.15, -12), (ww * 1.15, -12), (ww * 1.1, -4), (-ww * 1.1, -4)], True, 4), shadec(c3, 0.6)); gold(cv, ellipse((0, -8), 4, 3.4))
             for sx in (-1, 1): cloth(cv, catmull([(sx * hw * 1.0 - 4, -8), (sx * hw * 1.0 + 4, -8), (sx * hw * 1.0 + 4, 4), (sx * hw * 1.0 - 4, 4)], True, 3), shadec(c3, 0.7))
             scarf = catmull([(-sw * 0.5, top + 2), (sw * 0.5, top + 2), (sw * 0.46, top - 7), (0, top - 10), (-sw * 0.46, top - 7)], True, 4); cloth(cv, scarf, c3)
         if S.get('chest_glow'): glow(cv, ellipse((0, -28), 9, 9), ec, 7, 0.5)
-    h = 116 if robe else 80; wd = (hw * 2.8 if robe else max(sw, hw * 1.4) + 16) + (10 if tier >= 5 else 0)
+    gw = S.get('gown'); h = 116 if (robe or gw) else 80; wd = (hw * 3.4 if gw else (hw * 2.8 if robe else max(sw, hw * 1.4) + 16)) + (10 if tier >= 5 else 0)
     return draw, (-wd, top_ := -72, wd, h + 14)
 
 def leg_draw(S, side):
@@ -121,7 +144,10 @@ def head_parts(S, parent):
         for k in range(3): line(cv, catmull([(-hr * (0.7 - k * 0.3), cy - hr * 1.18 + k * 1.2), (-hr * (0.1 - k * 0.2), cy - hr * 1.3 + k * 1.0), (hr * (0.5 + k * 0.1), cy - hr * 1.05 + k * 1.5)], False, 6), 0.9, alpha_mix(hl, 0.7))
     out = []
     # ---- back hair (long) ----
-    if kind in ('human', 'elf', 'angel', 'vampire', 'dryad', 'helm', 'mask') and hs % 5 in (1, 3) and kind != 'helm':
+    if S.get('hair_flow') and kind not in ('helm', 'golem', 'skull', 'visor'):
+        Lh = S.get('hair_len', 110)
+        out.append(Part('hairB', parent, 0, 0, 'sway', 0.5, (-hr * 2.2, cy - hr * 2.2, hr * 2.2, cy + Lh + 20), lambda cv: hair_flow(cv, hr, cy, hair, Lh), amp=3, freq=1.5, phase=0.8))
+    elif kind in ('human', 'elf', 'angel', 'vampire', 'dryad', 'helm', 'mask') and hs % 5 in (1, 3) and kind != 'helm':
         def hb(cv):
             L = 62 if hs % 5 == 1 else 44; locks = catmull([(-hr * 1.05, cy - hr * 0.5), (-hr * 1.25, cy + L * 0.4), (-hr * 0.9, cy + L), (0, cy + L * 0.82), (hr * 0.7, cy + L * 0.9), (hr * 1.0, cy + L * 0.3), (hr * 0.95, cy - hr * 0.5), (0, cy - hr * 1.2)], True, 7)
             paint(cv, locks, shadec(hair, 0.82), outline=1.2, rim=mix(hair, WHITE, 0.5), tex=0.12, grad=(1.05, 0.75))
@@ -134,6 +160,8 @@ def head_parts(S, parent):
                 if kind == 'bull': hp = catmull([(sg * hr * 0.7, cy - hr * 0.7), (sg * hr * 1.5, cy - hr * 0.9), (sg * hr * 2.2, cy - hr * 1.5), (sg * hr * 2.0, cy - hr * 2.4), (sg * hr * 1.72, cy - hr * 1.6), (sg * hr * 1.2, cy - hr * 1.2)], True, 6)
                 else: hp = catmull([(sg * hr * 0.55, cy - hr * 0.95), (sg * hr * 1.15, cy - hr * 1.6), (sg * hr * 1.35, cy - hr * 2.8 * sc), (sg * hr * 0.95, cy - hr * 3.4 * sc), (sg * hr * 0.98, cy - hr * 2.3), (sg * hr * 0.4, cy - hr * 1.1)], True, 6)
                 metal(cv, hp, hc, outline=1.2, spec=0.5, rim=mix(hc, WHITE, 0.4), stripe=0.3)
+        if S.get('ram_horns'):
+            for sg in (-1, 1): ram_horn(cv, sg, hr, cy, S.get('horn_col', (240, 236, 226)))
         if kind == 'elf' or kind == 'dryad':
             for sg in (-1, 1): skinp(cv, [(sg * hr * 0.85, cy - hr * 0.15), (sg * hr * 2.1, cy - hr * 0.75), (sg * hr * 1.0, cy + hr * 0.25)], skin)
         if kind == 'wolf' or kind == 'lion':
@@ -143,11 +171,12 @@ def head_parts(S, parent):
             paint(cv, mane, S['mane'], outline=1.3, tex=0.25, texscale=3, stripe=0.4, rim=mix(S['mane'], WHITE, 0.5))
         # ---- head base ----
         if kind in ('human', 'elf', 'dryad', 'angel', 'vampire', 'demon', 'helm', 'mask', 'hood', 'visor'):
-            skinp(cv, capsule((0, cy + hr * 0.7), (0, 0), hr * 0.42, hr * 0.5), shadec(skin, 0.85))
-            skinp(cv, face_pts(), skin)
-            if kind != 'hood' and kind != 'visor' and kind != 'helm': eyes(cv, glow_eye=(kind in ('demon', 'vampire') or tier >= 6), fierce=1.2 if kind in ('demon', 'vampire') else 1.0)
-            if kind in ('human', 'elf', 'dryad', 'angel', 'vampire', 'demon'): mouth(cv, fang=kind in ('demon', 'vampire'))
-            blush = ellipse((hr * 0.5, cy + hr * 0.38), hr * 0.18, hr * 0.1); glow(cv, blush, (255, 130, 140), 1.4, 0.35)
+            skinp(cv, capsule((0, cy + hr * 0.7), (0, 0), hr * 0.3, hr * 0.38), shadec(skin, 0.85))
+            if kind in ('human', 'elf', 'dryad', 'angel', 'vampire', 'demon'): human_face(cv, S, hr, cy, kind)
+            elif kind in ('mask', 'hood'):
+                skinp(cv, face_pts(), skin)
+                if kind == 'mask': eyes(cv, glow_eye=True, fierce=1.0)
+            else: skinp(cv, face_pts(), skin)
         elif kind == 'skull':
             skinp(cv, catmull([(-hr * 0.9, cy), (-hr * 0.75, cy - hr * 1.0), (0, cy - hr * 1.15), (hr * 0.85, cy - hr * 0.95), (hr * 0.95, cy - hr * 0.1), (hr * 0.6, cy + hr * 0.6), (hr * 0.1, cy + hr * 1.0), (-hr * 0.5, cy + hr * 0.7)], True, 7), (232, 226, 206), tex=0.1)
             for ex, sc in ((-hr * 0.15, 0.85), (hr * 0.5, 1.0)): paint(cv, ellipse((ex, cy + hr * 0.02), hr * 0.27 * sc, hr * 0.31 * sc), (16, 10, 24), outline=0.6, flat=True); glow(cv, ellipse((ex, cy + hr * 0.04), hr * 0.12, hr * 0.14), ec, 3, 1.3); dot(cv, (ex, cy + hr * 0.04), hr * 0.08, mix(ec, WHITE, 0.6), 2)
@@ -189,7 +218,9 @@ def head_parts(S, parent):
         if kind == 'mask':
             mk = catmull([(-hr * 0.6, cy - hr * 0.55), (hr * 0.9, cy - hr * 0.6), (hr * 1.0, cy + hr * 0.2), (hr * 0.55, cy + hr * 0.95), (-hr * 0.1, cy + hr * 0.5)], True, 6); gold(cv, mk, (240, 236, 226), outline=1.1)
             for ex in (-hr * 0.12, hr * 0.5): e = [(ex - hr * 0.26, cy - hr * 0.02), (ex, cy - hr * 0.2), (ex + hr * 0.28, cy - hr * 0.04), (ex, cy + hr * 0.1)]; glow(cv, e, ec, 3, 1.1); paint(cv, e, mix(ec, WHITE, 0.55), outline=0.4, flat=True)
-        if kind in ('human', 'elf', 'dryad', 'angel', 'vampire', 'mask', 'demon'): hair_front(cv, hair if kind != 'demon' or S.get('demon_hair', True) else hair)
+        if kind in ('human', 'elf', 'dryad', 'angel', 'vampire', 'mask', 'demon'):
+            if S.get('hair_flow'): bangs(cv, hr, cy, hair)
+            elif not S.get('bald'): hair_front(cv, hair)
         if S.get('crown'):
             cs = 1.0 + 0.25 * (tier >= 5)
             cr = [(-hr * 0.9, cy - hr * 0.95)] + [(-hr * 0.9 + i * hr * 0.36, cy - hr * (1.3 + 0.7 * (i % 2 == 0) * cs)) if False else (-hr * 0.9 + i * hr * 0.36, cy - hr * (1.55 if i % 2 == 0 else 1.2)) for i in range(6)] + [(hr * 0.9, cy - hr * 0.95)]

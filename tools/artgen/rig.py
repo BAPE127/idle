@@ -105,11 +105,11 @@ def tail_curve(cv, pts, r0, r1, col, tip=None):
         Q.append((L[i][0] + math.cos(a - math.pi / 2) * r, L[i][1] + math.sin(a - math.pi / 2) * r))
     poly = P + [L[-1]] + list(reversed(Q)); paint(cv, poly, col, outline=1.2, rim=mix(col, (255, 220, 200), 0.5), tex=0.08)
 
-def weapon_part(kind, tier, c1, c2, c3, elem_col):
+def weapon_part(kind, tier, c1, c2, c3, elem_col, steel_c=None, haft_c=None, wscale=1.0):
     """Weapon drawn pointing UP with grip at origin."""
-    big = 1.0 + 0.12 * tier
+    big = (1.0 + 0.12 * tier) * wscale
     def draw(cv):
-        steel = (205, 214, 232); dk = (86, 62, 46); g = (236, 190, 84)
+        steel = steel_c or (205, 214, 232); dk = haft_c or (86, 62, 46); g = (236, 190, 84)
         if kind in ('sword', 'greatsword'):
             L = (70 if kind == 'sword' else 108) * big; W = (7 if kind == 'sword' else 12) * big
             blade = [(-W * 0.5, -10), (-W * 0.5, -L * 0.88), (0, -L), (W * 0.5, -L * 0.88), (W * 0.5, -10)]
@@ -147,7 +147,7 @@ def weapon_part(kind, tier, c1, c2, c3, elem_col):
             for sg in (-1, 1): metal(cv, catmull([(0, -L + 14), (sg * 22 * big, -L + 2), (sg * 30 * big, -L - 14), (sg * 14, -L - 30 * big), (0, -L - 14)], True, 6), steel)
             line(cv, [(0, -L - 10), (0, -L + 8)], 1.6, elem_col, glow_r=3); gold(cv, ellipse((0, -L - 2), 5, 5))
         elif kind == 'hammer':
-            L = 82 * big; cloth(cv, capsule((0, 26), (0, -L), 3.2, 3.2), dk, outline=1.2); metal(cv, [(-24 * big, -L - 24), (24 * big, -L - 24), (28 * big, -L + 8), (-28 * big, -L + 8)], (150, 158, 176))
+            L = 82 * big; cloth(cv, capsule((0, 26), (0, -L), 3.2, 3.2), dk, outline=1.2); metal(cv, [(-24 * big, -L - 24), (24 * big, -L - 24), (28 * big, -L + 8), (-28 * big, -L + 8)], (steel_c and mix(steel_c, WHITE, 0.15) or (150, 158, 176)))
             gold(cv, [(-28 * big, -L - 26), (28 * big, -L - 26), (28 * big, -L - 18), (-28 * big, -L - 18)]); gold(cv, [(-28 * big, -L + 2), (28 * big, -L + 2), (28 * big, -L + 10), (-28 * big, -L + 10)])
             emis(cv, ellipse((0, -L - 8), 8, 8), elem_col, 5)
         elif kind == 'shield':
@@ -161,7 +161,7 @@ def weapon_part(kind, tier, c1, c2, c3, elem_col):
             for i in range(4): a = i * math.pi / 2 + 0.4; gold(cv, ellipse((math.cos(a) * (Rr + 7), -26 + math.sin(a) * (Rr + 7)), 2.6, 2.6), outline=0.8)
     pad = 45 * big
     b = {'sword': (-30, -100 * big, 30, 34), 'greatsword': (-34, -150, 34, 36), 'dagger': (-20, -50, 20, 24), 'spear': (-26, -190, 26, 48), 'staff': (-24, -175, 24, 52), 'wand': (-20, -90, 20, 28),
-         'bow': (-34, -90 * big, 28, 90 * big), 'crossbow': (-14, -44, 52, 44), 'firearm': (-34, -22, 74, 30), 'axe': (-46, -150, 46, 40), 'hammer': (-46, -140, 46, 40), 'shield': (-60, -60, 60, 80), 'relic': (-50, -80, 50, 20)}[kind]
+         'bow': (-34, -90 * big, 28, 90 * big), 'crossbow': (-14, -44, 52, 44), 'firearm': (-34, -22, 74, 30), 'axe': (-46 * wscale, -150 * wscale, 46 * wscale, 40), 'hammer': (-46 * wscale, -140 * wscale, 46 * wscale, 40), 'shield': (-60, -60, 60, 80), 'relic': (-50, -80, 50, 20)}[kind]
     return draw, b
 
 def make_arm_parts(spec, side, z_up, z_lo, parent, ox, oy):
