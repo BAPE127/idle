@@ -9,7 +9,11 @@ Settings -> show FPS displays frame/sim/draw time counters in battle.
 ## Fuzz
 Random button-sequence scripts (`--script`) were run against the host build to look for crashes (see limitations for coverage).
 ## aarch64
-`make arm64` produces an ELF with max GLIBC 2.29 symbol versions. A qemu-user smoke run of the selftest with SDL dummy drivers is the only
-non-host execution done. **No test on real TrimUI hardware has been done**: display, GLES renderer, audio device, button mapping, thermals,
-and real frame rate are unverified. Please follow the checklist: boots -> hub visible -> every button works -> battle 1x/3x frame rate ->
-ultimate cinematic -> summon reveal -> save/quit/relaunch -> offline reward after suspend.
+`make arm64` produces an ELF whose highest GLIBC symbol version is 2.29 (target firmware: 2.31). The qemu-user runs used SDL dummy drivers and *stubbed*
+X11/Wayland/Pulse libraries with an LD_PRELOAD stub, so they can only show that the binary loads and runs, not that real video/audio works.
+Status of those runs: a full `selftest` under qemu did not finish within 25 minutes (emulation is far too slow for the balance simulation), so
+**the arm64 selftest result is unknown**; the exception-handling shim (`_dl_find_object`) is therefore *not* verified by it. See the result of the
+arm64 game smoke run in the notes you were given with the package, if any; otherwise treat the arm64 build as unverified.
+**No test on real TrimUI hardware has been done**: display, GLES renderer, audio device, button mapping, thermals and real frame rate are unverified.
+Checklist for the first device run: boots -> hub visible -> every button works -> battle at 1x/3x frame rate -> ultimate cinematic -> summon reveal ->
+save/quit/relaunch -> offline reward after suspend. Env switches: `ED_PERF=1` (frame-cost stats on exit), `ED_LOWFX=1` (flat characters), `ED_SOFTWARE=1` (launcher).
