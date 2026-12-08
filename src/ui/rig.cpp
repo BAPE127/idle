@@ -1,9 +1,6 @@
 #include "rig.h"
 #include "../../third_party/nlohmann/json.hpp"
-#define STB_IMAGE_IMPLEMENTATION
-#define STBI_ONLY_PNG
-#define STBI_NO_STDIO
-#include "../../third_party/stb/stb_image.h"
+#include "stb_load.h"
 #include <map>
 #include <fstream>
 #include <sstream>
@@ -25,7 +22,7 @@ void evict() {
 Rig* load(const std::string& group, const std::string& id) {
     std::string base = g_rigRoot + "/art/" + group + "/" + id, js, png; if (!readAll(base + ".json", js) || !readAll(base + ".png", png)) return nullptr;
     json j = json::parse(js, nullptr, false); if (j.is_discarded()) return nullptr;
-    int w, h, n; unsigned char* px = stbi_load_from_memory((const unsigned char*)png.data(), (int)png.size(), &w, &h, &n, 4); if (!px) return nullptr;
+    int w, h, n; unsigned char* px = stbLoadRGBA((const unsigned char*)png.data(), (int)png.size(), &w, &h); (void)n; if (!px) return nullptr;
     Rig* r = new Rig(); r->aw = w; r->ah = h; r->unit = j.value("unit", 2.f); r->scale = j.value("scale", 1.f); r->hip = j.value("hip", 86.f); r->tier = j.value("tier", 0); r->weapon = j.value("weapon", std::string());
     for (auto& e : j["nodes"]) { RigNode nd; nd.name = e.value("n", std::string()); nd.parent = e.value("p", -1); nd.ox = e.value("ox", 0.f); nd.oy = e.value("oy", 0.f); nd.role = roleOf(e.value("role", std::string("sway"))); nd.z = e.value("z", 0.f);
         auto rc = e["r"]; nd.rx = rc[0]; nd.ry = rc[1]; nd.rw = rc[2]; nd.rh = rc[3]; nd.pvx = e["pv"][0]; nd.pvy = e["pv"][1]; nd.amp = e.value("a", 0.f); nd.freq = e.value("f", 0.f); nd.ph = e.value("ph", 0.f); nd.sg = e.value("sg", 0); r->nodes.push_back(nd); }
@@ -33,7 +30,7 @@ Rig* load(const std::string& group, const std::string& id) {
     for (auto& v : r->idx) v = -1; for (size_t i = 0; i < r->nodes.size(); i++) { const std::string& nm = r->nodes[i].name; if (nm == "torso") r->idx[0] = (int)i; }
     SDL_Surface* s = SDL_CreateRGBSurfaceWithFormatFrom(px, w, h, 32, w * 4, SDL_PIXELFORMAT_ABGR8888);
     const char* old = SDL_GetHint(SDL_HINT_RENDER_SCALE_QUALITY); std::string keep = old ? old : "1"; SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "1");
-    if (s) { r->tex = SDL_CreateTextureFromSurface(gfx.ren, s); SDL_FreeSurface(s); } SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, keep.c_str()); stbi_image_free(px);
+    if (s) { r->tex = SDL_CreateTextureFromSurface(gfx.ren, s); SDL_FreeSurface(s); } SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, keep.c_str()); stbFree(px);
     if (!r->tex) { delete r; return nullptr; } SDL_SetTextureBlendMode(r->tex, SDL_BLENDMODE_BLEND); r->ok = true; return r;
 }
 float lerp(float a, float b, float t) { return a + (b - a) * t; }

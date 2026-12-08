@@ -1,5 +1,6 @@
 #include "drawchar.h"
 #include "rig.h"
+#include "sprite.h"
 #include "vfx.h"
 #include <vector>
 #include <initializer_list>
@@ -141,6 +142,10 @@ static void hairFront(const Ctx& c, const Look& L, Col hc, float hxc, float hyc,
     Ln0(c, hxc - hr * 0.6f, hyc - hr * 0.88f, hxc + hr * 0.35f, hyc - hr * 0.98f, 2.0f, alpha(hl, 150));
 }
 void drawHero(const HeroDef& H, float x, float footY, float scale, const Pose& p, int awaken) {
+    { float hp = 160.f * scale * H.look.size * (H.rarity >= 6 ? 1.12f : (H.rarity >= 5 ? 1.06f : 1.f));
+      if (drawSprite("heroes", H.id, x, footY, hp, p, H.idx, H.melee, elemColor(H.elem), H.look.aura && p.aura)) {
+          if (awaken > 0) { float t = p.t; for (int i = 0; i < awaken * 2; i++) { float a = t * 1.6f + i * 3.14159f / awaken; gfx.circle(x + cosf(a) * 38 * scale, footY - 80 * scale + sinf(a) * 14 * scale, 3, alpha(C(255, 255, 255), 200)); } }
+          return; } }
     if (const Rig* rg = rigFor("heroes", H.id)) {   // painted rig atlas when present, procedural fallback otherwise
         Col ec = elemColor(H.elem); drawRig(*rg, x, footY, scale, p, H.idx, H.look.wpn, H.melee, ec, H.look.aura && p.aura);
         if (awaken > 0) { float t = p.t; for (int i = 0; i < awaken * 2; i++) { float a = t * 1.6f + i * 3.14159f / awaken; gfx.circle(x + cosf(a) * 38 * scale, footY - 80 * scale + sinf(a) * 14 * scale, 3, alpha(C(255, 255, 255), 200)); } }
@@ -229,7 +234,7 @@ void drawHero(const HeroDef& H, float x, float footY, float scale, const Pose& p
     if (p.kind == 2) { float a = sinf(p.k * 3.14159f); gfx.ring(c.x + (hx)*c.dir * c.s, c.y + (hy - 10) * c.s * c.ys, (10 + 22 * p.k) * c.s, 3, K(c, alpha(c3, (int)(200 * a)))); }
 }
 void drawPortrait(const HeroDef& H, float x, float y, float w, float h, bool dark, float t) {
-    gfx.clip(x, y, w, h); Pose p; p.t = t; p.aura = false; if (dark) p.tint = 0; float s = std::min(w / 120.f, h / 178.f) * 1.0f;
+    gfx.clip(x, y, w, h); if (drawSpriteBust("heroes", H.id, x, y, w, h, dark, t)) { gfx.unclip(); return; } Pose p; p.t = t; p.aura = false; if (dark) p.tint = 0; float s = std::min(w / 120.f, h / 178.f) * 1.0f;
     if (const Rig* rg = rigFor("heroes", H.id)) {   // bust crop: head near the top third, shoulders and weapon arm visible
         bool tiny = h < 90; float ut = tiny ? h * 0.85f / 92.f : h * 0.66f / 150.f, hy = y + h * (tiny ? 0.40f : 0.27f);
         drawHero(H, x + w * 0.5f - 4 * ut, hy + 158 * ut, ut / (rg->scale * 0.64f * H.look.size * 0.0f + rg->scale * 0.64f), p); }
@@ -247,6 +252,7 @@ void drawSummon(const std::string& k, float x, float fy, float s, const Pose& p,
     else { Ci(c, 0, -30 + b * 2, 10, C(150, 160, 175)); Ci(c, 0, -30 + b * 2, 4, C(90, 230, 255)); Ln(c, -10, -30 + b * 2, -18, -36 + b * 2, 3, C(110, 120, 135)); Ln(c, 10, -30 + b * 2, 18, -36 + b * 2, 3, C(110, 120, 135)); }
 }
 void drawEnemy(const EnemyDef& E, float x, float fy, float s, const Pose& p) {
+    { Col ac = C(E.color[0], E.color[1], E.color[2]); Pose q = p; q.t += E.idx; if (drawSprite("enemies", E.id, x, fy, 150.f * s * (E.boss ? 1.6f : 1.f), q, E.idx, E.melee, lerpC(ac, C(255, 255, 255), 0.2f), E.boss && p.aura)) return; }
     if (const Rig* rg = rigFor("enemies", E.id)) { Col ac = C(E.color[0], E.color[1], E.color[2]); Pose q = p; q.t += E.idx; drawRig(*rg, x, fy, s * (E.boss ? 1.45f : 1.0f), q, E.idx, rg->weapon, E.melee, lerpC(ac, C(255, 255, 255), 0.2f), E.boss && p.aura); return; }
     Ctx c{x, fy, s * (E.boss ? 1.9f : 1.0f), p.flip ? -1.f : 1.f, p.tint, p.alpha}; float t = p.t + E.idx; Col col = C(E.color[0], E.color[1], E.color[2]), dk = shade(col, 0.55f), lt = lerpC(col, C(255, 255, 255), 0.35f); float b = sinf(t * 2.5f) * 2.5f;
     float lunge = 0, lean = 0; if (p.kind == 1) lean = sinf(p.k * 3.14159f) * 14; if (p.kind == 5) { c.alpha *= 1 - p.k; c.y += p.k * 10; } if (p.kind == 3) lean = -5 * (1 - p.k); (void)lunge;
