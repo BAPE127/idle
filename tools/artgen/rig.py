@@ -48,7 +48,7 @@ def export(parts, atlas_path, meta_path, header):
 
 # ================================================= materials
 def metal(cv, P, col, **k):
-    d = dict(spec=0.85, specpow=26, stripe=0.22, rim=mix(col, (200, 225, 255), 0.6), outline=1.3, texscale=3); d.update(k); paint(cv, P, col, **d)
+    d = dict(spec=0.85, specpow=26, stripe=0.05, rim=mix(col, (200, 225, 255), 0.6), outline=1.3, texscale=3); d.update(k); paint(cv, P, col, **d)
 def cloth(cv, P, col, **k):
     d = dict(tex=0.07, texscale=5, rim=mix(col, (220, 235, 255), 0.5), outline=1.3, spec=0.08); d.update(k); paint(cv, P, col, **d)
 def skinp(cv, P, col, **k):

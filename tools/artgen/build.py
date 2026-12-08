@@ -10,7 +10,7 @@ def default_spec(**kw):
              crown=False, antlers=False, flowers=False, horns=False, scale=1.0, floaty=0, off='none', name='x')
     S.update(kw)
     b = S['build']
-    dims = {'avg': (19, 12.5, 15.5, 12.5, 5.6, 5.2), 'slim': (16.5, 10.5, 13.5, 12, 4.6, 4.6), 'bulky': (28, 20, 22, 14, 8, 7.2), 'small': (17, 11.5, 14.5, 13.5, 5, 4.8)}[b]
+    dims = {'avg': (24, 11, 13, 14.5, 5.8, 5.4), 'slim': (16.5, 10.5, 13.5, 12, 4.6, 4.6), 'bulky': (28, 20, 22, 14, 8, 7.2), 'small': (17, 11.5, 14.5, 13.5, 5, 4.8)}[b]
     S['sw'], S['ww'], S['hw'], S['hr'], S['arm_r'], S['leg_r'] = dims; S['ulen'], S['llen'] = 34, 32
     if b == 'small': S['scale'] *= 0.86
     if S['tier'] >= 6: S['scale'] *= 1.32
@@ -106,21 +106,32 @@ def build_character(S):
         d2, b2 = weapon_part(S['off'], tier, c1, c2, c3, ec); add(Part('offhand', 'armB_lo', 0, S['llen'] + S['arm_r'] * 1.1, 'offhand', 6.9 if S['off'] == 'shield' else 7, b2, d2, extra=dict(wk=S['off'])))
     return parts
 
-def compose_preview(parts, S, size=(460, 520), bg=(70, 80, 100)):
-    """Static rest-pose preview identical to the runtime composition at zero angles."""
-    pos = {}; byname = {p.name: p for p in parts}
+IDLE_POSE = {'torso': -4, 'head': 5, 'armF_up': -38, 'armF_lo': -52, 'weapon': 112, 'armB_up': 20, 'armB_lo': -35,
+             'legF': -13, 'legB': 15, 'sway': 5, 'cape': 6, 'halo': 0}
+
+def compose_preview(parts, S, size=(460, 520), bg=(70, 80, 100), pose=None):
+    """Posed preview using the exact transform chain the runtime uses: node = parent * T(ox,oy) * R(angle about node origin)."""
+    import math
+    pose = IDLE_POSE if pose is None else pose
+    byname = {p.name: p for p in parts}; M = {}
+    k = S['scale'] * 0.9; W, H = size; cx, cy = W // 2, H - 40
+    def ang(p): return math.radians(pose.get(p.name, pose.get(p.role, 0)))
     def resolve(p):
-        if p.name in pos: return pos[p.name]
-        if p.parent is None: pos[p.name] = (p.ox, p.oy)
-        else: px, py = resolve(byname[p.parent]); pos[p.name] = (px + p.ox, py + p.oy)
-        return pos[p.name]
-    for p in parts: resolve(p)
-    for p in parts: p.render()
-    W, H = size; canvas = Image.new('RGBA', size, bg + (255,)); sc = 1.9 / S['scale'] * S['scale']
-    cx, cy = W // 2, H - 40
+        if p.name in M: return M[p.name]
+        a = ang(p)
+        if p.parent is None: m = (cx + p.ox * PPU * k, cy + p.oy * PPU * k, a)
+        else:
+            px, py, pa = resolve(byname[p.parent]); c, sn = math.cos(pa), math.sin(pa)
+            ox, oy = p.ox * PPU * k, p.oy * PPU * k
+            m = (px + c * ox - sn * oy, py + sn * ox + c * oy, pa + a)
+        M[p.name] = m; return m
+    for p in parts: resolve(p); p.render()
+    canvas = Image.new('RGBA', size, bg + (255,))
     for p in sorted(parts, key=lambda q: q.z):
         if p.img is None: continue
-        x, y = pos[p.name]; px = cx + (x * PPU * 1.0 * S['scale'] * 0.9) - p.piv[0] * S['scale'] * 0.9; py = cy + (y * PPU * S['scale'] * 0.9) - p.piv[1] * S['scale'] * 0.9
-        im = p.img.resize((max(1, int(p.img.size[0] * S['scale'] * 0.9)), max(1, int(p.img.size[1] * S['scale'] * 0.9))), Image.LANCZOS)
-        canvas.alpha_composite(im, (int(px), int(py)))
+        x, y, a = M[p.name]; c, sn = math.cos(a), math.sin(a)
+        # dest d = t + k*R*(src - piv)  ->  src = piv + R^-1 (d - t)/k
+        coef = (c / k, sn / k, p.piv[0] - (c * x + sn * y) / k, -sn / k, c / k, p.piv[1] - (-sn * x + c * y) / k)
+        layer = p.img.transform(size, Image.AFFINE, coef, Image.BICUBIC)
+        canvas.alpha_composite(layer)
     return canvas

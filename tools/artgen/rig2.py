@@ -187,11 +187,16 @@ def head_parts(S, parent):
     return out
 
 def halo_part(S, parent):
-    ec = S['elem_col']; r = S['halo_r']
+    r = S['halo_r'] * 0.9
     def hl(cv):
-        glow(cv, ellipse((0, 0), r, r * 0.34), (255, 236, 160), 7, 0.9)
-        for k, (w, col) in enumerate(((2.6, (255, 232, 150)), (1.2, (255, 252, 230)))): line(cv, ellipse((0, 0), r, r * 0.34, 0, 48) + [ellipse((0, 0), r, r * 0.34, 0, 48)[0]], w, col, glow_r=2.5 if k == 0 else 0)
-        for i in range(8): a = i * math.pi / 4; dot(cv, (math.cos(a) * r, math.sin(a) * r * 0.34), 1.5, (255, 250, 220), 3)
-    return Part('halo', parent, 0, -78, 'sway', 8, (-r - 14, -r * 0.34 - 14, r + 14, r * 0.34 + 14), hl, amp=2, freq=1.4, phase=0)
+        glow(cv, ellipse((0, 0), r, r), (255, 236, 160), 9, 0.7)
+        for i in range(24):
+            a = i * math.pi / 12; l0, l1 = r * 1.02, r * (1.38 if i % 2 == 0 else 1.2)
+            line(cv, [(math.cos(a) * l0, math.sin(a) * l0), (math.cos(a) * l1, math.sin(a) * l1)], 1.6 if i % 2 == 0 else 1.0, (255, 226, 140), glow_r=2)
+        c = ellipse((0, 0), r, r, 0, 64); c = c + [c[0]]
+        line(cv, c, 3.2, (255, 222, 130), glow_r=3); line(cv, c, 1.3, (255, 252, 232))
+        line(cv, ellipse((0, 0), r * 0.82, r * 0.82, 0, 64) + [ellipse((0, 0), r * 0.82, r * 0.82, 0, 64)[0]], 0.9, (255, 210, 120))
+    R = r * 1.5 + 12
+    return Part('halo', parent, 0, -34, 'sway', 3.9, (-R, -R, R, R), hl, amp=1.2, freq=1.4, phase=0)
 
 def alpha_mix(c, t): return mix(c, (255, 255, 255), 0.0) if t >= 1 else tuple(int(v) for v in c)
