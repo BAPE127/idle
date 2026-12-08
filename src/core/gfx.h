@@ -13,6 +13,9 @@ const int SCR_W = 1280, SCR_H = 720;
 class Gfx {
 public:
     SDL_Window* win = nullptr; SDL_Renderer* ren = nullptr; SDL_Texture* font = nullptr; int adv[96]; int cw = 48, ch = 56, cols = 16, fsz = 40; bool geom = false; bool software = false;
+    // world camera: when camOn, all draws are transformed: screen = (world - cam) * zoom + camC (UI is drawn with camOn=false)
+    bool camOn = false; float camX = SCR_W / 2.f, camY = SCR_H / 2.f, camCX = SCR_W / 2.f, camCY = SCR_H / 2.f, zoom = 1;
+    void camera(float cx, float cy, float z, float shx = 0, float shy = 0) { camX = cx; camY = cy; camCX = SCR_W / 2.f + shx; camCY = SCR_H / 2.f + shy; zoom = z; camOn = true; } void cameraOff() { camOn = false; }
     bool init(bool fullscreen, bool soft, const std::string& assets, std::string& err);
     void shutdown();
     void begin(Col c); void end();

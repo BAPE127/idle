@@ -11,7 +11,7 @@ int main(int argc, char** argv) {
     if (getenv("ED_HOME")) base = getenv("ED_HOME");
     for (int i = 1; i < argc; i++) { std::string a = argv[i]; auto nx = [&]() { return i + 1 < argc ? std::string(argv[++i]) : std::string(); };
         if (a == "--data") data = nx(); else if (a == "--save") saveDir = nx(); else if (a == "--windowed") windowed = true; else if (a == "--software") soft = true; else if (a == "--no-audio") noAudio = true;
-        else if (a == "--script") script = nx(); else if (a == "--shots") shotDir = nx(); else if (a == "--frames") maxFrames = atoi(nx().c_str()); else if (a == "-v") g_verbose = true; }
+        else if (a == "--script") script = nx(); else if (a == "--shots") shotDir = nx(); else if (a == "--frames") maxFrames = atoi(nx().c_str()); else if (a == "-v") g_verbose = true; else if (a == "--ultdemo") g_devUlt = true; else if (a == "--cleared") g_devCleared = atoi(nx().c_str()); }
     if (data.empty()) { for (std::string d : {base + "/data", base + "/../data", std::string("data")}) if (exists(d + "/balance.json")) { data = d; break; } }
     assets = data.empty() ? "assets" : data + "/../assets"; if (!exists(assets + "/font.bmp")) for (std::string d : {base + "/assets", std::string("assets")}) if (exists(d + "/font.bmp")) { assets = d; break; }
     if (saveDir.empty()) saveDir = getenv("ED_SAVE") ? getenv("ED_SAVE") : base + "/save";
@@ -21,7 +21,7 @@ int main(int argc, char** argv) {
     SDL_ShowCursor(SDL_DISABLE); input.init(); if (!noAudio) Audio::init(); signal(SIGTERM, onSig); signal(SIGINT, onSig);
     app.dataDir = data; app.saveDir = saveDir; app.io.dir = saveDir;
     std::string info; if (!app.io.load(G, info)) { G.init(); LOGF("starting a new game (%s)", info.c_str()); } else LOGF("save: %s", info.c_str());
-    input.swapAB = G.set.swapAB; Audio::setVolumes(G.set.music, G.set.sfx);
+    if (g_devCleared >= 0) G.cleared = g_devCleared; input.swapAB = G.set.swapAB; Audio::setVolumes(G.set.music, G.set.sfx);
     // offline progression: reliable even if the device clock was reset (negative deltas are ignored)
     i64 now = nowSec(), away = G.lastWall > 0 && now > G.lastWall ? now - G.lastWall : 0; if (G.lastWall > now) LOGF("clock moved backwards (%lld s); ignoring", (long long)(G.lastWall - now));
     double before = G.idleSec; R::idleAdvance((double)away); R::dailyRollover(); G.lastWall = now; double gained = G.idleSec - before; R::checkAchievements();

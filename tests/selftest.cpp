@@ -29,6 +29,9 @@ int main(int argc, char** argv) {
     CHECK(noActive < 8, "too many heroes never cast active");
 
     SECTION("combat determinism + speed");
+    { // presentation independence: stepping 1/30s with events recorded and consumed (what the battle screen does) must equal runToEnd(1/30)
+      G.init(); for (int st : {0, 19, 59, 119}) { Encounter e = E::campaign(st, G.teams[0]); Battle a, c; a.init(e.setup); c.init(e.setup); a.record = true; int guard = 0; while (!a.over && guard++ < 20000) { a.step(1.f / 30); a.events.clear(); } c.runToEnd(1.f / 30);
+        CHECK(a.heroWin == c.heroWin && fabs(a.time - c.time) < 1e-6, "stage %d: watched vs skipped outcome differ", st); } printf("  watched == skipped outcome (4 stages)\n"); }
     { G.init(); Encounter e = E::campaign(0, G.teams[0]); Battle a, b; a.init(e.setup); b.init(e.setup); a.runToEnd(); b.runToEnd(); CHECK(a.heroWin == b.heroWin && fabs(a.time - b.time) < 1e-6, "non-deterministic");
       i64 t0 = ticksMs(); int n = 0; for (int i = 0; i < 300; i++) { Encounter e2 = E::campaign(i % 40, G.teams[0]); Battle x; x.init(e2.setup); x.runToEnd(); n++; } printf("  %d full battles in %lldms\n", n, (long long)(ticksMs() - t0)); }
 

@@ -4,7 +4,7 @@ namespace Audio {
 static const int RATE = 22050;
 static std::vector<int16_t> sfxBank[SFX_COUNT], musBank[MUS_COUNT];
 struct Voice { const int16_t* d = nullptr; size_t n = 0, pos = 0; float vol = 0; };
-static Voice voices[12]; static int curTrack = -1, nextTrack = -1; static size_t musPos = 0; static float musVol = 0.6f, sfxVol = 0.8f, fade = 1.f; static SDL_AudioDeviceID dev = 0; static bool ok = false;
+static Voice voices[16]; static int curTrack = -1, nextTrack = -1; static size_t musPos = 0; static float musVol = 0.6f, sfxVol = 0.8f, fade = 1.f; static SDL_AudioDeviceID dev = 0; static bool ok = false;
 
 static inline float tri(float p) { p -= floorf(p); return fabsf(p * 4 - 2) - 1; }
 static inline float sqr(float p) { p -= floorf(p); return p < 0.5f ? 1.f : -1.f; }
@@ -32,6 +32,22 @@ static void buildSfx() {
     for (int r = 0; r < 7; r++) {   // reveal fanfares grow richer with rarity
         float dur = 0.5f + r * 0.18f; sfxBank[SFX_SUMMON + r] = gen(dur, [r](float t, float d) { int base = 60 + r; int n[8] = {0, 4, 7, 12, 16, 19, 24, 28}; int k = std::min(r + 2, std::min(7, (int)(t / 0.1f))); float s = 0.3f * tri(t * note(base + n[k])) + 0.12f * sqr(t * note(base + n[k] - 12)); if (r >= 4) s += 0.12f * sinf(6.283f * note(base + 24) * t) * (t > 0.3f); return s * env(t, d, 0.005f); });
     }
+}
+static void buildCombatSfx() {
+    sfxBank[SFX_SWING] = gen(0.16f, [](float t, float d) { float k = t / d; return 0.5f * noise() * sinf(3.14159f * k) * (0.4f + 0.6f * k) * 0.6f; });
+    sfxBank[SFX_SLASH] = gen(0.2f, [](float t, float d) { return (0.45f * noise() * env(t, d, 0.002f) + 0.25f * saw(t * (2400 - t * 6000)) * env(t, d, 0.001f)); });
+    sfxBank[SFX_BLUNT] = gen(0.22f, [](float t, float d) { return (0.6f * sinf(6.283f * (110 - t * 250) * t) + 0.35f * noise() * (t < 0.03f ? 1.f : 0.f)) * env(t, d, 0.001f); });
+    sfxBank[SFX_ARROW] = gen(0.18f, [](float t, float d) { return 0.35f * sinf(6.283f * (900 - t * 3500) * t) * env(t, d, 0.001f) + 0.2f * noise() * (t < 0.02f ? 1.f : 0.f); });
+    sfxBank[SFX_BOLT] = gen(0.3f, [](float t, float d) { return (0.3f * tri(t * (500 + sinf(t * 60) * 80 + t * 900)) + 0.2f * sinf(6.283f * 1500 * t)) * env(t, d, 0.01f); });
+    sfxBank[SFX_BOOM] = gen(0.55f, [](float t, float d) { return (0.55f * noise() * expf(-t * 9) + 0.6f * sinf(6.283f * (70 - t * 80) * t) * expf(-t * 4)); });
+    sfxBank[SFX_CHARGE] = gen(1.0f, [](float t, float d) { float k = t / d; return (0.3f * saw(t * (80 + k * k * 900)) + 0.2f * sinf(6.283f * (200 + k * 1600) * t) + 0.12f * noise() * k) * (0.15f + k) * 0.7f; });
+    sfxBank[SFX_ULTHIT] = gen(0.8f, [](float t, float d) { return (0.5f * noise() * expf(-t * 6) + 0.5f * sinf(6.283f * (55 + 40 * expf(-t * 8)) * t) * expf(-t * 3) + 0.25f * saw(t * 330) * expf(-t * 5)); });
+    sfxBank[SFX_WARN] = gen(0.5f, [](float t, float d) { return 0.35f * sqr(t * (t < 0.12f ? 520 : (t < 0.24f ? 0 : 520))) * env(t, d, 0.003f) * ((int)(t * 14) % 2 ? 1.f : 0.3f); });
+    sfxBank[SFX_DEATH] = gen(0.4f, [](float t, float d) { return (0.4f * saw(t * (260 - t * 520)) + 0.25f * noise()) * env(t, d, 0.002f); });
+    sfxBank[SFX_ROAR] = gen(0.9f, [](float t, float d) { return (0.45f * saw(t * (70 + sinf(t * 18) * 10)) + 0.35f * noise() * sinf(3.14159f * t / d) + 0.2f * sqr(t * 53)) * env(t, d, 0.05f) * 1.3f; });
+    sfxBank[SFX_SHIELD] = gen(0.3f, [](float t, float d) { return 0.35f * (tri(t * 880) + tri(t * 1320)) * 0.5f * env(t, d, 0.003f); });
+    sfxBank[SFX_BUFF] = gen(0.3f, [](float t, float d) { return 0.3f * sinf(6.283f * (440 + t * 1200) * t) * env(t, d, 0.01f); });
+    sfxBank[SFX_STAB] = gen(0.12f, [](float t, float d) { return (0.5f * noise() * env(t, d, 0.001f) + 0.3f * sqr(t * (700 - t * 2500))) * env(t, d, 0.001f); });
 }
 static void addNote(std::vector<float>& buf, float start, float dur, float freq, int wave, float vol) {
     size_t s = (size_t)(start * RATE), n = (size_t)(dur * RATE); for (size_t i = 0; i < n && s + i < buf.size(); i++) { float t = (float)i / RATE, ph = t * freq; float w = wave == 0 ? tri(ph) : (wave == 1 ? sqr(ph) * 0.5f : (wave == 2 ? sinf(6.283f * ph) : saw(ph) * 0.6f)); float e = std::min(t / 0.01f, 1.f) * expf(-t * (wave == 2 ? 1.5f : 4.f)); buf[s + i] += w * e * vol; }
@@ -66,7 +82,7 @@ bool init() {
     SDL_AudioSpec want{}, have{}; want.freq = RATE; want.format = AUDIO_S16SYS; want.channels = 1; want.samples = 1024; want.callback = callback;
     dev = SDL_OpenAudioDevice(nullptr, 0, &want, &have, SDL_AUDIO_ALLOW_FREQUENCY_CHANGE | SDL_AUDIO_ALLOW_SAMPLES_CHANGE); if (!dev) { LOGF("audio open failed: %s", SDL_GetError()); return false; }
     if (have.freq != RATE) LOGF("audio device rate %d (expected %d): playback pitch will be off", have.freq, RATE);
-    buildSfx(); buildMusic(); ok = true; SDL_PauseAudioDevice(dev, 0); return true;
+    buildSfx(); buildCombatSfx(); buildMusic(); ok = true; SDL_PauseAudioDevice(dev, 0); return true;
 }
 void shutdown() { if (dev) { SDL_CloseAudioDevice(dev); dev = 0; } ok = false; }
 void play(Sfx s, float vol) { if (!ok) return; SDL_LockAudioDevice(dev); Voice* slot = &voices[0]; for (auto& v : voices) { if (!v.d) { slot = &v; break; } if (v.pos > slot->pos) slot = &v; } slot->d = sfxBank[s].data(); slot->n = sfxBank[s].size(); slot->pos = 0; slot->vol = vol; SDL_UnlockAudioDevice(dev); }

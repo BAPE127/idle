@@ -29,11 +29,12 @@ struct Ev { EvType t; int src = -1, dst = -1; float val = 0; bool crit = false; 
 
 class Battle {
 public:
-    std::vector<Unit> units; std::vector<Ev> events; double time = 0; bool over = false, heroWin = false, timedOut = false, record = true;
+    std::vector<Unit> units; std::vector<Ev> events; double time = 0; bool over = false, heroWin = false, timedOut = false, record = true, manualUlt = false;   // manualUlt: hero-side ultimates wait for triggerUlt()
     BattleSetup S; Rng rng;
     void init(const BattleSetup& s);
     void step(float dt);
     void runToEnd(float dt = 1.0f / 20);           // used by skip + headless sims
+    bool ultReady(int id) const; bool triggerUlt(int id);
     int aliveCount(int side, bool real = true) const;
     double sideHpFrac(int side) const;
 private:

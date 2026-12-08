@@ -1,7 +1,7 @@
 #include "util.h"
 #include <cstdarg>
 #include <SDL.h>
-bool g_verbose = false;
+bool g_verbose = false; bool g_devUlt = false; int g_devCleared = -1;
 std::string strf(const char* fmt, ...) { char buf[1024]; va_list a; va_start(a, fmt); vsnprintf(buf, sizeof buf, fmt, a); va_end(a); return buf; }
 std::string fmtNum(double v) {
     double a = fabs(v); const char* suf[] = {"", "K", "M", "B", "T", "Qa"}; int i = 0;

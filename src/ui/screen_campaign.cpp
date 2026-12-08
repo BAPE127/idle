@@ -11,7 +11,7 @@ struct Campaign : Screen {
     int idx() { return region * 20 + sel; }
     void launch() {
         int si = idx(); if (si > G.cleared) { ui::toast("Clear the previous stage first", ui::cBad); Audio::play(SFX_ERROR); return; }
-        Encounter e = E::campaign(si, G.teams[G.activeTeam]); startBattle(e, [this](const Outcome& o) {
+        Encounter e = E::campaign(si, G.teams[G.activeTeam]); if (g_verbose) fprintf(stderr,"launch si=%d valid=%d why=%s\n",si,(int)e.valid,e.whyInvalid.c_str()); startBattle(e, [this](const Outcome& o) {
             if (o.win && G.set.autoNext && idx() < G.cleared && idx() < 159 && sel < 19) { sel++; launch(); return; }
             if (o.win && sel < 19 && idx() < G.cleared) sel++; if (o.win && !o.rw.res.empty() && o.firstClear && DB.stages[idx() - (sel > 0 ? 0 : 0)].type != "x") {} });
     }

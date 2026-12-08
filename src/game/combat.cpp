@@ -222,11 +222,13 @@ void Battle::cast(Unit& u, const Ability& a, bool ult) {
 void Battle::act(Unit& u) {
     if (u.stun > 0 || u.freeze > 0) return;
     bool sil = u.silence > 0;
-    if (u.energy >= 100 && !sil && u.ult && !u.summoned && u.tier >= 2) { cast(u, *u.ult, true); u.atkT = std::max(u.atkT, 0.6f); return; }
+    if (u.energy >= 100 && !sil && u.ult && !u.summoned && u.tier >= 2 && !(manualUlt && u.side == 0)) { cast(u, *u.ult, true); u.atkT = std::max(u.atkT, 0.6f); return; }
     bool canActive = u.active && !sil && !u.summoned && u.tier >= 1 && !(S.noCast && u.side == 0);
     if (u.actT <= 0 && canActive) { cast(u, *u.active, false); u.atkT = std::max(u.atkT, 0.5f); return; }
     if (u.atkT <= 0) { basicAttack(u); u.atkT = (float)(1.5 / (effSpd(u) / 100.0)) ; }
 }
+bool Battle::ultReady(int id) const { if (id < 0 || id >= (int)units.size()) return false; const Unit& u = units[id]; return !over && u.alive && u.energy >= 100 && u.ult && !u.summoned && u.tier >= 2 && u.stun <= 0 && u.freeze <= 0 && u.silence <= 0; }
+bool Battle::triggerUlt(int id) { if (!ultReady(id)) return false; Unit& u = units[id]; cast(u, *u.ult, true); u.atkT = std::max(u.atkT, 0.6f); return true; }
 void Battle::applyPhase(Unit& u) {
     if (!u.ed || u.ed->phases.empty()) return;
     while (u.phase < (int)u.ed->phases.size() && u.hp / u.maxHp <= u.ed->phases[u.phase].hp) { const Phase& p = u.ed->phases[u.phase++]; emit(EV_PHASE, u.id, -1, 0, false, 0, p.say); u.castT = 0.8f; applyFx(u, p.fx, false, 1.f); }

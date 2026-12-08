@@ -39,4 +39,6 @@ int dayKey(i64 t);                             // YYYYMMDD local
 int weekKey(i64 t);
 i64 ticksMs();                                 // monotonic ms
 extern bool g_verbose;
+extern bool g_devUlt;        // --ultdemo: heroes start battles with nearly full energy (presentation demos / screenshots)
+extern int g_devCleared;     // --cleared N: unlock campaign up to stage N (dev screenshots only)
 #define LOGF(...) do { fprintf(stderr, __VA_ARGS__); fputc('\n', stderr); } while (0)
