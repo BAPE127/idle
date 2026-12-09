@@ -100,6 +100,7 @@ void Battle::applyFx(Unit& u, const std::vector<Fx>& fx, int target, const Ctx& 
         if (over) return;
         switch (f.t) {
         case F_DMG: {
+            if (f.mh > 0) { for (int ti : resolve(u, f.tg, target)) { Unit& t = units[ti]; if (t.alive) dealFixed(u, t, t.maxHp * f.mh * c.powMul, false, 5); } break; }   // true damage: % of the target's max HP, ignores DEF (healer / cleanse pressure)
             if (f.tg == T_ER) { for (int h = 0; h < std::max(1, f.n); h++) { std::vector<int> t = resolve(u, T_ER, target); if (t.empty()) break; dealDamage(u, units[t[0]], f, c); if (!u.alive) break; } break; }
             std::vector<int> tg = resolve(u, f.tg, target); Ctx cc = c; cc.single = c.single && f.tg == T_T;
             for (int ti : tg) for (int h = 0; h < std::max(1, f.n); h++) { Unit& t = units[ti]; if (!t.alive) break; dealDamage(u, t, f, cc); if (!u.alive) break; }

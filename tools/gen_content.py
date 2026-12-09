@@ -102,7 +102,7 @@ for fac in FACTIONS:
                  f"As {title.lower()}, they favor the {wpn} and the signature technique '{aname}'. {ENDING[r]}")
         heroes.append(dict(id=hid, name=name, title=title, art=art, faction=fid, cls=CLASSES[cls], c=cls, element=el, rarity=r,
             weapon=wpn, weapons=sorted(set(CLS_WEAPONS[cls] + [wpn])), lore=lore, story=story, base=base, growth=growth,
-            crit=0.06 if cls not in ("ASN","RNG") else 0.14, passives=passives, abilities=abil, passive_ab=passive_ab, acc=CLS_ACCRES[cls][0] + 3 * r, res=CLS_ACCRES[cls][1] + 3 * r,
+            crit=0.06 if cls not in ("ASN","RNG") else 0.14, passives=passives, abilities=abil, passive_ab=passive_ab, role_tag=(kits.healer_role(k) if cls == "CLR" else ""), acc=CLS_ACCRES[cls][0] + 3 * r, res=CLS_ACCRES[cls][1] + 3 * r,
             melee=wpn in MELEE, look=make_look(fid, i, cls, r, name, title, wpn),
             shard_scale=[0.5,0.6,0.75,0.9,1.0,1.1,1.2][r], cat=RAR_NAMES[r].lower()))
         hero_index += 1

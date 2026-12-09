@@ -14,6 +14,7 @@ TGT = dict(T="the target", Ea="all enemies", Er="random enemies", Eo="the other 
 SCN = dict(atk="ATK", hp="max HP", **{"def": "DEF"})
 
 # ---------------------------------------------------------------- fx constructors
+def tdmg(tg, mh): return dict(t="dmg", tg=tg, mh=round(mh, 3))
 def dmg(m, tg="T", **k): return dict(t="dmg", tg=tg, m=round(m, 2), **k)
 def eff(e, d, tg="T", pr=1.0, **k): return dict(t="eff", tg=tg, e=e, d=d, pr=pr, **k)
 def heal(tg="S", m=None, mh=None, **k):
@@ -317,7 +318,9 @@ def describe(fx, passive=False):
     out = []
     for e in fx:
         t, tg = e["t"], TGT.get(e["tg"], e["tg"])
-        if t == "dmg":
+        if t == "dmg" and "mh" in e:
+            s = f"Deals {pct(e['mh'])} max HP damage to {tg}, ignoring DEF"
+        elif t == "dmg":
             s = f"Deals {pct(e['m'])} {SCN[e.get('sc', 'atk')]} damage" + (f" x{e['n']}" if e.get("n", 1) > 1 else "") + (" to " + tg if not (e["tg"] == "T" and passive) else "")
             if e.get("fixed"): s = f"Strikes back for {pct(e['m'])} ATK"
             if e.get("ex"): s += f", +{pct(e['ex'])} vs targets under 35% HP"
@@ -356,14 +359,24 @@ def signature(fxs):
     return tuple(sig)
 
 # ---------------------------------------------------------------- hero kit assembly
+HEALER_ARCH = [   # (role name, skill-1 choices, skill-2 choices, ultimate choices) - indices into SKILLS["CLR"] / ULTS["CLR"]
+    ("Medic", [0, 1], [9, 1, 0], [0]),            # big single-target / team heals
+    ("Mender", [3, 8], [1, 4, 0], [3]),           # regeneration and heal-over-time
+    ("Warden", [5, 9], [4, 1, 0], [4]),           # shields and damage immunity
+    ("Cleanser", [2, 10], [11, 4, 0], [0, 2]),    # removes debuffs, dispels enemy buffs
+    ("Redeemer", [6], [0, 2, 11], [1])]           # resurrection
+def healer_role(k): return HEALER_ARCH[k % 5][0]
 def build_hero_kit(cls, k, el, p, rarity):
     """k = index of this hero among heroes of the same class.  Returns dict(abilities, passive, sig)."""
     for attempt in range(80):
         bi = (k + attempt) % len(BASICS[cls])
         pool = SKILLS[cls]; n = len(pool)
         s1 = (k * 5 + attempt) % n; s2 = (k * 5 + attempt * 3 + 1 + k // n) % n
+        up = (k * 3 + attempt) % len(ULTS[cls])
+        if cls == "CLR":
+            a = HEALER_ARCH[k % 5]; j = k // 5; s1 = a[1][(j + attempt) % len(a[1])]; s2 = a[2][(j + attempt // 2) % len(a[2])]; up = a[3][(j + attempt) % len(a[3])]
         if s1 == s2: continue
-        up = (k * 3 + attempt) % len(ULTS[cls]); sg = (k + k // 5 + attempt) % len(SIGS)
+        sg = (k + k // 5 + attempt) % len(SIGS)
         pf = PASSIVE_PREF[cls][(k + attempt // 2) % len(PASSIVE_PREF[cls])]
         yield bi, s1, s2, up, sg, pf, attempt
 
@@ -458,15 +471,17 @@ def make_boss_kit(role, i, el, p, key):
     sn, scd, stm, san, sfn = BOSS_SIG[key]
     sig = dict(name=sn, cd=scd, cd0=1, tm=stm, anim=san, fx=sfn(p, el))
     heavy = dict(name=f"Cataclysm of {ELEM_ADJ[el]}" if i % 2 else f"{ELEM_ADJ[el]} Apocalypse", cd=5, cd0=3, tm="aoe", anim="burst", tele=1,
-        fx=[dmg(2.3 * p, "Ea"), rider(el, p, True, "Ea")])
+        fx=[dmg(2.3 * p, "Ea"), tdmg("Ea", 0.09), rider(el, p, True, "Ea")])
+    wither = dict(name="Withering Aura" if i % 2 else "Mortal Wound", cd=4, cd0=2, tm="aoe", anim="buff",
+        fx=[tdmg("Ea", 0.05), eff("heal_down", 3, "Ea", 0.9, v=0.5), eff("bleed", 2, "Ea", 0.7, m=round(0.25 * p, 2))])   # forces sustain: true damage + reduced healing
     skill = dict(name=nm, cd=cd + 1, cd0=1, tm=tmode, anim=an, fx=fn(p, el))
     ult = dict(name=un, cd=0, cd0=0, cost=100, tm=utm, anim=uan, fx=ufn(p, el))
-    abil = [basic, sig, heavy, ult, skill]
+    abil = [basic, sig, heavy, ult, skill, wither]
     for a in abil: a["fx"] = soften(a["fx"])
     for a in (heavy, ult): a["fx"] = [dict(f, m=round(f["m"] * 0.6, 2)) if f["t"] == "dmg" and "m" in f else f for f in a["fx"]]   # boss AoEs: survivable by a squad at its recommended power
     for a in abil: a["desc"] = describe(a["fx"]) + (" Telegraphed: it charges for a turn first; stun or slow it to interrupt." if a.get("tele") else "")
     pn, ptrig, ppr, pfn = BOSS_PASSIVE[key]
     passive = dict(name=pn, trig=ptrig, pr=ppr, fx=soften(pfn(p))); passive["desc"] = passive_desc(ptrig, ppr, passive["fx"], None)
-    rot = [1, 0, 4, 2, 0] if i % 2 else [4, 1, 0, 2, 0]
+    rot = [1, 0, 5, 4, 2, 0] if i % 2 else [4, 1, 5, 0, 2, 0]
     phases = [dict(ph, fx=soften(ph["fx"])) for ph in PHASES[key]]
     return abil, passive, rot, phases, BOSS_WEAK[key]

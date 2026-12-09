@@ -44,7 +44,7 @@ struct Stats { double hp = 0, atk = 0, def = 0, spd = 0; };
 struct Look { std::string body, head, ext, wpn; float size = 1; uint8_t skin[3], hair[3], c1[3], c2[3], c3[3]; int hs = 0, aura = 0, cape = 0; };
 
 struct HeroDef {
-    std::string id, name, title, faction, cls, element, weapon, lore, story;
+    std::string id, name, title, faction, cls, element, weapon, lore, story, roleTag;
     int c = 0, fac = 0, elem = 0, rarity = 0, idx = 0;
     Stats base, growth; float crit = 0.06f; float shardScale = 1; int acc = 50, res = 40;
     std::vector<Passive> passives; Ability abil[4]; PassiveAb sig;      // abil: basic, skill 1, skill 2, ultimate

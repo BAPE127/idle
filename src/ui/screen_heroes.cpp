@@ -123,7 +123,7 @@ struct Detail : Screen {
         // left: character stage
         ui::panel(18, 72, 372, 600, rc, 200); gfx.grad(24, 78, 360, 330, alpha(shade(rc, 0.45f), 160), alpha(C(10, 10, 20), 0)); drawSigil(204, 470, 130, app.time * 0.6f, 3 + d.fac % 6, 6, elemColor(d.elem), hs.owned ? 150 : 50);
         Pose p; p.t = app.time; if (!hs.owned) p.tint = 0; drawHero(d, 204, 478, 1.9f, p, hs.awaken); if (!hs.owned) gfx.rect(24, 78, 360, 440, C(0, 0, 0, 150)); ui::particles(app.time, elemColor(d.elem), 204, 330, 120, 10);
-        ui::rarityBadge(34, 84, d.rarity, 120); drawElemIcon(d.elem, 190, 96, 12); drawClassIcon(d.c, 220, 96, 12, rc); gfx.text(strf("%s - %s", CLS_NAMES[d.c], ELEM_NAMES[d.elem]), 240, 86, 16, ui::cDim);
+        ui::rarityBadge(34, 84, d.rarity, 120); drawElemIcon(d.elem, 190, 96, 12); drawClassIcon(d.c, 220, 96, 12, rc); gfx.text(strf("%s%s%s - %s", d.roleTag.empty() ? "" : d.roleTag.c_str(), d.roleTag.empty() ? "" : " ", CLS_NAMES[d.c], ELEM_NAMES[d.elem]), 240, 86, 16, d.roleTag.empty() ? ui::cDim : ui::cGood);
         ui::stars(36, 514, d.rarity + 1, 8, rc); gfx.text(DB.factions[d.fac].name, 36, 534, 19, fc);
         if (hs.owned) { R::Calc c = R::heroCalc(h); gfx.text(strf("Lv %d / %d", hs.level, R::levelCap(hs, d)), 36, 562, 22, ui::cText); gfx.text(strf("Power %s", fmtNum(c.power).c_str()), 36, 590, 22, ui::cGold); gfx.text(strf("%s%s", DB.bal.ascLabels[hs.asc].c_str(), hs.awaken ? strf("  Awakened %d", hs.awaken).c_str() : ""), 36, 618, 18, ui::cDim); if (hs.prestige) gfx.text(strf("Prestige %d", hs.prestige), 36, 640, 18, C(255, 240, 160)); if (hs.fav) gfx.star(360, 560, 12, ui::cGold); }
         else { gfx.text("Not yet summoned", 36, 570, 22, ui::cDim); gfx.text("Find this hero in summoning.", 36, 600, 17, ui::cDim); }

@@ -88,7 +88,7 @@ bool Database::load(const std::string& dir, std::string& err) {
         { json lg = readJ(dir + "/legacy_heroes.json"); for (auto it = lg.begin(); it != lg.end(); ++it) legacyHero[it.key()] = it.value().get<std::string>(); }
         for (auto& r : readJ(dir + "/regions.json")) { RegionDef d; d.id = r["id"]; d.name = r["name"]; d.lore = r["lore"]; d.faction = r["faction"]; d.boss = r["boss"]; d.kingdom = r["kingdom"]; d.gem = r["gem"]; d.gemLore = r["gem_lore"]; d.gemMods = mods(r["gem_bonus"]); col(r["sky"], d.sky); col(r["ground"], d.ground); col(r["accent"], d.accent); regions.push_back(d); }
         for (auto& h : readJ(dir + "/heroes.json")) {
-            HeroDef d; d.id = h["id"]; d.name = h["name"]; d.title = h["title"]; d.faction = h["faction"]; d.cls = h["cls"]; d.element = h["element"]; d.weapon = h["weapon"];
+            HeroDef d; d.id = h["id"]; d.name = h["name"]; d.title = h["title"]; d.faction = h["faction"]; d.cls = h["cls"]; d.element = h["element"]; d.weapon = h["weapon"]; d.roleTag = h.value("role_tag", std::string());
             d.lore = h["lore"]; d.story = h["story"]; d.c = clsIdx(h["c"]); d.fac = facIdx[d.faction]; d.elem = elemIdx(d.element); d.rarity = h["rarity"]; d.base = stats(h["base"]); d.growth = stats(h["growth"]);
             d.crit = h["crit"]; d.shardScale = h["shard_scale"]; d.melee = h["melee"]; d.weapons = h["weapons"].get<std::vector<std::string>>();
             for (auto& p : h["passives"]) { Passive q; q.name = p["name"]; q.desc = p["desc"]; q.unlock = p["unlock"]; q.mods = mods(p["mods"]); d.passives.push_back(q); }
