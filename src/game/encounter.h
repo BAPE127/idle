@@ -6,7 +6,7 @@ struct Encounter {
     EncKind kind = EK_CAMPAIGN; int id = 0, level = 0; std::string title, subtitle, modName, modDesc; BattleSetup setup;
     double enemyPower = 0, recPower = 0, teamPower = 0; bool valid = true; std::string whyInvalid; int region = 0; std::vector<double> carry;
 };
-struct Outcome { bool win = false; R::Reward rw; std::vector<std::string> lines; double damage = 0; int stars = 0; bool firstClear = false; };
+struct Outcome { bool win = false; R::Reward rw; std::vector<std::string> lines; double damage = 0; int stars = 0; bool firstClear = false; int gem = -1; };
 namespace E {
 UnitInit heroUnit(int heroIdx, int slot, const Mods& teamMods);
 UnitInit enemyUnit(const EnemyDef& d, int slot, double s, float mult, int tier, bool elite, int side = 1);

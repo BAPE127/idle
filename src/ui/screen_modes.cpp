@@ -58,7 +58,7 @@ struct Tower : Screen {
         if (input.pressed(B_B)) { Audio::play(SFX_BACK); done = true; return; } int old = sel; if (input.rep(B_RIGHT) || input.rep(B_UP)) sel++; if (input.rep(B_LEFT) || input.rep(B_DOWN)) sel--; if (input.pressed(B_R)) sel += 10; if (input.pressed(B_L)) sel -= 10; sel = clampv(sel, 1, G.towerFloor); if (sel != old) { Audio::play(SFX_MOVE, 0.6f); refresh(); }
         if (input.pressed(B_X)) app.push(makeTeam()); if (input.pressed(B_A)) { Audio::play(SFX_OK); fight(); } }
     void draw() override {
-        ui::background(app.time, clampv(sel / 25, 0, 7), 0.25f); ui::header("Tower of Eternity", strf("Floor %d  -  best %d", G.towerFloor, G.towerBest)); ui::resBar();
+        ui::background(app.time, clampv(sel / 20, 0, 9), 0.25f); ui::header("Tower of Eternity", strf("Floor %d  -  best %d", G.towerFloor, G.towerBest)); ui::resBar();
         // tower silhouette
         for (int i = 0; i < 9; i++) { int f = sel + 4 - i; if (f < 1) continue; float y = 90 + i * 62, w = 220 - i * 2; bool cur = f == sel; bool boss = f % 10 == 0; Col c = cur ? ui::cGold : (f < G.towerFloor ? C(90, 160, 100) : (f == G.towerFloor ? C(220, 220, 255) : C(70, 70, 90))); gfx.rrect(140, y, w, 54, 8, alpha(shade(c, 0.35f), 230)); gfx.rrectLine(140, y, w, 54, 8, c, cur ? 4 : 2); gfx.text(strf("Floor %d", f), 160, y + 12, 24, c); if (boss) gfx.text("GUARDIAN", 340, y + 18, 15, C(255, 120, 100), AL_RIGHT); else if (f % 5 == 0) gfx.text("Special", 340, y + 18, 15, ui::cGold, AL_RIGHT); }
         ui::panel(420, 90, 820, 540, ui::cLine, 210); gfx.textShadow(strf("Floor %d", sel), 450, 106, 42, ui::cGold); gfx.text(e.subtitle.empty() ? (sel < G.towerFloor ? "Cleared - replay for reduced rewards" : "Next challenge") : e.subtitle, 450, 160, 20, ui::cDim);

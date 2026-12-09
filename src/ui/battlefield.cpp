@@ -7,7 +7,7 @@ static CamSave saveCam() { return {gfx.camX, gfx.camY, gfx.zoom, gfx.camOn}; }
 static void layerCam(const CamSave& c, float depth) {   // depth 0 = infinitely far, 1 = ground plane
     float z = 1 + (c.z - 1) * depth, cx = SCR_W / 2.f + (c.cx - SCR_W / 2.f) * depth, cy = SCR_H / 2.f + (c.cy - SCR_H / 2.f) * depth; gfx.camX = cx; gfx.camY = cy; gfx.zoom = z; }
 static void restoreCam(const CamSave& c) { gfx.camX = c.cx; gfx.camY = c.cy; gfx.zoom = c.z; gfx.camOn = c.on; }
-static SDL_Texture* g_cache[8][2]; static const int CW = 1880, CH_WALL = 760, CH_FLOOR = 520; static const float C_X0 = -300, C_Y_WALL = -260, C_Y_FLOOR = 424;
+static SDL_Texture* g_cache[10][2]; static const int CW = 1880, CH_WALL = 760, CH_FLOOR = 520; static const float C_X0 = -300, C_Y_WALL = -260, C_Y_FLOOR = 424;
 static SDL_Texture* mkTex(int w, int h) { SDL_Texture* t = SDL_CreateTexture(gfx.ren, SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_TARGET, w, h); if (t) { SDL_SetTextureBlendMode(t, SDL_BLENDMODE_NONE); SDL_SetTextureScaleMode(t, SDL_ScaleModeNearest); } return t; }
 static void glow(float x, float y, float r, Col c, int a) { for (int i = 8; i >= 1; i--) { float k = i / 8.f; gfx.circle(x, y, r * k, alpha(c, (int)(a * (1 - k) * 0.5f + a * 0.05f))); } }
 static void arch(float x, float w, float top, float bot, Col c) {   // rectangle with a round (or pointed) top
@@ -31,10 +31,10 @@ static void column(float x, float w, float top, float bot, Col c) {
     gfx.gradH(x - w / 2, top, w, bot - top, shade(c, 1.15f), shade(c, 0.55f)); gfx.rect(x - w / 2 + w * 0.12f, top, 3, bot - top, alpha(C(255, 255, 255), 28)); gfx.rect(x - w / 2 - 6, top, w + 12, 14, shade(c, 0.8f)); gfx.rect(x - w / 2 - 6, bot - 12, w + 12, 12, shade(c, 0.7f)); }
 void drawBattlefield(float t, int reg, float boost) {
     if (getenv("ED_NOBG")) return;
-    reg = clampv(reg, 0, 7); const RegionDef& R = DB.regions[reg]; Col sky = fromArr(R.sky), gr = fromArr(R.ground), ac = fromArr(R.accent); CamSave cs = saveCam(); if (!cs.on) { gfx.camOn = true; gfx.camX = SCR_W / 2.f; gfx.camY = SCR_H / 2.f; gfx.camCX = SCR_W / 2.f; gfx.camCY = SCR_H / 2.f; gfx.zoom = 1; cs = saveCam(); }
+    reg = clampv(reg, 0, 9); const RegionDef& R = DB.regions[reg]; Col sky = fromArr(R.sky), gr = fromArr(R.ground), ac = fromArr(R.accent); CamSave cs = saveCam(); if (!cs.on) { gfx.camOn = true; gfx.camX = SCR_W / 2.f; gfx.camY = SCR_H / 2.f; gfx.camCX = SCR_W / 2.f; gfx.camCY = SCR_H / 2.f; gfx.zoom = 1; cs = saveCam(); }
     const float L = -300, W = SCR_W + 600, HZ = 430; float lite = 0.9f + boost * 0.25f;
     // palette: bright hall tinted by the region (accent = gold / glow, sky = glass + wall tint)
-    static const float mixR[8] = {0.32f, 0.3f, 0.5f, 0.45f, 0.4f, 0.22f, 0.75f, 0.6f}; float m = mixR[reg];
+    static const float mixR[10] = {0.32f, 0.3f, 0.45f, 0.5f, 0.35f, 0.4f, 0.45f, 0.5f, 0.7f, 0.65f}; float m = mixR[reg];
     Col wallT = lerpC(C(206, 232, 226), shade(sky, 1.9f), m), wallB = lerpC(C(150, 190, 190), shade(sky, 1.1f), m), stone = lerpC(C(176, 205, 205), shade(sky, 1.5f), m), frameC = lerpC(C(40, 120, 125), shade(sky, 1.2f), m * 0.8f), gold = lerpC(C(236, 196, 100), ac, 0.3f);
     Col glassOut1 = lerpC(C(170, 225, 180), shade(sky, 1.6f), m * 0.8f), glassOut2 = lerpC(C(255, 255, 225), ac, 0.3f);
     // ---- cached static layers (rendered once per region into textures) ----
@@ -71,8 +71,8 @@ void drawBattlefield(float t, int reg, float boost) {
     show(1, CH_FLOOR, C_Y_FLOOR, 0.95f);
     // ambient particles in front (region-specific)
     layerCam(cs, 1.15f);
-    for (int i = 0; i < 34; i++) { float sp = 10 + H1(i, 30) * 40, x = fmodf(H1(i, 31) * W + t * sp * (reg == 4 ? 0.2f : 1.f) * (reg == 1 ? 0.5f : 1.f), W) + L, y; float s0 = 2 + 3 * H1(i, 32); int a = (int)(110 + 60 * boost);
-        switch (reg) {
+    for (int i = 0; i < 34; i++) { float sp = 10 + H1(i, 30) * 40, x = fmodf(H1(i, 31) * W + t * sp * (reg == 4 ? 0.2f : 1.f) * (reg == 1 ? 0.5f : 1.f), W) + L, y; static const int PK[10] = {5, 1, 0, 2, 0, 4, 3, 5, 6, 6}; float s0 = 2 + 3 * H1(i, 32); int a = (int)(110 + 60 * boost);
+        switch (PK[reg]) {
         case 0: y = fmodf(H1(i, 33) * 760 + t * 12, 760) - 20; gfx.circle(x, y, s0 * 0.6f, alpha(C(200, 190, 210), 70)); break;                       // drifting ash/dust
         case 1: y = 200 + H1(i, 33) * 380 + sinf(t * 0.9f + i) * 20; gfx.circle(x, y, s0 * 0.8f, alpha(C(220, 255, 140), (int)(60 + 90 * (0.5f + 0.5f * sinf(t * 2 + i))))); break;   // fireflies
         case 2: y = 760 - fmodf(H1(i, 33) * 760 + t * (30 + sp), 800); gfx.circle(x, y, s0 * 0.7f, alpha(C(255, 150, 60), a)); break;                    // rising embers

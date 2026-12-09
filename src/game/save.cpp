@@ -7,16 +7,16 @@
 #include <fcntl.h>
 using nlohmann::json;
 SaveData G;
-const char* CUR_KEYS[C_COUNT] = {"gold","exp","gems","scroll_std","scroll_adv","sigil","tok_equip","tok_equip_adv","ore","stones","prestige","ess0","ess1","ess2","ess3","ess4","ess5","crystals"};
-const char* CUR_NAMES[C_COUNT] = {"Gold","Hero EXP","Aether Gems","Hero Scrolls","Advanced Scrolls","Faction Sigils","Forge Tokens","Adv. Forge Tokens","Enhancement Ore","Ascension Stones","Eternity Shards",
-  "Solaran Essence","Umbral Essence","Sylvan Essence","Dominion Essence","Celestial Essence","Abyssal Essence","Awakening Crystals"};
+const char* CUR_KEYS[C_COUNT] = {"gold","exp","gems","scroll_std","scroll_adv","sigil","tok_equip","tok_equip_adv","ore","stones","prestige","ess0","ess1","ess2","ess3","ess4","ess5","ess6","ess7","ess8","ess9","ess10","crystals"};
+const char* CUR_NAMES[C_COUNT] = {"Gold","Hero EXP","Aether Orbs","Hero Scrolls","Advanced Scrolls","Faction Sigils","Forge Tokens","Adv. Forge Tokens","Enhancement Ore","Ascension Stones","Eternity Shards",
+  "Solhaven Essence","Elderwild Essence","Zaharan Essence","Cinderdeep Essence","Frostmarch Essence","Tidehollow Essence","Cogspire Essence","Stormcrest Essence","Nightveil Essence","Hollowdeep Essence","Pantheon Essence","Awakening Crystals"};
 int curByName(const std::string& s) { for (int i = 0; i < C_COUNT; i++) if (s == CUR_KEYS[i]) return i; return -1; }
 
 void SaveData::init() {
     *this = SaveData(); createdTs = nowSec(); lastWall = createdTs; heroes.assign(DB.heroes.size(), HeroState()); huntTier.assign(DB.hunts.size(), 1);
     cur[C_GOLD] = 50000; cur[C_EXP] = 20000; cur[C_GEMS] = 1500; cur[C_SCROLL_STD] = 10; cur[C_SCROLL_ADV] = 2; cur[C_TOK_EQUIP] = 10; cur[C_SIGIL] = 2;
     // starter squad: a balanced common/uncommon band so the first team can fight immediately
-    const char* starters[] = {"tomas_wren", "bram_ironhand", "elsie_marrow", "pip_larkspur", "mara_thorne"};
+    const char* starters[] = {"tomas_wren", "bram_ironhand", "elsie_marrow", "pip_larkspur", "willow_brook"};
     for (int i = 0; i < 5; i++) { int h = DB.heroIdx.at(starters[i]); heroes[h].owned = true; teams[0].slot[i] = h; }
     teams[0].name = "Team 1"; for (int t = 1; t < 5; t++) teams[t].name = strf("Team %d", t + 1);
     idleSec = 0; flags.insert("new");
@@ -58,22 +58,23 @@ bool fromJson(const std::string& text, SaveData& s, std::string& err) {
     if (!SaveIO::validate(text, err)) return false;
     try {
         json r = json::parse(text); int v = r["v"]; const json& d = r["data"];
-        if (v > 1) { err = "save is from a newer version"; return false; }
-        // (migrations from older versions would be applied here: v0 -> v1 ...)
-        s = SaveData(); s.version = 1; s.heroes.assign(DB.heroes.size(), HeroState());
+        if (v > 2) { err = "save is from a newer version"; return false; }
+        // v1 -> v2: the six-faction roster became ten kingdoms plus the Pantheon; hero ids are remapped by rarity order.
+        auto mapId = [&](const std::string& id) -> std::string { if (v >= 2) return id; auto m = DB.legacyHero.find(id); return m == DB.legacyHero.end() ? id : m->second; };
+        s = SaveData(); s.version = 2; s.heroes.assign(DB.heroes.size(), HeroState());
         s.createdTs = d["created"]; s.lastWall = d["lastWall"]; s.playSec = d["play"]; s.idleSec = d["idle"];
         for (int i = 0; i < C_COUNT; i++) if (d["cur"].contains(CUR_KEYS[i])) s.cur[i] = d["cur"][CUR_KEYS[i]];
-        for (auto it = d["heroes"].begin(); it != d["heroes"].end(); ++it) { auto f = DB.heroIdx.find(it.key()); if (f == DB.heroIdx.end()) continue; HeroState& h = s.heroes[f->second]; const json& o = it.value();
+        for (auto it = d["heroes"].begin(); it != d["heroes"].end(); ++it) { auto f = DB.heroIdx.find(mapId(it.key())); if (f == DB.heroIdx.end()) continue; HeroState& h = s.heroes[f->second]; const json& o = it.value();
             h.owned = o["o"]; h.level = o["l"]; h.asc = o["a"]; h.awaken = o["w"]; h.prestige = o["p"]; h.shards = o["s"]; h.expSpent = o["xs"]; h.goldSpent = o["gs"]; h.fav = o["f"];
             for (int k = 0; k < SL_COUNT; k++) h.eq[k] = o["e"][k]; }
         for (auto& a : d["inv"]) { auto f = DB.itemIdx.find(a[1].get<std::string>()); if (f == DB.itemIdx.end()) continue; ItemInst it; it.uid = a[0]; it.def = f->second; it.lvl = a[2];
-            std::string ow = a[3]; it.owner = ow.empty() || !DB.heroIdx.count(ow) ? -1 : DB.heroIdx[ow]; it.lock = a[4].get<int>() != 0; s.inv.push_back(it); }
+            std::string ow = a[3]; ow = mapId(ow); it.owner = ow.empty() || !DB.heroIdx.count(ow) ? -1 : DB.heroIdx[ow]; it.lock = a[4].get<int>() != 0; s.inv.push_back(it); }
         s.nextUid = d["nextUid"];
-        for (int t = 0; t < 5; t++) { const json& o = d["teams"][t]; s.teams[t].formation = o["f"]; s.teams[t].name = o["n"]; for (int k = 0; k < 5; k++) { std::string id = o["s"][k]; s.teams[t].slot[k] = id.empty() || !DB.heroIdx.count(id) ? -1 : DB.heroIdx[id]; } }
+        for (int t = 0; t < 5; t++) { const json& o = d["teams"][t]; s.teams[t].formation = o["f"]; s.teams[t].name = o["n"]; for (int k = 0; k < 5; k++) { std::string id = mapId(o["s"][k].get<std::string>()); s.teams[t].slot[k] = id.empty() || !DB.heroIdx.count(id) ? -1 : DB.heroIdx[id]; } }
         s.activeTeam = d["activeTeam"]; s.cleared = d["cleared"];
         for (auto it = d["pity"].begin(); it != d["pity"].end(); ++it) s.pity[it.key()] = it.value().get<std::vector<int>>();
         for (auto& h : d["hist"]) { HistEntry e; e.pool = h[0]; e.kind = h[1]; e.id = h[2]; e.rarity = h[3]; e.dupe = h[4].get<int>() != 0; e.ts = h[5]; s.history.push_back(e); }
-        s.towerFloor = d["tower"][0]; s.towerBest = d["tower"][1]; s.arenaBest = d["arena"][0]; s.arenaKills = d["arena"][1]; s.arenaTeam = d["arenaTeam"].get<std::vector<std::string>>();
+        s.towerFloor = d["tower"][0]; s.towerBest = d["tower"][1]; s.arenaBest = d["arena"][0]; s.arenaKills = d["arena"][1]; s.arenaTeam = d["arenaTeam"].get<std::vector<std::string>>(); for (auto& id : s.arenaTeam) id = mapId(id);
         s.huntTier = d["huntTier"].get<std::vector<int>>(); s.huntTier.resize(DB.hunts.size(), 1); s.trialsDone = d["trials"].get<std::set<std::string>>();
         for (int i = 0; i < 3; i++) s.dungeonDone[i] = d["dungeon"][i];
         s.dayKeyV = d["day"][0]; s.loginStreak = d["day"][1]; s.lastLoginDay = d["day"][2]; s.loginClaimedDay = d["day"][3];
@@ -82,6 +83,7 @@ bool fromJson(const std::string& text, SaveData& s, std::string& err) {
         for (auto it = d["perks"].begin(); it != d["perks"].end(); ++it) s.perks[it.key()] = it.value(); s.flags = d["flags"].get<std::set<std::string>>();
         auto& st = d["set"]; s.set.music = st[0]; s.set.sfx = st[1]; s.set.speed = st[2]; s.set.autoConvert = st[3]; s.set.showFps = st[4]; s.set.skipFx = st[5]; s.set.autoSkip = st[6]; if (st.size() > 8) { s.set.swapAB = st[7]; s.set.autoNext = st[8]; }
         s.facPick = d["fac"][0]; s.facEquipPick = d["fac"][1];
+        if (!DB.facIdx.count(s.facPick)) s.facPick = DB.factions[0].id; if (!DB.facIdx.count(s.facEquipPick)) s.facEquipPick = DB.factions[0].id;
         // sanity repair
         for (auto& h : s.heroes) { h.level = clampv(h.level, 1, 999); h.asc = clampv(h.asc, 0, 12); h.awaken = clampv(h.awaken, 0, 3); }
         for (int i = 0; i < C_COUNT; i++) if (s.cur[i] < 0) s.cur[i] = 0;

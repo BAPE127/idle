@@ -5,6 +5,7 @@ struct Calc { Stats st; double crit = 0, cdmg = 1.5; Mods mods; float mech[MK_CO
 struct TeamBonus { Mods mods; std::vector<std::string> labels; };
 struct Cost { int64_t gold = 0, exp = 0, shards = 0, stones = 0, ess = 0, crystals = 0, ore = 0; };
 
+int gemsCollected();                                         // Genesis Gems won (one per kingdom guardian cleared)
 double stageScale(int s);                                   // global enemy scale for stage index
 double power(const Stats& s);
 int levelCap(const HeroState& h, const HeroDef& d);

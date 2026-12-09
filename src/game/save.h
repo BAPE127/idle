@@ -4,7 +4,8 @@
 #include <deque>
 
 enum Cur { C_GOLD, C_EXP, C_GEMS, C_SCROLL_STD, C_SCROLL_ADV, C_SIGIL, C_TOK_EQUIP, C_TOK_EQUIP_ADV, C_ORE, C_STONES, C_PRESTIGE,
-           C_ESS0, C_ESS1, C_ESS2, C_ESS3, C_ESS4, C_ESS5, C_CRYSTALS, C_COUNT };
+           C_ESS0, C_ESS1, C_ESS2, C_ESS3, C_ESS4, C_ESS5, C_ESS6, C_ESS7, C_ESS8, C_ESS9, C_ESS10, C_CRYSTALS, C_COUNT };
+constexpr int NUM_ESS = 11;   // one essence per faction (10 kingdoms + the Pantheon)
 extern const char* CUR_KEYS[C_COUNT]; extern const char* CUR_NAMES[C_COUNT];
 int curByName(const std::string& s);
 
@@ -18,7 +19,7 @@ struct HistEntry { int pool = 0, kind = 0, id = 0, rarity = 0; bool dupe = false
 struct Settings { int music = 6, sfx = 8, speed = 1, autoConvert = 0, showFps = 0, skipFx = 0, autoSkip = 0, swapAB = 0, autoNext = 0; };
 
 struct SaveData {
-    int version = 1; i64 createdTs = 0, lastWall = 0, playSec = 0; double idleSec = 0;
+    int version = 2; i64 createdTs = 0, lastWall = 0, playSec = 0; double idleSec = 0;
     i64 cur[C_COUNT] = {};
     std::vector<HeroState> heroes; std::vector<ItemInst> inv; int nextUid = 1;
     TeamSave teams[5]; int activeTeam = 0;
@@ -30,7 +31,7 @@ struct SaveData {
     std::map<std::string, int> daily; std::set<std::string> dailyClaimed;
     std::map<std::string, i64> stats; std::set<std::string> achClaimed; std::map<std::string, int> perks;
     Settings set; std::set<std::string> flags;   // flags: tutorial/seen etc.
-    std::string facPick = "solara", facEquipPick = "solara";
+    std::string facPick = "solhaven", facEquipPick = "solhaven";
 
     void init();                             // new game
     i64 stat(const std::string& k) const { auto it = stats.find(k); return it == stats.end() ? 0 : it->second; }

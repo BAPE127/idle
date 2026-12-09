@@ -3,6 +3,7 @@
 import json, os, re, random, sys, hashlib
 sys.path.insert(0, os.path.dirname(__file__))
 from names import *
+import lore as LORE
 from builders import *
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "data")
@@ -35,34 +36,25 @@ ELEM_FLAVOR = dict(fire="Their power burns hot and quick.",water="Their power fl
 ENDING = {0:"Common as the roads they walk, yet the Dominion has room for every sword.",1:"Few notice them yet, but the ones who do rarely forget.",2:"Songs about them are beginning to spread.",
   3:"Their name is spoken with respect in every war camp.",4:"A legend in their own lifetime, and the stories are not exaggerated.",5:"A being the ages will not forget.",6:"A force of the world itself, wearing a face."}
 
+HON = ("Lady","Lord","Sir","Brother","Sister","King","Duchess","Baroness","Princess","Captain","Marshal","Emperor","Archangel","Brine","Overseer","Titan","Zeta-Null","Queen","Empress","Prince","Jarl","Countess","Admiral","Magistra","Sultana","Unit")
 # ------------------------------------------------------------ look generator
-FPAL = dict(solara=dict(skin=[[240,205,170],[225,180,140],[190,140,105]],hair=[[230,200,90],[120,70,40],[60,40,30],[200,200,210]],
-            c1=[[210,170,60],[70,110,200],[220,220,230]],c2=[[255,240,200],[40,70,150]]),
- umbral=dict(skin=[[200,190,200],[150,120,170],[120,150,130],[220,210,210]],hair=[[40,30,50],[210,210,230],[120,40,60]],c1=[[90,40,130],[40,25,55],[120,30,60]],c2=[[160,110,200],[40,160,100]]),
- sylvan=dict(skin=[[225,195,160],[170,140,100],[140,190,120],[200,170,130]],hair=[[60,120,60],[200,170,90],[110,60,40],[220,220,200]],c1=[[70,150,80],[110,80,50],[90,170,140]],c2=[[200,220,120],[150,110,60]]),
- iron=dict(skin=[[170,170,180],[190,150,110],[130,140,150],[210,180,150]],hair=[[40,40,45],[160,80,40],[200,200,210]],c1=[[120,130,145],[210,130,50],[90,110,130]],c2=[[255,170,60],[80,220,240]]),
- celestial=dict(skin=[[250,225,200],[240,210,180],[210,180,150],[235,235,250]],hair=[[250,240,200],[255,255,255],[190,210,255],[240,200,120]],c1=[[250,250,235],[130,180,240],[240,210,120]],c2=[[255,230,140],[170,200,255]]),
- abyssal=dict(skin=[[70,150,150],[90,100,150],[60,60,110],[110,160,130]],hair=[[40,200,190],[120,60,180],[30,30,70]],c1=[[40,120,130],[60,40,110],[30,80,100]],c2=[[90,230,220],[190,90,255]]))
-HEADS = dict(solara=["none","helm","crown","hood"],umbral=["hood","horns","mask","crown"],sylvan=["antlers","ears","flower","none"],
-             iron=["visor","helm","antenna","none"],celestial=["halo","crown","none","halo"],abyssal=["horns","eye","tentacle","none"])
-EXTS = dict(solara=["cape","none","cape"],umbral=["bat_wings","tail","aura"],sylvan=["tail","leaves","fae_wings"],
-            iron=["mech_arm","jets","shoulders"],celestial=["wings","orbs","wings"],abyssal=["tentacles","extra_arms","tail"])
+HEADS = ["none","helm","crown","hood","horns","halo","antlers","ears","visor"]
+EXTS = ["cape","none","wings","tail","aura","leaves","shoulders","orbs"]
 BODY = dict(WAR="avg",GUA="bulky",ASN="slim",RNG="slim",MAG="slim",CLR="avg",SUM="small",CTL="avg")
 BIG = ["Golem","Colossus","Fortress","Behemoth","Treant","Titan","Stag","Spawn","Hive","Elder","Beyond","Sovereign","Prime-Zero"]
 SMALL = ["Sprite","Cherub","Imp","Hare","Mole","Drone","Tinkerling","Mawling","Ooze","Pup","Squid","Floating"]
 
 def make_look(fid, idx, cls, rar, name, title, weapon):
     rnd = random.Random(hashlib.md5((name+fid).encode()).hexdigest())
-    P = FPAL[fid]
-    head = HEADS[fid][idx % 4] if rar < 3 else rnd.choice(HEADS[fid])
-    ext = "none" if rar < 2 and idx % 2 == 0 else rnd.choice(EXTS[fid])
-    if rar >= 4 and ext == "none": ext = EXTS[fid][0]
+    P = LORE.LEGACY_PAL; fc = FACTIONS_BY_ID[fid]
+    head = rnd.choice(HEADS); ext = "none" if rar < 2 and idx % 2 == 0 else rnd.choice(EXTS)
+    if rar >= 4 and ext == "none": ext = "cape"
     if cls in ("MAG","CLR","CTL") and head == "helm": head = "hood"
     size = 1.0
     if any(w in title or w in name for w in BIG): size = 1.25
     if any(w in title or w in name for w in SMALL): size = 0.82
     return dict(body=BODY[cls], size=size, skin=rnd.choice(P["skin"]), hair=rnd.choice(P["hair"]), hs=rnd.randrange(5), head=head,
-                c1=rnd.choice(P["c1"]), c2=rnd.choice(P["c2"]), c3=list(FACTIONS_BY_ID[fid]["color"]), ext=ext, wpn=weapon,
+                c1=list(fc["color"]), c2=list(fc["color2"]), c3=list(fc["color"]), ext=ext, wpn=weapon,
                 aura=1 if rar >= 5 else 0, cape=1 if (ext == "cape" or rar >= 4) else 0)
 FACTIONS_BY_ID = {f["id"]: f for f in FACTIONS}
 
@@ -78,7 +70,7 @@ ELEM_PASSIVE = dict(fire=("atk_pct",0.04),water=("hp_pct",0.05),nature=("heal_po
 for fac in FACTIONS:
     fid = fac["id"]
     for i, row in enumerate(HEROES[fid].split("\n")):
-        name, title, cls, el, rc, wpn = row.split("|")
+        name, title, cls, el, rc, wpn, art = row.split("|")
         r = RIDX[rc]; hid = slug(name)
         k = cls_counter[cls]; cls_counter[cls] += 1
         pool = POOLS[cls]
@@ -95,7 +87,7 @@ for fac in FACTIONS:
         pw = POWER_BY_RARITY[r]
         an, acd, ab = ACTIVES[cls][ak]; un, ub = ULTS[cls][uk]
         short = name.split()[-1] if len(name.split()) > 1 else name
-        first = name.split()[0] if name.split()[0] not in ("Lady","Lord","Sir","Brother","Sister","King","Duchess","Baroness","Princess","Captain","Marshal","Emperor","Archangel","Brine","Overseer","Titan","Zeta-Null") else (name.split()[1] if len(name.split()) > 1 else name)
+        first = name.split()[0] if name.split()[0] not in HON else (name.split()[1] if len(name.split()) > 1 else name)
         aeff = ab(pw, el); ueff = ub(pw * 1.1, el)
         aname = f"{first}'s {ELEM_ADJ[el]} {an}"; uname = f"{ELEM_ADJ[el]} {un}: {first}'s Verdict" if r >= 4 else f"{ELEM_ADJ[el]} {un}"
         cs = CLS_STATS[cls]; vr = random.Random(hid)
@@ -111,12 +103,13 @@ for fac in FACTIONS:
                     dict(name=f"{ELEM_ADJ[el]} Attunement", unlock=4, mods={pe[0]: pe[1], p2[0]: p2[1]}, desc=f"+{round(pe[1]*100)}% {pe[0]}, +{round(p2[1]*100)}% {p2[0]}"),
                     dict(name=f"{first}'s Legacy", unlock=8, mods={"atk_pct": 0.10, "hp_pct": 0.10, "def_pct": 0.10}, desc="+10% ATK / HP / DEF")]
         place = fac["places"][(i * 3 + hero_index) % 8]
+        if fid == "pantheon": place = fac["places"][(i * 3 + hero_index) % 8]
         origin = CLASS_ORIGIN[cls][(i + hero_index) % 5]
         ev = EVENT[(i * 5 + hero_index) % 12]; de = DESIRE[(i * 7 + hero_index * 3) % 10]
         lore = f"{title} of the {fac['short']}. {name.split()[0]} {origin}."
         story = (f"{name} hails from {place}, where they {origin}. {ev} {de} {ELEM_FLAVOR[el]} "
                  f"As {title.lower()}, they favor the {wpn} and the signature technique '{aname}'. {ENDING[r]}")
-        heroes.append(dict(id=hid, name=name, title=title, faction=fid, cls=CLASSES[cls], c=cls, element=el, rarity=r,
+        heroes.append(dict(id=hid, name=name, title=title, art=art, faction=fid, cls=CLASSES[cls], c=cls, element=el, rarity=r,
             weapon=wpn, weapons=sorted(set(CLS_WEAPONS[cls] + [wpn])), lore=lore, story=story, base=base, growth=growth,
             crit=0.06 if cls not in ("ASN","RNG") else 0.14, passives=passives, mechs=mechs,
             active=dict(name=aname, desc=describe(aeff), cd=acd, fx=aeff, kind=ak),
@@ -126,27 +119,34 @@ for fac in FACTIONS:
         hero_index += 1
 assert len(heroes) == 120 and len({h["id"] for h in heroes}) == 120
 dump("heroes.json", heroes)
+# v1 -> v2 save migration: legacy ids (the six-faction roster) map to new heroes of the same rarity, in order.
+_old = json.load(open(os.path.join(os.path.dirname(__file__), "legacy_heroes_v1.json")))
+_new_by_r = {}
+for _h in heroes: _new_by_r.setdefault(_h["rarity"], []).append(_h["id"])
+_ctr = {}; _legacy = {}
+for _oid, _r in _old:
+    _k = _ctr.get(_r, 0); _ctr[_r] = _k + 1
+    _legacy[_oid] = _new_by_r[_r][_k]
+dump("legacy_heroes.json", _legacy)
 
 # ------------------------------------------------------------ enemies / bosses
 ROLE_STATS = dict(WAR=(900,95,45,100),GUA=(1400,65,85,90),ASN=(700,120,30,125),RNG=(750,105,35,108),MAG=(700,115,30,98),CLR=(850,70,45,100),SUM=(800,80,40,98),CTL=(800,85,40,106))
 ENEMY_LOOKS = ["humanoid","beast","blob","floating","golem","winged","serpent","tentacle"]
-REG_PAL = [[110,100,130],[70,140,70],[200,110,60],[150,160,175],[60,150,170],[230,230,200],[130,70,180],[200,160,220]]
+REG_PAL = [list(r["accent"]) for r in REGIONS]
 enemies = []
 for i, row in enumerate(ENEMIES.split("\n")):
-    eid, nm, role, el, reg = row.split("|"); reg = int(reg)
+    eid, nm, role, el, reg, art = row.split("|"); reg = int(reg)
     rk = list(ACTIVES[role].keys())[(i * 3) % 8]; uk = list(ULTS[role].keys())[i % 5]
     ae = ACTIVES[role][rk][2](0.9, el); ue = ULTS[role][uk][1](0.8, el)
     st = ROLE_STATS[role]; mk = POOLS[role][(i * 5) % len(POOLS[role])]
     shape = {"WAR":"humanoid","GUA":"golem","ASN":"beast","RNG":"humanoid","MAG":"floating","CLR":"floating","SUM":"blob","CTL":"floating"}[role]
-    if reg in (4,6) and role in ("ASN","SUM"): shape = "tentacle"
-    if reg == 1 and role in ("ASN",): shape = "beast"
-    if reg == 3 and role in ("RNG","SUM"): shape = "golem"
-    if reg == 5: shape = "winged" if role in ("RNG","CLR","MAG") else shape
-    enemies.append(dict(id=eid, name=nm, role=CLASSES[role], c=role, element=el, region=reg, shape=shape, color=REG_PAL[reg],
+    if reg in (7, 9) and role in ("ASN","SUM"): shape = "winged" if reg == 7 else "tentacle"
+    if reg in (3, 6) and role in ("RNG","SUM"): shape = "golem"
+    enemies.append(dict(id=eid, name=nm, art=art, role=CLASSES[role], c=role, element=el, region=reg, shape=shape, color=REG_PAL[reg],
         base=dict(hp=st[0], atk=st[1], **{"def": st[2]}, spd=st[3]), crit=0.05, melee=role in ("WAR","GUA","ASN"),
         active=dict(name=ACTIVES[role][rk][0], cd=ACTIVES[role][rk][1] + 1.5, fx=ae), ult=dict(name=ULTS[role][uk][0], fx=ue),
         mech=dict(key=mk, v=round(MECH[mk][2] * 0.8))))
-assert len(enemies) == 50
+assert len(enemies) == 50 and all(any(e["region"] == r and e["c"] in ("WAR","GUA","ASN") for e in enemies) and sum(1 for e in enemies if e["region"] == r and e["c"] not in ("WAR","GUA","ASN")) >= 2 for r in range(10))
 dump("enemies.json", enemies)
 
 PHASES = dict(
@@ -162,11 +162,11 @@ PHASES = dict(
 bosses = []
 BOSS_STATS = dict(WAR=(9000,110,60,100),GUA=(14000,80,100,90),ASN=(7000,140,45,125),RNG=(7500,125,45,110),MAG=(7000,135,45,100),CLR=(9000,85,60,100),SUM=(8000,100,55,100),CTL=(8000,105,55,108))
 for i, row in enumerate(BOSSES.split("\n")):
-    bid, nm, el, role, reg, blurb, ph = row.split("|"); reg = int(reg)
+    bid, nm, el, role, reg, blurb, ph, art = row.split("|"); reg = int(reg)
     keys = list(ACTIVES[role].keys()); ae = ACTIVES[role][keys[(i * 2) % 8]][2](1.3, el); ue = ULTS[role][list(ULTS[role].keys())[i % 5]][1](1.3, el)
     st = BOSS_STATS[role]
-    bosses.append(dict(id=bid, name=nm, role=CLASSES[role], c=role, element=el, region=reg, hunt=(i >= 8), blurb=blurb,
-        shape=["humanoid","beast","golem","golem","serpent","winged","tentacle","floating","serpent","golem","winged","golem","floating","humanoid","tentacle"][i],
+    bosses.append(dict(id=bid, name=nm, art=art, role=CLASSES[role], c=role, element=el, region=reg, hunt=(i >= 10), blurb=blurb,
+        shape=["humanoid","golem","floating","humanoid","golem","floating","golem","winged","winged","tentacle","serpent","winged","golem","serpent","floating"][i],
         color=REG_PAL[reg], base=dict(hp=st[0], atk=st[1], **{"def": st[2]}, spd=st[3]), crit=0.08, melee=role in ("WAR","GUA","ASN"),
         active=dict(name=ACTIVES[role][keys[(i * 2) % 8]][0], cd=6.0, fx=ae), ult=dict(name=ULTS[role][list(ULTS[role].keys())[i % 5]][0], fx=ue),
         mech=dict(key=POOLS[role][(i * 4) % len(POOLS[role])], v=40), phases=PHASES[ph], revive=1 if ph == "revive" else 0))
@@ -198,7 +198,7 @@ SIGN_NOUN = dict(sword=["Sunbrand","Oathedge","Dawnfang"],greatsword=["Worldspli
 SLOTS = ["main","off","helm","chest","gloves","boots","acc","art"]
 IR = [1,1.5,2.2,3.2,4.6,6.5,9.0]
 items = []
-FACADJ = dict(solara="Solaran",umbral="Umbral",sylvan="Sylvan",iron="Dominion",celestial="Celestial",abyssal="Abyssal")
+FACADJ = {f["id"]: f["adj"] for f in FACTIONS}
 fids = [f["id"] for f in FACTIONS]
 def mk_item(name, slot, typ, r, stats, fxd, fac=None, hero=None, desc=""):
     items.append(dict(id=f"it_{len(items):03d}_{slug(name)[:24]}", name=name, slot=slot, type=typ, r=r, stats=stats, fx=fxd, fac=fac, hero=hero, desc=desc))
@@ -214,7 +214,7 @@ for r, cnt in enumerate(WCNT):
         while nm in used: nm += " II"
         used.add(nm)
         slot = "off" if typ in ("shield","relic") else "main"
-        fac = fids[wi % 6] if wi % 3 == 0 else None
+        fac = fids[wi % len(fids)] if wi % 3 == 0 else None
         if fac: nm = f"{FACADJ[fac]} {nm}"; used.add(nm)
         st, fx_ = WSTATS[typ]
         mk_item(nm, slot, typ, r, {k: round(v * IR[r], 4) for k, v in st.items()}, {k: round(v * (1 + 0.4 * r), 4) for k, v in fx_.items()}, fac=fac)
@@ -223,7 +223,7 @@ for h in heroes:
     if h["rarity"] >= 4:
         typ = h["weapon"]; st, fx_ = WSTATS[typ]; r = h["rarity"]
         noun = SIGN_NOUN[typ][hash(h["id"]) % 3 if False else sum(map(ord, h["id"])) % 3]
-        first = h["name"].split()[0] if h["name"].split()[0] not in ("Lady","Lord","Sir","Duchess","King","Emperor","Princess","Baroness","Archangel","Brine","Captain","Marshal","Overseer") else h["name"].split()[1]
+        first = h["name"].split()[0] if h["name"].split()[0] not in HON else h["name"].split()[1]
         nm = f"{first}'s {noun}"; 
         while nm in used: nm += " II"
         used.add(nm)
@@ -241,7 +241,7 @@ for slot in ("helm","chest","gloves","boots"):
         for j in range(cnt):
             nm = f"{MAT[r][(j + ai) % len(MAT[r])]} {ANOUN[slot][(j * 2 + r + ai) % len(ANOUN[slot])]}"
             if r >= 3: nm += " of " + ["the Vanguard","Lost Kings","the Tempest","Quiet Nights","Burning Skies","the Deep","Bright Oaths"][(ai + j + r) % 7]
-            ai += 1; fac = fids[ai % 6] if ai % 3 == 0 else None
+            ai += 1; fac = fids[ai % len(fids)] if ai % 3 == 0 else None
             if fac: nm = f"{FACADJ[fac]} {nm}"
             while nm in used: nm += " II"
             used.add(nm)
@@ -256,7 +256,7 @@ for slot, nouns, stat in (("acc",ACC,dict(crit=.02,cdmg=.06,atk_pct=.02)),("art"
         for j in range(cnt):
             n += 1; nm = f"{TPFX[r][(j*2+n) % len(TPFX[r])]} {nouns[(n*3+r) % len(nouns)]}"
             if r >= 3: nm += " of " + ["Echoes","the Ember Court","Silent Gods","the Last Dawn","Shattered Time","Hollow Stars"][(n + r) % 6]
-            fac = fids[n % 6] if n % 3 == 0 else None
+            fac = fids[n % len(fids)] if n % 3 == 0 else None
             if fac: nm = f"{FACADJ[fac]} {nm}"
             while nm in used: nm += " II"
             used.add(nm)
@@ -272,26 +272,19 @@ for it in items:
 dump("items.json", items)
 
 # ------------------------------------------------------------ stages
-FLAV = [["Ruined Gates","Hollow Market","Broken Bridge","Silent Barracks","Toppled Statue","Cracked Throne Room","Black Chapel","Weeping Library","Collapsed Armory","The Rot Court"],
- ["Mossy Path","Bramble Hollow","Moonlit Clearing","Fungal Grove","Thornwatch Gate","Rotting Canopy","Hollow Oak","Glowing Marsh","Spiderwood","Heartroot Cavern"],
- ["Glass Dunes","Cinder Road","Smoldering Fort","Magma Fissure","Dust Bazaar","Obsidian Pass","Scorched Chapel","Salt Flats","Ashfall Camp","The First Pyre"],
- ["Rivet Gate","Foundry Floor","Steam Tunnels","Cog Cathedral","Scrapyard","Pistons Row","Arc Reactor","Tesla Yard","Assembly Line","The Overlord's Vault"],
- ["Drowned Docks","Coral Gardens","Pearl Market","Sunken Colosseum","Kelp Forest","Tidal Temple","Wreck Graveyard","Siren Reef","Sea Throne Stairs","The Pearl Palace"],
- ["Silver Stair","Hymn Gardens","Verdict Hall","Halo Bridge","Gilded Choir","Star Archive","Wingless Court","Radiant Furnace","The Last Judgement","Citadel Apex"],
- ["Void Shore","Eye Cavern","Maw Tunnels","Dream Pits","Chitin Hive","Whispering Dark","Rift Nexus","Bleeding Stars","Edge of Sanity","Heart of Hunger"],
- ["Hourglass Plain","Echo Vale","Broken Clock","Paradox Bridge","Fading Memory","Unwritten Hall","Final Hour","Frozen Moment","Collapse of Time","The Last Door"]]
+FLAV = LORE.FLAV
 by_role = {}
 for e in enemies: by_role.setdefault((e["region"]), []).append(e)
 stages = []
-for r in range(8):
+for r in range(10):
     pool = by_role[r]; front = [e for e in pool if e["c"] in ("WAR","GUA","ASN")]; back = [e for e in pool if e["c"] not in ("WAR","GUA","ASN")]
     rnd = random.Random(1000 + r)
-    for n in range(1, 21):
-        s = r * 20 + n - 1
+    for n in range(1, 17):
+        s = r * 16 + n - 1
         typ = "normal"
         if n % 4 == 0: typ = "elite"
-        if n in (10, 15): typ = "mini"
-        if n == 20: typ = "final" if r == 7 else "boss"
+        if n in (6, 14): typ = "mini"
+        if n == 16: typ = "final" if r == 9 else "boss"
         cnt = 3 if n <= 3 else (4 if n <= 7 else 5)
         ent = []
         if typ in ("boss", "final"):
@@ -307,7 +300,7 @@ for r in range(8):
                 for e in ent: e[2] = 1.25
             if typ == "mini":
                 ent[0][2] = 2.2; ent[0][0] = rnd.choice(front)["id"]
-        stages.append(dict(id=f"s{s+1:03d}", s=s, region=r, n=n, name=f"{r+1}-{n} {FLAV[r][(n-1) % 10]}" if n <= 10 else f"{r+1}-{n} {FLAV[r][(n-1) % 10]} II",
+        stages.append(dict(id=f"s{s+1:03d}", s=s, region=r, n=n, name=f"{r+1}-{n} {FLAV[r][(n-1) % 8]}" if n <= 8 else f"{r+1}-{n} {FLAV[r][(n-1) % 8]} II",
             type=typ, tier=min(3, s // 40 + (1 if n >= 10 else 0)), ent=ent, reward=dict(gold=1.0 + 0.1 * n, exp=1.0, first_gems=20 if typ in ("boss","mini","final") else 5)))
 assert len(stages) == 160
 dump("stages.json", stages)
@@ -317,12 +310,18 @@ dump("regions.json", REGIONS)
 elements = dict(names=["fire","water","nature","storm","light","dark"], adv={"fire":"nature","nature":"storm","storm":"water","water":"fire","light":"dark","dark":"light"},
                 adv_mult=1.25, dis_mult=0.85)
 fac_bonus = {
- "solara":[dict(hp_pct=.10),dict(hp_pct=.15,def_pct=.10),dict(hp_pct=.25,def_pct=.20,atk_pct=.10)],
- "umbral":[dict(atk_pct=.10,lifesteal=.04),dict(atk_pct=.18,lifesteal=.07),dict(atk_pct=.30,lifesteal=.10,crit=.10)],
- "sylvan":[dict(spd_pct=.08,heal_pow=.10),dict(spd_pct=.12,heal_pow=.18,hp_pct=.08),dict(spd_pct=.18,heal_pow=.30,hp_pct=.15)],
- "iron":[dict(def_pct=.12,pen=.05),dict(def_pct=.20,pen=.10),dict(def_pct=.30,pen=.18,atk_pct=.10)],
- "celestial":[dict(start_energy=15,heal_pow=.10),dict(start_energy=25,heal_pow=.18,def_pct=.08),dict(start_energy=40,heal_pow=.25,ult_dmg=.25)],
- "abyssal":[dict(crit=.06,skill_dmg=.10),dict(crit=.10,skill_dmg=.18,spd_pct=.06),dict(crit=.15,skill_dmg=.30,cdmg=.30)]}
+ "solhaven":[dict(hp_pct=.10),dict(hp_pct=.15,def_pct=.10),dict(hp_pct=.25,def_pct=.20,atk_pct=.10)],
+ "elderwild":[dict(spd_pct=.08,heal_pow=.10),dict(spd_pct=.12,heal_pow=.18,hp_pct=.08),dict(spd_pct=.18,heal_pow=.30,hp_pct=.15)],
+ "zaharkesh":[dict(crit=.06,skill_dmg=.10),dict(crit=.10,skill_dmg=.18,spd_pct=.06),dict(crit=.15,skill_dmg=.30,cdmg=.30)],
+ "cinderdeep":[dict(atk_pct=.10,pen=.04),dict(atk_pct=.16,pen=.08),dict(atk_pct=.26,pen=.14,cdmg=.15)],
+ "frostmarch":[dict(def_pct=.12,hp_pct=.05),dict(def_pct=.20,hp_pct=.10),dict(def_pct=.30,hp_pct=.18,dmg_red=.06)],
+ "tidehollow":[dict(spd_pct=.06,energy_gain=.08),dict(spd_pct=.10,energy_gain=.14,heal_pow=.08),dict(spd_pct=.16,energy_gain=.22,heal_pow=.16,hp_pct=.08)],
+ "cogspire":[dict(def_pct=.10,pen=.05),dict(def_pct=.18,pen=.10,energy_gain=.08),dict(def_pct=.26,pen=.16,ult_dmg=.20,atk_pct=.08)],
+ "stormcrest":[dict(spd_pct=.08,crit=.04),dict(spd_pct=.12,crit=.07,skill_dmg=.08),dict(spd_pct=.18,crit=.12,skill_dmg=.18,cdmg=.20)],
+ "nightveil":[dict(atk_pct=.10,lifesteal=.04),dict(atk_pct=.18,lifesteal=.07),dict(atk_pct=.30,lifesteal=.10,crit=.10)],
+ "hollowdeep":[dict(cdmg=.12,skill_dmg=.06),dict(cdmg=.20,skill_dmg=.12,crit=.06),dict(cdmg=.34,skill_dmg=.20,crit=.10,atk_pct=.08)],
+ "pantheon":[dict(start_energy=15,heal_pow=.10),dict(start_energy=25,heal_pow=.18,def_pct=.08),dict(start_energy=40,heal_pow=.25,ult_dmg=.25)]}
+assert set(fac_bonus) == {f["id"] for f in FACTIONS}
 synergies = [
  dict(id="holy_wall",name="Holy Wall",need=["GUA","CLR"],mods=dict(hp_pct=.08,heal_pow=.10),desc="Guardian + Cleric"),
  dict(id="burst_duo",name="Burst Duo",need=["ASN","MAG"],mods=dict(atk_pct=.10,crit=.05),desc="Assassin + Mage"),

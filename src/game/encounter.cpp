@@ -1,7 +1,7 @@
 #include "encounter.h"
 namespace E {
 using R::rollItem;
-static const int FACREG[6][2] = {{0, 0}, {2, 6}, {1, 1}, {3, 3}, {5, 7}, {4, 6}};   // solara, umbral, sylvan, iron, celestial, abyssal -> themed regions
+static int facReg(int f) { return clampv(f, 0, 9); }   // each kingdom fights in its own region; the Pantheon in the last
 
 UnitInit heroUnit(int hi, int slot, const Mods& tm) {
     const HeroDef& d = DB.heroes[hi]; const HeroState& hs = G.heroes[hi]; R::Calc c = R::heroCalc(hi, &tm); UnitInit u;
@@ -42,8 +42,8 @@ Encounter campaign(int si, const TeamSave& t) {
 }
 int towerMod(int floor) { if (floor % 5 != 0) return 0; int k = (floor / 5) % ((int)DB.towerMods.size() - 1); return 1 + k; }
 Encounter tower(int f, const TeamSave& t) {
-    Encounter e; e.kind = EK_TOWER; e.id = f; e.level = f; e.title = strf("Tower of Eternity - Floor %d", f); e.region = clampv(f / 25, 0, 7);
-    double sEq = 8 + f * 0.55; BattleSetup& s = e.setup; s.seed = 5000 + f; Rng r(s.seed); int maxReg = clampv((int)(sEq / 20), 0, 7);
+    Encounter e; e.kind = EK_TOWER; e.id = f; e.level = f; e.title = strf("Tower of Eternity - Floor %d", f); e.region = clampv(f / 20, 0, 9);
+    double sEq = 8 + f * 0.55; BattleSetup& s = e.setup; s.seed = 5000 + f; Rng r(s.seed); int maxReg = clampv((int)(sEq / STAGES_PER_REGION), 0, 9);
     addHeroes(s, t); int tier = clampv(f / 12, 1, 3); bool boss = f % 10 == 0;
     if (boss) { s.units.push_back(enemyUnit(DB.enemies[DB.regions[maxReg].bossIdx], 1, sEq - 4, 1.0f, 3, false)); for (int i = 0; i < 2; i++) s.units.push_back(enemyUnit(pick(r, maxReg, i == 0 ? 0 : 1), i == 0 ? 0 : 2 + i, sEq, 1.0f, tier, false)); e.subtitle = "Guardian Floor"; }
     else randomFormation(s, r, f < 5 ? 3 : (f < 15 ? 4 : 5), maxReg, sEq, tier, 1.0f, false);
@@ -53,9 +53,9 @@ Encounter tower(int f, const TeamSave& t) {
     finalize(e, t); return e;
 }
 Encounter arena(int w, const TeamSave& t, const std::vector<double>* carry) {
-    Encounter e; e.kind = EK_ARENA; e.id = w; e.level = w; e.title = strf("Endless Arena - Wave %d", w); e.region = clampv(w / 20, 0, 7);
+    Encounter e; e.kind = EK_ARENA; e.id = w; e.level = w; e.title = strf("Endless Arena - Wave %d", w); e.region = clampv(w / 20, 0, 9);
     double sEq = 4 + w * 0.8; BattleSetup& s = e.setup; s.seed = 9000 + w * 31 + G.stat("arena_kills"); Rng r(s.seed); addHeroes(s, t);
-    int maxReg = clampv((int)(sEq / 20), 0, 7); randomFormation(s, r, w < 3 ? 3 : (w < 8 ? 4 : 5), maxReg, sEq, clampv(w / 6, 1, 3), 1.0f, w % 5 == 0);
+    int maxReg = clampv((int)(sEq / STAGES_PER_REGION), 0, 9); randomFormation(s, r, w < 3 ? 3 : (w < 8 ? 4 : 5), maxReg, sEq, clampv(w / 6, 1, 3), 1.0f, w % 5 == 0);
     if (carry) for (auto& u : s.units) if (u.side == 0 && u.slot < (int)carry->size()) u.mods[M_START_ENERGY] += 20;
     finalize(e, t); e.carry = carry ? *carry : std::vector<double>(); return e;
 }
@@ -74,15 +74,15 @@ TeamSave bestFactionTeam(int fac) {
     for (size_t i = 0; i < pick.size(); i++) t.slot[i] = pick[i]; return t;
 }
 Encounter trial(int ti) {
-    const TrialDef& d = DB.trials[ti]; Encounter e; e.kind = EK_TRIAL; e.id = ti; e.level = d.lv; e.title = d.name; e.subtitle = DB.factions[d.facIdx].name + " heroes only"; e.region = FACREG[d.facIdx][0];
+    const TrialDef& d = DB.trials[ti]; Encounter e; e.kind = EK_TRIAL; e.id = ti; e.level = d.lv; e.title = d.name; e.subtitle = DB.factions[d.facIdx].name + " heroes only"; e.region = facReg(d.facIdx);
     TeamSave t = bestFactionTeam(d.facIdx); int have = 0; for (int i = 0; i < 5; i++) if (t.slot[i] >= 0) have++;
-    BattleSetup& s = e.setup; s.seed = 3000 + ti; Rng r(s.seed); addHeroes(s, t, d.facIdx); double sEq = 6 + d.lv * 7 + d.facIdx * 2; int maxReg = FACREG[d.facIdx][1];
+    BattleSetup& s = e.setup; s.seed = 3000 + ti; Rng r(s.seed); addHeroes(s, t, d.facIdx); double sEq = 6 + d.lv * 7 + d.facIdx * 2; int maxReg = facReg(d.facIdx);
     randomFormation(s, r, std::min(5, 3 + d.lv / 3), maxReg, sEq, clampv(d.lv / 3, 1, 3), 1.0f + 0.04f * d.lv, d.lv % 5 == 0);
     finalize(e, t); if (have < d.need) { e.valid = false; e.whyInvalid = strf("Requires %d %s heroes (you have %d).", d.need, DB.factions[d.facIdx].shortName.c_str(), have); } return e;
 }
 Encounter dungeon(int di, int lv, const TeamSave& t) {
     Encounter e; e.kind = EK_DUNGEON; e.id = di * 100 + lv; e.level = lv; e.title = strf("%s - Level %d", DB.dungeons[di].name.c_str(), lv); e.subtitle = DB.dungeons[di].desc; e.region = clampv(lv / 5, 0, 7);
-    BattleSetup& s = e.setup; s.seed = 4000 + di * 100 + lv; Rng r(s.seed); addHeroes(s, t); double sEq = 6 + lv * 3.2 + di * 4; randomFormation(s, r, lv < 5 ? 3 : (lv < 12 ? 4 : 5), clampv((int)(sEq / 20), 0, 7), sEq, clampv(lv / 8 + 1, 1, 3), 1.0f, lv % 10 == 0);
+    BattleSetup& s = e.setup; s.seed = 4000 + di * 100 + lv; Rng r(s.seed); addHeroes(s, t); double sEq = 6 + lv * 3.2 + di * 4; randomFormation(s, r, lv < 5 ? 3 : (lv < 12 ? 4 : 5), clampv((int)(sEq / STAGES_PER_REGION), 0, 9), sEq, clampv(lv / 8 + 1, 1, 3), 1.0f, lv % 10 == 0);
     finalize(e, t); return e;
 }
 
@@ -111,7 +111,7 @@ Outcome finish(const Encounter& e, const Battle& b) {
         R_(o)["gold"] = (i64)(DB.bal.idleGold * m * 9 * st.gold); R_(o)["exp"] = (i64)(DB.bal.idleExp * m * 7 * st.exp);
         if (st.type != "normal") R_(o)["ore"] += 10 + st.region * 6; if (rng.chance(0.12)) R_(o)["scroll_std"] += 1; if (st.type == "boss" || st.type == "final" || st.type == "mini") R_(o)["crystals"] += 1;
         if (rng.chance(st.type == "normal" ? 0.08 : 0.35)) o.rw.items.push_back(rollItem(rng, std::min(4, st.region / 2 + (st.type != "normal"))));
-        if (e.id == G.cleared) { G.cleared++; o.firstClear = true; R_(o)["gems"] += st.firstGems * 2; R_(o)["gold"] += (i64)(DB.bal.idleGold * m * 20); o.lines.push_back("First clear bonus!"); G.bump("stages_cleared_runs", 0); }
+        if (e.id == G.cleared) { G.cleared++; o.firstClear = true; R_(o)["gems"] += st.firstGems * 2; if (st.n == STAGES_PER_REGION) { o.gem = st.region; o.lines.push_back("Genesis Gem recovered: " + DB.regions[st.region].gem + "!"); } R_(o)["gold"] += (i64)(DB.bal.idleGold * m * 20); o.lines.push_back("First clear bonus!"); G.bump("stages_cleared_runs", 0); }
         G.stats["stages_cleared"] = G.cleared; break; }
     case EK_TOWER: {
         if (!o.win) { o.lines.push_back(strf("Floor %d holds. Regroup and return.", e.level)); break; }

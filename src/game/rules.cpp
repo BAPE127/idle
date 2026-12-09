@@ -59,12 +59,15 @@ TeamBonus teamBonus(const TeamSave& t) {
     return out;
 }
 
+int gemsCollected() { return clampv(G.cleared / STAGES_PER_REGION, 0, (int)DB.regions.size()); }
+
 Calc heroCalc(int hi, const Mods* extra) {
     const HeroDef& d = DB.heroes[hi]; const HeroState& h = G.heroes[hi]; Calc c; memset(c.mech, 0, sizeof c.mech);
     double lv = h.level - 1, mul = (1 + h.asc * DB.bal.statPerRank + h.awaken * DB.bal.awStat) * (1 + h.prestige * DB.bal.prStat);
     Mods m;
     for (auto& p : d.passives) if (h.asc >= p.unlock) m.add(p.mods);
     for (int s = 0; s < SL_COUNT; s++) if (h.eq[s]) if (ItemInst* it = findItem(h.eq[s])) m.add(itemMods(*it));
+    for (int g = 0; g < gemsCollected(); g++) m.add(DB.regions[g].gemMods);   // Genesis Gem bonuses are account-wide
     m[M_ATK_PCT] += 0.03f * G.perk("atk_up"); m[M_HP_PCT] += 0.03f * G.perk("hp_up"); m[M_START_ENERGY] += 5.0f * G.perk("start_en");
     if (extra) m.add(*extra);
     c.st.hp = (d.base.hp + d.growth.hp * lv) * mul * (1 + m[M_HP_PCT]);
@@ -185,9 +188,9 @@ int rollItem(Rng& rng, int rarity, int facFilter) {
     return 0;
 }
 Reward idleCollect(Rng& rng, double sec) {
-    Reward rw; IdleRate r = idleRate(); double mins = sec / 60.0, hrs = sec / 3600.0; int reg = clampv(std::max(0, G.cleared - 1) / 20, 0, 7);
+    Reward rw; IdleRate r = idleRate(); double mins = sec / 60.0, hrs = sec / 3600.0; int reg = clampv(std::max(0, G.cleared - 1) / STAGES_PER_REGION, 0, (int)DB.regions.size() - 1);
     rw.res["gold"] = (i64)(r.goldMin * mins); rw.res["exp"] = (i64)(r.expMin * mins); rw.res["ore"] = (i64)(r.oreHr * hrs); rw.res["stones"] = (i64)(r.stoneHr * hrs);
-    int ess = (int)(r.essHr * hrs + rng.uni()); for (int i = 0; i < ess; i++) rw.res[CUR_KEYS[C_ESS0 + rng.range(6)]] += 1 + reg / 2;
+    int ess = (int)(r.essHr * hrs + rng.uni()); for (int i = 0; i < ess; i++) rw.res[CUR_KEYS[C_ESS0 + rng.range(NUM_ESS)]] += 1 + reg / 2;
     rw.res["scroll_std"] = (i64)(r.scrollHr * hrs + rng.uni());
     int n = (int)(r.itemHr * hrs + rng.uni());
     for (int i = 0; i < n; i++) { double w[7], tot = 0; for (int k = 0; k < 7; k++) { w[k] = (40 - k * 5.0 > 1 ? std::max(0.2, 40 * pow(0.45, k)) : 1) * (1 + reg * 0.25 * k); tot += w[k]; }
@@ -197,7 +200,7 @@ Reward idleCollect(Rng& rng, double sec) {
     return rw;
 }
 void grantOne(const std::string& key, i64 n) {
-    if (key == "ess") { for (int i = 0; i < 6; i++) G.cur[C_ESS0 + i] += std::max<i64>(1, n / 2); return; }
+    if (key == "ess") { for (int i = 0; i < NUM_ESS; i++) G.cur[C_ESS0 + i] += std::max<i64>(1, n / 3); return; }
     int c = curByName(key); if (c >= 0) G.cur[c] += n;
 }
 void grant(const std::map<std::string, i64>& r) { for (auto& p : r) grantOne(p.first, p.second); }

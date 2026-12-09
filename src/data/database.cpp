@@ -74,7 +74,8 @@ bool Database::load(const std::string& dir, std::string& err) {
         for (auto& p : readJ(dir + "/pools.json")) { PoolDef d; d.id = p["id"]; d.kind = p["kind"]; d.name = p["name"]; d.desc = p["desc"]; d.cur = p["cur"]; d.mode = p["mode"]; d.cost1 = p["cost1"]; d.cost10 = p["cost10"]; d.tenMin = p["ten_min"];
             for (int i = 0; i < 7; i++) d.odds[i] = p["odds"][i];
             for (auto& q : p["pity"]) { PoolPity pp; pp.n = q["n"]; if (q.contains("r")) pp.r = q["r"]; if (q.contains("feat")) pp.feat = true; d.pity.push_back(pp); } pools.push_back(d); }
-        for (auto& r : readJ(dir + "/regions.json")) { RegionDef d; d.id = r["id"]; d.name = r["name"]; d.lore = r["lore"]; d.faction = r["faction"]; d.boss = r["boss"]; col(r["sky"], d.sky); col(r["ground"], d.ground); col(r["accent"], d.accent); regions.push_back(d); }
+        { json lg = readJ(dir + "/legacy_heroes.json"); for (auto it = lg.begin(); it != lg.end(); ++it) legacyHero[it.key()] = it.value().get<std::string>(); }
+        for (auto& r : readJ(dir + "/regions.json")) { RegionDef d; d.id = r["id"]; d.name = r["name"]; d.lore = r["lore"]; d.faction = r["faction"]; d.boss = r["boss"]; d.kingdom = r["kingdom"]; d.gem = r["gem"]; d.gemLore = r["gem_lore"]; d.gemMods = mods(r["gem_bonus"]); col(r["sky"], d.sky); col(r["ground"], d.ground); col(r["accent"], d.accent); regions.push_back(d); }
         for (auto& h : readJ(dir + "/heroes.json")) {
             HeroDef d; d.id = h["id"]; d.name = h["name"]; d.title = h["title"]; d.faction = h["faction"]; d.cls = h["cls"]; d.element = h["element"]; d.weapon = h["weapon"];
             d.lore = h["lore"]; d.story = h["story"]; d.c = clsIdx(h["c"]); d.fac = facIdx[d.faction]; d.elem = elemIdx(d.element); d.rarity = h["rarity"]; d.base = stats(h["base"]); d.growth = stats(h["growth"]);
