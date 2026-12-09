@@ -362,12 +362,19 @@ struct BattleScreen : Screen {
         if (u.fx.empty()) gfx.text("None", x + 20, ey, 15, ui::cDim); float ay = y + 290; if (u.shield > 0) gfx.text(strf("Shield %s", fmtNum(u.shield).c_str()), x + 440, y + 206, 15, C(130, 200, 255));
         for (int i = 0; i < (int)u.abil.size() && i < 5; i++) { if (!u.abil[i]) continue; std::string cd = u.cdLeft[i] > 0 ? strf(" (CD %d)", u.cdLeft[i]) : ""; gfx.text(fit(u.abil[i]->name + cd, 300, 15), x + 20 + (i % 2) * 310, ay + (i / 2) * 22, 15, u.cdLeft[i] > 0 ? ui::cDim : ui::cText); }
         if (u.sig && !u.sig->name.empty()) gfx.text("Passive: " + fit(u.sig->name, 240, 15), x + 20, ay + 70, 15, C(190, 160, 255)); if (u.sig) gfx.wrap(u.sig->desc, x + 20, ay + 90, w - 40, 14, ui::cDim, 16, 2); }
+    // ---- enemy roster (spec: enemy team, HP and status effects at the top of the screen)
+    void drawEnemyRoster() {
+        std::vector<int> ids; for (auto& u : b.units) if (u.side == 1 && vAlive[u.id] && !u.boss) ids.push_back(u.id); std::sort(ids.begin(), ids.end(), [&](int a, int c) { return b.units[a].slot < b.units[c].slot; }); if (ids.size() > 6) ids.resize(6);
+        float x = SCR_W - 164, y = 64; bool tgt = mode == M_TARGET && !sceneActive;
+        for (int id : ids) { const Unit& u = b.units[id]; bool sel = tgt && id == tgtSel; gfx.rrect(x, y, 156, 40, 6, C(10, 8, 22, 190)); if (sel) gfx.rrectLine(x, y, 156, 40, 6, ui::cGold, 2); gfx.text(fit(u.name, 128, 13), x + 6, y + 1, 13, ui::cText); drawElemIcon(u.elem, x + 144, y + 9, 5);
+            ui::bar(x + 6, y + 17, 144, 6, clampv(dispHp[id] / (float)u.maxHp, 0.f, 1.f), C(230, 80, 80)); float ix = x + 6; bool seen[EF_COUNT] = {false}; int n = 0; for (auto& e : u.fx) { if (seen[e.kind] || n >= 5) continue; seen[e.kind] = true; n++; gfx.rrect(ix, y + 25, 25, 13, 3, alpha(effCol(e.kind), 230)); gfx.text(EFF_CODE[e.kind], ix + 12, y + 24, 11, C(10, 10, 20), AL_CENTER); ix += 28; }
+            y += 44; } }
     void drawHud() {
         gfx.grad(0, 0, SCR_W, 54, C(6, 6, 16, 230), C(6, 6, 16, 120)); gfx.textShadow(enc.title, SCR_W / 2.f, 6, 26, ui::cGold, AL_CENTER); if (!enc.subtitle.empty()) gfx.text(enc.subtitle, SCR_W / 2.f, 33, 15, ui::cDim, AL_CENTER);
         gfx.text(strf("Power %s", fmtNum(enc.teamPower).c_str()), 24, 8, 21, enc.teamPower >= enc.recPower ? ui::cGood : ui::cBad); gfx.text(strf("Enemy %s", fmtNum(enc.enemyPower).c_str()), SCR_W - 24, 8, 21, ui::cText, AL_RIGHT);
         gfx.text(strf("Round %d/%d  x%d  %s%s", std::min((int)b.time + 1, (int)b.S.timeLimit), (int)b.S.timeLimit, speed, autoMode ? "AUTO" : "MANUAL", animSkip ? "  FAST" : ""), SCR_W - 24, 30, 16, autoMode ? ui::cGold : ui::cDim, AL_RIGHT);
         if (!enc.modName.empty() && enc.modName != "No Restriction") { gfx.rrect(24, 34, 300, 24, 6, C(80, 20, 20, 220)); gfx.text(enc.modName + ": " + enc.modDesc, 32, 36, 15, C(255, 190, 150)); }
-        if (!cine.on) drawTurnOrder();
+        if (!cine.on) { drawTurnOrder(); drawEnemyRoster(); }
         for (auto& u : b.units) if (u.boss && u.alive) { float w = 560, x = (SCR_W - w) / 2, y = 138; gfx.rrect(x - 6, y - 4, w + 12, 34, 8, C(10, 5, 15, 210)); ui::bar(x, y + 14, w, 12, (float)(u.hp / u.maxHp), u.phase > 0 ? C(255, 80, 50) : C(220, 60, 70)); gfx.text(u.name, x, y - 4, 18, C(255, 200, 190)); if (u.ed) for (size_t i = 0; i < u.ed->phases.size(); i++) gfx.circle(x + w - 12 - i * 16, y + 4, 5, (int)i < u.phase ? C(255, 80, 50) : C(90, 60, 70)); break; }
         drawTargetMarkers();
         if (letter > 0.02f) { float h = 54 * letter; gfx.rect(0, 0, SCR_W, h, C(0, 0, 0, 255)); gfx.rect(0, SCR_H - h, SCR_W, h, C(0, 0, 0, 255)); }

@@ -4,14 +4,14 @@
   Regenerate with `cd tools/aigen && python generate.py heroes <id>...` (about 1 min per image on 4 CPU cores; resumable) and `python recut.py <group>`. The older procedural-rig art (`data/art/heroes|enemies`, `tools/artgen`) is an unused fallback, enabled only with env `ED_RIGS`.
 * **Turn-based combat is data-driven, not hand-crafted per hero.** Every hero has a unique, machine-checked ability kit (basic, 2 skills, ultimate, passive; the selftest enforces 120 distinct kits and ultimate structures), but the kits are composed from class/element/faction tables in `tools/kits.py` rather than individually authored, and ability animations/sound effects are shared by animation type (slash, shoot, bolt, ...), element colour and class flourishes. Cinematic ultimates are per class x element x kingdom x hero variant, not bespoke sequences.
 * **"Resistance" and "Effect Resistance" are one stat** (RES). Debuff land chance = chance x clamp(1 + (ACC - RES)/100, 0.1, 1.5).
-* **Battle layout:** the two teams face each other left/right (not enemies-on-top); the top strip is the turn order and the boss/enemy status icons sit above each unit. Balance was tuned only by headless simulation (`tests/balance.cpp calib`), never by a human.
+* **Battle layout:** the two teams face each other left/right on the battlefield; the top of the screen carries the turn-order strip, the enemy roster (name, HP, effect codes) and the boss bar. Balance was tuned only by headless simulation (`tests/balance.cpp calib` / `bosses`), never by a human: campaign stages and the ten Genesis guardians are roughly 60% winnable at the recommended power on auto and ~100% at 1.3x, boss hunts scale steeply by tier (hunt 5 needs about 1.8x power at tier 1), and a few guardian fights are slow (30-40 rounds near the cap).
 * **Not true 3D.** Visuals are 2.5D (rigged 2D parts), layered parallax backgrounds, camera zoom/pan/shake.
 * **Animation is template-driven.** Attack animations are per weapon class (stab/shoot/swing) and ultimates are composed from
   class motif x element x faction sigil x per-hero variant (six stages, skippable). Only the vertical-slice heroes were hand-reviewed.
 * **Lore and names are template-composed**, not hand-written.
 * **Performance (host-measured only, never on the device):** whole-frame cost (draw + `SDL_RenderPresent`, no frame limiter) of a boss battle
   at stage 119 with `--ultdemo` (10 units, ultimates firing, particles), 1280x720, 300 frames, 4-core x86 dev host, SDL 2.30 *software* renderer
-  (`ED_PERF=1` prints the numbers): avg ~15 ms, worst frames 60-80 ms (first frames bake the background cache). `ED_LOWFX=1` (flat characters without
+  (`ED_PERF=1` prints the numbers): avg ~12-15 ms, worst frames 60-80 ms (turn-based battle screen, boss hunt on auto, measured while a background job was also using the CPU) (first frames bake the background cache). `ED_LOWFX=1` (flat characters without
   shading layers) avg ~14.6 ms. In software the scanline polygon path is used because `SDL_RenderGeometry` measured ~3x slower there. On the device the
   GLES renderer should use the geometry path; its speed is unmeasured. A Cortex-A53 is much slower than the dev host, so software rendering there is likely too slow.
   If frame rate is poor, set cinematic mode "short/off" in Settings or launch with `ED_LOWFX=1`.
