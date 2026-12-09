@@ -7,6 +7,7 @@ struct UnitInit {
     int cls = 0, elem = 0, rarity = 0, level = 1; Stats st; double crit = 0.05, cdmg = 1.5, acc = 50, res = 40; Mods mods;
     std::vector<const Ability*> abil; const PassiveAb* sig = nullptr; float ultMult = 1; int tier = 3; bool elite = false, boss = false, melee = true;
     std::vector<int> rot; std::vector<Phase> const* phases = nullptr; int weak = -1; bool revive = false;
+    PassiveAb art; bool hasArt = false;   // equipped artifact (already scaled to its level)
 };
 struct BattleSetup {
     std::vector<UnitInit> units; int frontHero = 2, frontEnemy = 2; double timeLimit = 40; uint64_t seed = 1;
@@ -19,7 +20,7 @@ struct Unit {
     int id = 0, side = 0, slot = 0, heroIdx = -1; bool alive = true, summoned = false, melee = true, elite = false, boss = false; int life = 0; std::string sm;
     const HeroDef* hd = nullptr; const EnemyDef* ed = nullptr; std::string name; int cls = 0, elem = 0, rarity = 0, level = 1, tier = 3, owner = -1;
     double maxHp = 1, hp = 1, atk = 1, def = 1, spd = 100, crit = 0.05, cdmg = 1.5, acc = 50, res = 40; Mods mods;
-    std::vector<const Ability*> abil; const PassiveAb* sig = nullptr; bool sigOn = false; float ultMult = 1; std::vector<int> rot; int rotPos = 0; int weak = -1; bool reviveFlag = false;
+    std::vector<const Ability*> abil; const PassiveAb* sig = nullptr; bool sigOn = false; PassiveAb art; bool hasArt = false, artOn = false, artDeathUsed = false; float ultMult = 1; std::vector<int> rot; int rotPos = 0; int weak = -1; bool reviveFlag = false;
     double shield = 0, energy = 0, tm = 0; int shieldT = 0; int cdLeft[8] = {0}; std::vector<Effect> fx;
     int charging = -1, phase = 0, turns = 0, kills = 0, extraCool = 0; bool lowUsed = false, deathUsed = false, extraPending = false;
     double dmgDealt = 0, healDone = 0, dmgTaken = 0; int ultsCast = 0;
@@ -82,7 +83,7 @@ private:
     void emit(EvType t, int src, int dst, float val = 0, bool crit = false, int aux = 0, const std::string& txt = std::string());
     void say(const std::string& s);
     // combat_passive
-    void firePassive(Unit& o, Trig t, Unit* other); void setupPassives();
+    void firePassive(Unit& o, Trig t, Unit* other); void runPassive(Unit& o, const PassiveAb& p, Unit* other); bool reqMet(const Unit& u, const PassiveAb& p) const; bool fireDeathPassives(Unit& d); void setupPassives();
     // combat_ai
     struct Choice { int cmd = 0, target = -1; double score = -1e9; };
     Choice aiChoose(Unit& u); double scoreAbility(Unit& u, int idx, int target, int lvl) const;

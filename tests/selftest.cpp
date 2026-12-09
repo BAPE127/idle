@@ -1,6 +1,7 @@
 // Headless regression test: data integrity, combat, summoning odds/pity, saves, idle rewards.
 #include "game/encounter.h"
 #include "game/summon.h"
+#include "game/artifacts.h"
 #include <cassert>
 static int fails = 0;
 #define CHECK(c, ...) do { if (!(c)) { fails++; printf("  FAIL: "); printf(__VA_ARGS__); printf("\n"); } } while (0)
@@ -98,6 +99,26 @@ int main(int argc, char** argv) {
       CHECK(!R::ascend(h), "ascend should need shards"); G.heroes[h].shards = 999; G.cur[C_STONES] = 9999; G.cur[C_ESS0 + DB.heroes[h].fac] = 9999; int asc = 0; while (true) { R::levelUp(h, 1000); if (!R::ascend(h)) break; asc++; } printf("  ascended %d ranks\n", asc); CHECK(asc == 12, "full ascension");
       CHECK(R::canPrestige(h), "prestige available"); double before = R::heroCalc(h).power; std::string m; R::prestige(h, &m); printf("  %s\n", m.c_str()); CHECK(G.heroes[h].level == 1 && G.heroes[h].prestige == 1, "prestige reset"); (void)before;
       int uid = R::addItem(0); CHECK(R::enhance(uid) || true, ""); R::autoEquip(h); }
+
+    SECTION("artifacts");
+    { std::set<std::string> ids; std::set<std::pair<std::string, int>> srcs; int withPas = 0;
+      for (auto& a : DB.artifacts) { CHECK(ids.insert(a.id).second, "dup artifact %s", a.id.c_str()); CHECK(srcs.insert({a.src, a.srcN}).second, "two artifacts share source %s %d", a.src.c_str(), a.srcN);
+          CHECK(a.desc.size() > 10 && a.flavor.size() > 5, "artifact text %s", a.id.c_str()); if (a.hasPas) { withPas++; CHECK(!a.pas.fx.empty() && a.pas.trig != TR_NONE, "artifact passive %s", a.id.c_str()); } }
+      printf("  %zu artifacts (%d with passives), all with unique sources\n", DB.artifacts.size(), withPas); CHECK(DB.artifacts.size() >= 40, "need 40 artifacts");
+      G.init(); std::string m; CHECK(Art::grantSource("guardian", 0, &m) && m.find("Gilded Aegis") != std::string::npos, "grant guardian artifact"); CHECK(!Art::grantSource("guardian", 0, &m), "no repeat grant");
+      i64 ore = G.cur[C_ORE]; CHECK(!Art::grant("art_aegis", &m) && G.cur[C_ORE] > ore, "duplicate becomes ore");
+      std::vector<int> solh, other; for (size_t i = 0; i < DB.heroes.size(); i++) { if (DB.heroes[i].faction == "solhaven" && solh.size() < 3) solh.push_back((int)i); else if (DB.heroes[i].faction != "solhaven" && DB.heroes[i].fac != DB.heroes[solh.empty() ? 0 : solh[0]].fac) other.push_back((int)i); }
+      for (int i : solh) G.heroes[i].owned = true; for (int i = 0; i < 6; i++) G.heroes[other[i * 7 % other.size()]].owned = true;
+      CHECK(Art::equip(solh[0], "art_aegis", &m) && Art::holder("art_aegis") == solh[0], "equip"); CHECK(Art::equip(solh[1], "art_aegis", &m) && G.heroes[solh[0]].art.empty() && Art::holder("art_aegis") == solh[1], "equip moves the artifact");
+      CHECK(!Art::equip(solh[0], "art_genesis", &m), "cannot equip an unowned artifact");
+      TeamSave t; for (int i = 0; i < 3; i++) t.slot[i] = solh[i]; t.slot[3] = other[0]; t.slot[4] = other[7 % other.size()];
+      auto shielded = [&](const TeamSave& tt, int hero) { Encounter e = E::campaign(0, tt); Battle b; b.init(e.setup); for (auto& u : b.units) if (u.side == 0 && u.heroIdx == hero) { for (auto& v : b.units) if (v.side == 0 && v.shield > 0) return true; } return false; };
+      CHECK(shielded(t, solh[1]), "Gilded Aegis shields the team with 2 kingdom-mates"); TeamSave t2 = t; t2.slot[0] = -1; t2.slot[2] = other[1]; CHECK(!shielded(t2, solh[1]), "Gilded Aegis needs two kingdom-mates");
+      double hp0 = R::heroCalc(solh[1]).st.hp; G.arts["art_aegis"] = 1; hp0 = R::heroCalc(solh[1]).st.hp; G.arts["art_aegis"] = 5; double hp5 = R::heroCalc(solh[1]).st.hp; CHECK(hp5 > hp0, "artifact level raises its stat bonus");
+      PassiveAb p1 = Art::scaled(DB.artifacts[DB.artIdx["art_aegis"]], 1), p5 = Art::scaled(DB.artifacts[DB.artIdx["art_aegis"]], 5); CHECK(p5.fx[0].mh > p1.fx[0].mh * 1.7f, "passive scales with level");
+      G.arts["art_aegis"] = 1; G.cur[C_ORE] = 0; G.cur[C_GOLD] = 0; CHECK(!Art::upgrade("art_aegis", &m), "upgrade needs ore"); G.cur[C_ORE] = 1e6; G.cur[C_GOLD] = 1e9; int up = 0; while (Art::upgrade("art_aegis", &m)) up++; CHECK(up == 4 && Art::level("art_aegis") == 5, "upgrade to max");
+      G.cur[C_ORE] = 0; std::vector<std::string> lines; Art::checkGems(lines); printf("  gem-linked artifacts granted with %d gems: %zu\n", R::gemsCollected(), lines.size());
+      std::string js = toJson(G); SaveData L; std::string er; CHECK(fromJson(js, L, er) && L.arts["art_aegis"] == 5 && L.heroes[solh[1]].art == "art_aegis", "artifact save roundtrip: %s", er.c_str()); }
 
     SECTION("save/load, corruption recovery");
     { G.init(); G.cur[C_GOLD] = 12345; G.heroes[3].owned = true; G.heroes[3].level = 42; G.bump("x_test", 5); R::addItem(10); SaveIO io; io.dir = "/tmp/ed_selftest_save"; system("rm -rf /tmp/ed_selftest_save");

@@ -30,7 +30,7 @@ std::string toJson(const SaveData& s) {
     json cur = json::object(); for (int i = 0; i < C_COUNT; i++) cur[CUR_KEYS[i]] = s.cur[i]; d["cur"] = cur;
     json hs = json::object();
     for (size_t i = 0; i < s.heroes.size() && i < DB.heroes.size(); i++) { const HeroState& h = s.heroes[i]; if (!h.owned && h.shards == 0) continue;
-        json o; o["o"] = h.owned; o["l"] = h.level; o["a"] = h.asc; o["w"] = h.awaken; o["p"] = h.prestige; o["s"] = h.shards; o["xs"] = h.expSpent; o["gs"] = h.goldSpent; o["f"] = h.fav;
+        json o; o["o"] = h.owned; o["l"] = h.level; o["a"] = h.asc; o["w"] = h.awaken; o["p"] = h.prestige; o["s"] = h.shards; o["xs"] = h.expSpent; o["gs"] = h.goldSpent; o["f"] = h.fav; if (!h.art.empty()) o["ar"] = h.art;
         o["e"] = std::vector<int>(h.eq, h.eq + SL_COUNT); hs[DB.heroes[i].id] = o; }
     d["heroes"] = hs;
     json inv = json::array(); for (auto& it : s.inv) inv.push_back({it.uid, DB.items[it.def].id, it.lvl, it.owner >= 0 ? DB.heroes[it.owner].id : std::string(""), it.lock ? 1 : 0});
@@ -40,7 +40,7 @@ std::string toJson(const SaveData& s) {
     d["teams"] = teams; d["activeTeam"] = s.activeTeam; d["cleared"] = s.cleared;
     json pity = json::object(); for (auto& p : s.pity) pity[p.first] = p.second; d["pity"] = pity;
     json hist = json::array(); for (auto& h : s.history) hist.push_back({h.pool, h.kind, h.id, h.rarity, h.dupe ? 1 : 0, h.ts}); d["hist"] = hist;
-    d["tower"] = {s.towerFloor, s.towerBest}; d["arena"] = {s.arenaBest, s.arenaKills}; d["arenaTeam"] = s.arenaTeam; d["huntTier"] = s.huntTier;
+    d["tower"] = {s.towerFloor, s.towerBest}; d["arena"] = {s.arenaBest, s.arenaKills}; d["arenaTeam"] = s.arenaTeam; d["huntTier"] = s.huntTier; d["arts"] = s.arts;
     d["trials"] = s.trialsDone; d["dungeon"] = std::vector<int>(s.dungeonDone, s.dungeonDone + 3);
     d["day"] = {s.dayKeyV, s.loginStreak, s.lastLoginDay, s.loginClaimedDay}; d["daily"] = modsJ(s.daily); d["dailyClaimed"] = s.dailyClaimed;
     json st = json::object(); for (auto& p : s.stats) st[p.first] = p.second; d["stats"] = st; d["ach"] = s.achClaimed; d["perks"] = modsJ(s.perks); d["flags"] = s.flags;
@@ -65,7 +65,7 @@ bool fromJson(const std::string& text, SaveData& s, std::string& err) {
         s.createdTs = d["created"]; s.lastWall = d["lastWall"]; s.playSec = d["play"]; s.idleSec = d["idle"];
         for (int i = 0; i < C_COUNT; i++) if (d["cur"].contains(CUR_KEYS[i])) s.cur[i] = d["cur"][CUR_KEYS[i]];
         for (auto it = d["heroes"].begin(); it != d["heroes"].end(); ++it) { auto f = DB.heroIdx.find(mapId(it.key())); if (f == DB.heroIdx.end()) continue; HeroState& h = s.heroes[f->second]; const json& o = it.value();
-            h.owned = o["o"]; h.level = o["l"]; h.asc = o["a"]; h.awaken = o["w"]; h.prestige = o["p"]; h.shards = o["s"]; h.expSpent = o["xs"]; h.goldSpent = o["gs"]; h.fav = o["f"];
+            h.owned = o["o"]; h.level = o["l"]; h.asc = o["a"]; h.awaken = o["w"]; h.prestige = o["p"]; h.shards = o["s"]; h.expSpent = o["xs"]; h.goldSpent = o["gs"]; h.fav = o["f"]; h.art = o.value("ar", std::string()); if (!h.art.empty() && !DB.artIdx.count(h.art)) h.art.clear();
             for (int k = 0; k < SL_COUNT; k++) h.eq[k] = o["e"][k]; }
         for (auto& a : d["inv"]) { auto f = DB.itemIdx.find(a[1].get<std::string>()); if (f == DB.itemIdx.end()) continue; ItemInst it; it.uid = a[0]; it.def = f->second; it.lvl = a[2];
             std::string ow = a[3]; ow = mapId(ow); it.owner = ow.empty() || !DB.heroIdx.count(ow) ? -1 : DB.heroIdx[ow]; it.lock = a[4].get<int>() != 0; s.inv.push_back(it); }
@@ -75,6 +75,7 @@ bool fromJson(const std::string& text, SaveData& s, std::string& err) {
         for (auto it = d["pity"].begin(); it != d["pity"].end(); ++it) s.pity[it.key()] = it.value().get<std::vector<int>>();
         for (auto& h : d["hist"]) { HistEntry e; e.pool = h[0]; e.kind = h[1]; e.id = h[2]; e.rarity = h[3]; e.dupe = h[4].get<int>() != 0; e.ts = h[5]; s.history.push_back(e); }
         s.towerFloor = d["tower"][0]; s.towerBest = d["tower"][1]; s.arenaBest = d["arena"][0]; s.arenaKills = d["arena"][1]; s.arenaTeam = d["arenaTeam"].get<std::vector<std::string>>(); for (auto& id : s.arenaTeam) id = mapId(id);
+        if (d.contains("arts")) for (auto it = d["arts"].begin(); it != d["arts"].end(); ++it) if (DB.artIdx.count(it.key())) s.arts[it.key()] = clampv(it.value().get<int>(), 1, 5);
         s.huntTier = d["huntTier"].get<std::vector<int>>(); s.huntTier.resize(DB.hunts.size(), 1); s.trialsDone = d["trials"].get<std::set<std::string>>();
         for (int i = 0; i < 3; i++) s.dungeonDone[i] = d["dungeon"][i];
         s.dayKeyV = d["day"][0]; s.loginStreak = d["day"][1]; s.lastLoginDay = d["day"][2]; s.loginClaimedDay = d["day"][3];

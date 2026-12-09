@@ -64,7 +64,7 @@ void Battle::addShield(Unit& t, double amt, int turns) {
 }
 void Battle::kill(Unit& d, int killerId) {
     if (!d.alive) return;
-    if (d.sig && d.sig->trig == TR_DEATH && d.sigOn && !d.deathUsed) { d.deathUsed = true; applyFx(d, d.sig->fx, d.id, Ctx()); if (d.hp > 0) return; }
+    if (fireDeathPassives(d)) return;
     if (d.reviveFlag && !d.deathUsed) { d.deathUsed = true; d.hp = d.maxHp * 0.5; d.fx.clear(); emit(EV_TEXT, d.id, d.id, 0, false, 1, "Reborn in flame!"); say(d.name + " rises again!"); return; }
     d.alive = false; d.hp = 0; d.fx.clear(); d.shield = 0; d.charging = -1; emit(EV_DEATH, killerId, d.id); say(d.name + " is defeated.");
     for (auto& m : units) if (m.alive && m.summoned && m.owner == d.id) { m.alive = false; m.hp = 0; emit(EV_DEATH, -1, m.id); }

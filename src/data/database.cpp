@@ -50,7 +50,7 @@ static PassiveAb parsePassive(const json& j) {
     PassiveAb p; p.name = j["name"]; p.desc = j["desc"]; p.pr = j["pr"]; p.fx = parseFx(j["fx"]); std::string t = j["trig"];
     static const char* tn[] = {"start","turn","hit","attack","crit","kill","allydie","lowhp","death","round"}; p.trig = TR_NONE; for (int i = 0; i < 10; i++) if (t == tn[i]) p.trig = (Trig)i;
     if (p.trig == TR_NONE) throw std::runtime_error("bad passive trigger " + t);
-    if (j.contains("req")) { std::string k = j["req"]["kind"]; p.reqKind = k == "fac" ? 1 : 2; p.reqN = j["req"]["n"]; if (j["req"].contains("c")) p.reqC = j["req"]["c"]; }
+    if (j.contains("req")) { std::string k = j["req"]["kind"]; p.reqKind = k == "fac" ? 1 : k == "kingdom" ? 3 : k == "diverse" ? 4 : k == "mono" ? 5 : k == "nocls" ? 6 : 2; p.reqN = j["req"]["n"]; if (j["req"].contains("c")) p.reqC = j["req"]["c"]; if (j["req"].contains("f")) p.reqC = j["req"]["f"]; }
     return p;
 }
 static Stats stats(const json& j) { Stats s; s.hp = j["hp"]; s.atk = j["atk"]; s.def = j["def"]; s.spd = j["spd"]; return s; }
@@ -87,6 +87,10 @@ bool Database::load(const std::string& dir, std::string& err) {
             for (auto& q : p["pity"]) { PoolPity pp; pp.n = q["n"]; if (q.contains("r")) pp.r = q["r"]; if (q.contains("feat")) pp.feat = true; d.pity.push_back(pp); } pools.push_back(d); }
         { json lg = readJ(dir + "/legacy_heroes.json"); for (auto it = lg.begin(); it != lg.end(); ++it) legacyHero[it.key()] = it.value().get<std::string>(); }
         for (auto& r : readJ(dir + "/regions.json")) { RegionDef d; d.id = r["id"]; d.name = r["name"]; d.lore = r["lore"]; d.faction = r["faction"]; d.boss = r["boss"]; d.kingdom = r["kingdom"]; d.gem = r["gem"]; d.gemLore = r["gem_lore"]; d.gemMods = mods(r["gem_bonus"]); col(r["sky"], d.sky); col(r["ground"], d.ground); col(r["accent"], d.accent); regions.push_back(d); }
+        for (auto& a : readJ(dir + "/artifacts.json")) {
+            ArtifactDef d; d.id = a["id"]; d.name = a["name"]; d.flavor = a["flavor"]; d.desc = a["desc"]; d.rarity = a["rarity"]; d.src = a["src"]; d.srcN = a["src_n"]; d.mods = mods(a["mods"]);
+            if (a.contains("passive")) { d.pas = parsePassive(a["passive"]); d.hasPas = true; } artIdx[d.id] = (int)artifacts.size(); artifacts.push_back(d);
+        }
         for (auto& h : readJ(dir + "/heroes.json")) {
             HeroDef d; d.id = h["id"]; d.name = h["name"]; d.title = h["title"]; d.faction = h["faction"]; d.cls = h["cls"]; d.element = h["element"]; d.weapon = h["weapon"]; d.roleTag = h.value("role_tag", std::string());
             d.lore = h["lore"]; d.story = h["story"]; d.c = clsIdx(h["c"]); d.fac = facIdx[d.faction]; d.elem = elemIdx(d.element); d.rarity = h["rarity"]; d.base = stats(h["base"]); d.growth = stats(h["growth"]);

@@ -23,7 +23,7 @@ void Battle::init(const BattleSetup& s) {
     for (auto& i : s.units) {
         Unit u; u.id = (int)units.size(); u.side = i.side; u.slot = i.slot; u.heroIdx = i.heroIdx; u.hd = i.hd; u.ed = i.ed; u.name = i.name; u.cls = i.cls; u.elem = i.elem; u.rarity = i.rarity; u.level = i.level;
         u.maxHp = u.hp = std::max(1.0, i.st.hp); u.atk = i.st.atk; u.def = i.st.def; u.spd = i.st.spd; u.crit = i.crit; u.cdmg = i.cdmg; u.acc = i.acc; u.res = i.res; u.mods = i.mods;
-        u.abil = i.abil; u.sig = i.sig; u.ultMult = i.ultMult; u.tier = i.tier; u.elite = i.elite; u.boss = i.boss; u.melee = i.melee; u.rot = i.rot; u.weak = i.weak; u.reviveFlag = i.revive;
+        u.abil = i.abil; u.sig = i.sig; u.art = i.art; u.hasArt = i.hasArt; u.ultMult = i.ultMult; u.tier = i.tier; u.elite = i.elite; u.boss = i.boss; u.melee = i.melee; u.rot = i.rot; u.weak = i.weak; u.reviveFlag = i.revive;
         if (u.side == 1) { if (s.enemyHaste) u.spd *= 1.3; if (s.enemyArmor) u.def *= 1.4; if (s.enemyShield) { u.shield = u.maxHp * 0.25; u.shieldT = 99; } }
         else if (s.heroSlow) u.spd *= 0.8;
         u.energy = std::min(100.0, (double)u.mods[M_START_ENERGY]);

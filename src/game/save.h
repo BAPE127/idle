@@ -10,7 +10,7 @@ extern const char* CUR_KEYS[C_COUNT]; extern const char* CUR_NAMES[C_COUNT];
 int curByName(const std::string& s);
 
 struct HeroState {
-    int level = 1, asc = 0, awaken = 0, prestige = 0, shards = 0; double expSpent = 0, goldSpent = 0; bool owned = false, fav = false;
+    int level = 1, asc = 0, awaken = 0, prestige = 0, shards = 0; double expSpent = 0, goldSpent = 0; bool owned = false, fav = false; std::string art;   // art: equipped artifact id
     int eq[SL_COUNT] = {0, 0, 0, 0, 0, 0, 0, 0};   // item uid, 0 = empty
 };
 struct ItemInst { int uid = 0, def = 0, lvl = 0, owner = -1; bool lock = false; };
@@ -26,6 +26,7 @@ struct SaveData {
     int cleared = 0;                       // campaign stages cleared (stage index = cleared is next)
     std::map<std::string, std::vector<int>> pity; std::deque<HistEntry> history;
     int towerFloor = 1, towerBest = 0, arenaBest = 0; i64 arenaKills = 0; std::vector<std::string> arenaTeam;
+    std::map<std::string, int> arts;   // owned artifacts: id -> level (1-5)
     std::vector<int> huntTier; std::set<std::string> trialsDone; int dungeonDone[3] = {0, 0, 0};
     int dayKeyV = 0, loginStreak = 0, lastLoginDay = 0, loginClaimedDay = 0;
     std::map<std::string, int> daily; std::set<std::string> dailyClaimed;

@@ -1,4 +1,5 @@
 #include "encounter.h"
+#include "artifacts.h"
 namespace E {
 using R::rollItem;
 static int facReg(int f) { return clampv(f, 0, 9); }   // each kingdom fights in its own region; the Pantheon in the last
@@ -8,6 +9,7 @@ UnitInit heroUnit(int hi, int slot, const Mods& tm) {
     u.side = 0; u.slot = slot; u.heroIdx = hi; u.hd = &d; u.name = d.name; u.cls = d.c; u.elem = d.elem; u.rarity = d.rarity; u.level = hs.level;
     u.st = c.st; u.crit = c.crit; u.cdmg = c.cdmg; u.acc = c.acc; u.res = c.res; u.mods = c.mods;
     for (int i = 0; i < 4; i++) u.abil.push_back(&d.abil[i]); u.sig = &d.sig;
+    if (!hs.art.empty() && G.arts.count(hs.art)) { const ArtifactDef& a = DB.artifacts[DB.artIdx[hs.art]]; if (a.hasPas) { u.art = Art::scaled(a, G.arts[hs.art]); u.hasArt = true; } }
     u.ultMult = hs.awaken > 0 ? (float)DB.bal.awUlt[hs.awaken - 1] : 1.f; u.tier = 3; u.melee = d.melee; return u;
 }
 UnitInit enemyUnit(const EnemyDef& d, int slot, double s, float mult, int tier, bool elite, int side) {
@@ -143,6 +145,16 @@ Outcome finish(const Encounter& e, const Battle& b) {
     case EK_DUNGEON: {
         int di = e.id / 100, lv = e.id % 100; if (!o.win) { o.lines.push_back("The dungeon repels you."); break; }
         dungeonRewards(o, di, lv, rng); G.bump("dungeon_wins"); if (lv > G.dungeonDone[di]) { G.dungeonDone[di] = lv; o.firstClear = true; R_(o)["gems"] += 15; } break; }
+    }
+    if (o.win) {   // artifact drops (fixed set, one source each; never repeated once owned)
+        std::string ln; auto got = [&](const char* src, int n) { if (Art::grantSource(src, n, &ln)) o.lines.push_back(ln); };
+        switch (e.kind) {
+        case EK_CAMPAIGN: if (o.gem >= 0) { got("guardian", o.gem); Art::checkGems(o.lines); } break;
+        case EK_HUNT: if (e.level == 1) got("hunt", e.id); if (e.level == 3) got("hunt", e.id + 5); break;
+        case EK_TOWER: if (e.level % 10 == 0 && o.firstClear) got("tower", e.level); break;
+        case EK_TRIAL: if (o.firstClear && DB.trials[e.id].lv >= 10) got("trial", DB.trials[e.id].facIdx); break;
+        case EK_DUNGEON: if (o.firstClear && e.id % 100 >= 6) got("dungeon", e.id / 100); break;
+        default: break; }
     }
     if (o.win && !o.firstClear && (e.kind == EK_TOWER || e.kind == EK_CAMPAIGN)) { double k = e.kind == EK_TOWER ? 0.25 : 0.4; for (auto& p : R_(o)) p.second = (i64)(p.second * k); if (e.kind == EK_TOWER) o.rw.items.clear(); else if (o.rw.items.size() && rng.chance(0.5)) o.rw.items.clear(); }
     for (auto it = R_(o).begin(); it != R_(o).end();) { if (it->second <= 0) it = R_(o).erase(it); else ++it; }

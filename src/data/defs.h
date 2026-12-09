@@ -38,7 +38,8 @@ struct Fx {
 };
 struct Ability { std::string name, desc, anim; int cd = 0, cd0 = 0, cost = 0; TargetMode tm = TM_ENEMY; bool tele = false; std::vector<Fx> fx; };
 enum Trig { TR_START, TR_TURN, TR_HIT, TR_ATTACK, TR_CRIT, TR_KILL, TR_ALLYDIE, TR_LOWHP, TR_DEATH, TR_ROUND, TR_NONE };
-struct PassiveAb { std::string name, desc; Trig trig = TR_NONE; float pr = 1; std::vector<Fx> fx; int reqKind = 0, reqC = 0, reqN = 0; };   // reqKind 1: N allies of its kingdom, 2: N allies of class reqC
+struct PassiveAb { std::string name, desc; Trig trig = TR_NONE; float pr = 1; std::vector<Fx> fx; int reqKind = 0, reqC = 0, reqN = 0; };   // reqKind 1: N other allies of its kingdom, 2: N allies of class reqC, 3: >=N team heroes of kingdom reqC (self counts), 4: >=N distinct kingdoms, 5: <=N distinct kingdoms, 6: no ally of class reqC
+struct ArtifactDef { std::string id, name, flavor, desc, src; int rarity = 4, srcN = 0; Mods mods; PassiveAb pas; bool hasPas = false; };
 struct Passive { std::string name, desc; int unlock = 0; Mods mods; };                // stat passives unlocked by ascension
 struct Stats { double hp = 0, atk = 0, def = 0, spd = 0; };
 struct Look { std::string body, head, ext, wpn; float size = 1; uint8_t skin[3], hair[3], c1[3], c2[3], c3[3]; int hs = 0, aura = 0, cape = 0; };
@@ -91,11 +92,11 @@ struct Balance {
 };
 struct Database {
     Balance bal;
-    std::vector<HeroDef> heroes; std::vector<EnemyDef> enemies; std::vector<ItemDef> items; std::vector<StageDef> stages; std::vector<RegionDef> regions;
+    std::vector<HeroDef> heroes; std::vector<EnemyDef> enemies; std::vector<ItemDef> items; std::vector<StageDef> stages; std::vector<RegionDef> regions; std::vector<ArtifactDef> artifacts;
     std::vector<FactionDef> factions; std::vector<Synergy> synergies; std::vector<FormationDef> formations; std::vector<PerkDef> perks; std::vector<PoolDef> pools;
     std::vector<TowerMod> towerMods; std::vector<TrialDef> trials; std::vector<DungeonDef> dungeons; std::vector<DailyTask> dailyTasks; std::vector<AchDef> achs;
     std::vector<std::map<std::string, int>> loginRewards; std::vector<int> hunts;  // enemy idx
-    std::map<std::string, int> heroIdx, enemyIdx, itemIdx, facIdx; std::map<std::string, std::string> legacyHero;   // v1 save hero id -> current id
+    std::map<std::string, int> heroIdx, enemyIdx, itemIdx, facIdx, artIdx; std::map<std::string, std::string> legacyHero;   // v1 save hero id -> current id
     std::vector<int> bossRegion;  // enemy idx per region
     bool load(const std::string& dir, std::string& err);
 };

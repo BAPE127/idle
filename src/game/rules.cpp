@@ -66,6 +66,7 @@ Calc heroCalc(int hi, const Mods* extra) {
     Mods m;
     for (auto& p : d.passives) if (h.asc >= p.unlock) m.add(p.mods);
     for (int s = 0; s < SL_COUNT; s++) if (h.eq[s]) if (ItemInst* it = findItem(h.eq[s])) m.add(itemMods(*it));
+    if (!h.art.empty()) { auto it = DB.artIdx.find(h.art); int al = it == DB.artIdx.end() ? 0 : std::max(1, G.arts.count(h.art) ? G.arts[h.art] : 0); if (al > 0) m.addScaled(DB.artifacts[it->second].mods, 1.f + 0.2f * (al - 1)); }
     for (int g = 0; g < gemsCollected(); g++) m.add(DB.regions[g].gemMods);   // Genesis Gem bonuses are account-wide
     m[M_ATK_PCT] += 0.03f * G.perk("atk_up"); m[M_HP_PCT] += 0.03f * G.perk("hp_up"); m[M_START_ENERGY] += 5.0f * G.perk("start_en");
     if (extra) m.add(*extra);
