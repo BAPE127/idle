@@ -27,7 +27,7 @@ int main(int argc, char** argv) {
     // offline progression: reliable even if the device clock was reset (negative deltas are ignored)
     i64 now = nowSec(), away = G.lastWall > 0 && now > G.lastWall ? now - G.lastWall : 0; if (G.lastWall > now) LOGF("clock moved backwards (%lld s); ignoring", (long long)(G.lastWall - now));
     int artSync = Art::syncProgress(); if (artSync > 0) LOGF("granted %d artifacts for earlier progress", artSync); double before = G.idleSec; R::idleAdvance((double)away); R::dailyRollover(); G.lastWall = now; double gained = G.idleSec - before; R::checkAchievements();
-    if (getenv("ED_DEVART")) { for (int i = 0; i < 5; i++) { int h = G.teams[G.activeTeam].slot[i]; if (h < 0) continue; const char* ids[] = {"art_aegis", "art_ward", "art_lonewolf", "art_pearl", "art_prism"}; G.arts[ids[i]] = 2; G.heroes[h].art = ids[i]; } }
+    if (getenv("ED_DEVART")) { for (int i = 0; i < 5; i++) { int h = G.teams[G.activeTeam].slot[i]; if (h < 0) continue; const char* ids[] = {"art_ember", "art_ward", "art_lonewolf", "art_pearl", "art_prism"}; G.arts[ids[i]] = 2; G.heroes[h].art = ids[i]; if (getenv("ED_DEVLV")) G.heroes[h].level = 300; } }
     app.push(makeHub()); if (G.flags.count("new")) { G.flags.erase("new"); app.push(makeMessage("Welcome to Eternal Dominion", {"Summon heroes, build a team, and push the campaign.", "Your heroes keep earning while you are away.", "START opens the menu. SELECT edits your team."}, ui::cGold)); }
     if (!openName.empty()) {   // developer shortcut for screenshots/tests: --open <screen>
         G.flags.insert("seen_region_0"); while (app.st.size() > 1) app.st.pop_back();
