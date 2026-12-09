@@ -13,7 +13,7 @@ UnitInit heroUnit(int hi, int slot, const Mods& tm) {
 UnitInit enemyUnit(const EnemyDef& d, int slot, double s, float mult, int tier, bool elite, int side) {
     UnitInit u; double S = exp(DB.bal.stageK * s); u.side = side; u.slot = slot; u.ed = &d; u.name = d.name; u.cls = d.c; u.elem = d.elem; u.rarity = d.boss ? 5 : (elite ? 3 : 1);
     u.st.hp = d.base.hp * S * mult; u.st.atk = d.base.atk * pow(S, 0.92) * sqrt(mult); u.st.def = d.base.def * pow(S, 0.9) * sqrt(mult); u.st.spd = d.base.spd * (1 + 0.003 * s);
-    u.crit = d.crit; u.cdmg = 1.5; for (auto& a : d.abil) u.abil.push_back(&a); if (d.boss) u.sig = &d.sig; u.tier = d.boss ? 3 : tier; u.elite = elite || mult > 1.5f; u.boss = d.boss; u.melee = d.melee; u.level = 1 + (int)(s * 0.9);
+    if (d.boss) { u.st.hp *= DB.bal.bossHp; u.st.atk *= DB.bal.bossAtk; u.st.def *= DB.bal.bossDef; } u.crit = d.crit; u.cdmg = 1.5; for (auto& a : d.abil) u.abil.push_back(&a); if (d.boss) u.sig = &d.sig; u.tier = d.boss ? 3 : tier; u.elite = elite || mult > 1.5f; u.boss = d.boss; u.melee = d.melee; u.level = 1 + (int)(s * 0.9);
     u.acc = d.acc + 2.0 * s * 0.5; u.res = d.res + s * 0.9; u.rot = d.rot; u.weak = d.weak; u.revive = d.revive; u.phases = &d.phases;
     return u;
 }
@@ -24,6 +24,8 @@ void addHeroes(BattleSetup& s, const TeamSave& t, int facRestrict, const std::ve
 }
 static double powerOf(const BattleSetup& s, int side) { double p = 0; for (auto& u : s.units) if (u.side == side) p += R::power(u.st); return p; }
 static void finalize(Encounter& e, const TeamSave& t, double recFactor = 0.8) {
+    double hpSum = 0; int hn = 0; for (auto& u : e.setup.units) if (u.side == 0) { hpSum += u.st.hp; hn++; }   // a boss may not out-damage what a team can take (turn-based: one AoE must not wipe the squad)
+    if (hn > 0) for (auto& u : e.setup.units) if (u.side == 1 && u.boss) u.st.atk = std::min(u.st.atk, DB.bal.bossAtkCap * hpSum / hn);
     e.enemyPower = powerOf(e.setup, 1); e.recPower = e.enemyPower * recFactor; e.teamPower = powerOf(e.setup, 0); (void)t;
     int ha = 0; for (auto& u : e.setup.units) if (u.side == 0) ha++; if (ha == 0) { e.valid = false; e.whyInvalid = "Your team has no heroes."; }
 }
@@ -63,8 +65,8 @@ Encounter arena(int w, const TeamSave& t, const std::vector<double>* carry) {
 Encounter hunt(int hi, const TeamSave& t) {
     Encounter e; e.kind = EK_HUNT; e.id = hi; const EnemyDef& b = DB.enemies[DB.hunts[hi]]; int tier = G.huntTier[hi]; e.level = tier; e.region = b.region;
     e.title = b.name; e.subtitle = strf("Hunt Tier %d - %s", tier, b.blurb.c_str()); double sEq = 14 + b.region * 10 + (tier - 1) * 6;
-    BattleSetup& s = e.setup; s.seed = 777 + hi * 13 + tier; s.timeLimit = 30; addHeroes(s, t);
-    s.units.push_back(enemyUnit(b, 1, sEq, 1.0f + 0.15f * (tier - 1), 3, false)); finalize(e, t, 0.9); return e;
+    BattleSetup& s = e.setup; s.seed = 777 + hi * 13 + tier; s.timeLimit = 40; addHeroes(s, t);
+    s.units.push_back(enemyUnit(b, 1, sEq, (0.5f + 0.12f * (tier - 1)) * (8000.0f / std::max(1.0f, (float)b.base.hp)), 3, false)); finalize(e, t, 0.9); return e;
 }
 TeamSave bestFactionTeam(int fac) {
     std::vector<std::pair<double, int>> c; for (size_t i = 0; i < DB.heroes.size(); i++) if (G.heroes[i].owned && DB.heroes[i].fac == fac) c.push_back({R::heroCalc((int)i).power, (int)i});

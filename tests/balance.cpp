@@ -1,8 +1,10 @@
 // Balance probe: win rate / duration of the active team at given levels vs campaign stages.
 #include "game/encounter.h"
-int econ(); int calib(double K);
+int econ(); int calib(double K); int bosses(double K); int bossdbg(int stage, double ratio);
 int main(int argc, char** argv) {
     if (argc > 1 && std::string(argv[1]) == "econ") return econ();
+    if (argc > 3 && std::string(argv[1]) == "bossdbg") return bossdbg(atoi(argv[2]), atof(argv[3]));
+    if (argc > 1 && std::string(argv[1]) == "bosses") return bosses(argc > 2 ? atof(argv[2]) : 1.0);
     if (argc > 1 && std::string(argv[1]) == "calib") return calib(argc > 2 ? atof(argv[2]) : 1.0);
     std::string err; if (!DB.load("data", err)) { puts(err.c_str()); return 1; }
     G.init();
@@ -46,3 +48,29 @@ int calib(double K) {
         puts(""); }
     return 0;
 }
+
+// bosses: guardian stages (stage 16 of each kingdom) and the 5 boss hunts at tiers 1-3: win rate / rounds / boss HP% left (on losses) by power ratio.
+static void setTeamLevel(double target, const std::function<Encounter()>& mk) {
+    double bestd = 1e9; int bestL = 1;
+    for (int L = 1; L <= 400; L += 2) { for (int i = 0; i < 5; i++) { HeroState& h = G.heroes[G.teams[0].slot[i]]; h.level = L; h.asc = std::min(12, std::max(0, (L - 50) / 10)); } Encounter e = mk(); double d = fabs(e.teamPower - target); if (d < bestd) { bestd = d; bestL = L; } }
+    for (int i = 0; i < 5; i++) { HeroState& h = G.heroes[G.teams[0].slot[i]]; h.level = bestL; h.asc = std::min(12, std::max(0, (bestL - 50) / 10)); } }
+int bosses(double K) {
+    std::string err; if (!DB.load("data", err)) { puts(err.c_str()); return 1; } G.init(); g_dmgK = K; if (getenv("BOSS_HP")) DB.bal.bossHp = atof(getenv("BOSS_HP")); if (getenv("BOSS_ATK")) DB.bal.bossAtk = atof(getenv("BOSS_ATK")); if (getenv("BOSS_DEF")) DB.bal.bossDef = atof(getenv("BOSS_DEF")); if (getenv("BOSS_CAP")) DB.bal.bossAtkCap = atof(getenv("BOSS_CAP")); double ratios[] = {0.8, 1.0, 1.3, 1.8};
+    printf("K=%.2f  cells: win%% / rounds / boss HP%% left on losses, by team power vs recommended\n%-22s", K, ""); for (double r : ratios) printf("%16.1fx", r); puts("");
+    bool sum = getenv("SUMMARY") != nullptr; double accW[2][4] = {{0}}; int accN[2] = {0, 0}; int grp = 0;
+    auto run = [&](const char* name, const std::function<Encounter()>& mk) { if (!sum) printf("%-22s", name); int ri = 0; Encounter e0 = mk(); for (double r : ratios) { setTeamLevel(r * e0.recPower, mk); int wins = 0, N = 16; double rd = 0, left = 0; int losses = 0;
+            for (int k = 0; k < N; k++) { Encounter e = mk(); e.setup.seed += k * 131; Battle b; b.init(e.setup); b.runToEnd(); wins += b.heroWin; rd += b.time; if (!b.heroWin) { double hp = 0, mx = 0; for (auto& u : b.units) if (u.side == 1 && u.boss) { mx += u.maxHp; hp += u.alive ? u.hp : 0; } left += mx > 0 ? hp / mx : 0; losses++; } }
+            if (!sum) printf("  %3d%%/%4.1fr/%3d%%", wins * 100 / N, rd / N, losses ? (int)(100 * left / losses) : 0); accW[grp][ri++] += wins * 100.0 / N; } if (!sum) puts(""); accN[grp]++; };
+    for (int k = 0; k < 10; k++) { int s = k * 16 + 15; run(strf("guardian %d (st %d)", k + 1, s + 1).c_str(), [&] { return E::campaign(s, G.teams[0]); }); }
+    grp = 1; for (int t = 1; t <= (sum ? 1 : 3); t++) for (int h = 0; h < (int)DB.hunts.size(); h++) { std::fill(G.huntTier.begin(), G.huntTier.end(), 0); G.huntTier[h] = t - 1; std::string nm = strf("hunt %d tier %d", h + 1, t); run(nm.c_str(), [&] { return E::hunt(h, G.teams[0]); }); }
+    if (sum) { const char* gn[] = {"guardians", "hunts T1"}; for (int g = 0; g < 2; g++) { printf("%-10s win%%:", gn[g]); for (int i = 0; i < 4; i++) printf(" %5.0f", accW[g][i] / std::max(1, accN[g])); puts(""); } }
+    return 0;
+}
+
+int bossdbg(int stage, double ratio) {
+    std::string err; if (!DB.load("data", err)) { puts(err.c_str()); return 1; } G.init(); auto mk = [&] { return stage >= 0 ? E::campaign(stage, G.teams[0]) : E::hunt(-1 - stage, G.teams[0]); }; Encounter e0 = mk(); setTeamLevel(ratio * e0.recPower, mk);
+    Encounter e = mk(); Battle b; b.record = true; b.init(e.setup); b.autoHeroes = true; int lastR = -1; printf("team %.0f rec %.0f enemy %.0f\n", e.teamPower, e.recPower, e.enemyPower);
+    for (auto& u : b.units) printf("%s side%d hp %.0f atk %.0f def %.0f spd %.0f res %.0f\n", u.name.c_str(), u.side, u.maxHp, u.atk, u.def, u.spd, u.res);
+    int guard = 0; while (!b.over && guard++ < 4000) { b.step(); if (b.time >= b.S.timeLimit) break; int r = (int)b.time; if (r != lastR) { lastR = r; printf("r%2d:", r); for (auto& u : b.units) printf(" %s%.0f%%%s", u.alive ? "" : "x", 100 * u.hp / u.maxHp, u.shield > 0 ? "s" : ""); puts(""); } }
+    for (auto& u : b.units) printf("%-26s turns %3d dealt %8.0f taken %8.0f healed %8.0f ults %d\n", u.name.c_str(), u.turns, u.dmgDealt, u.dmgTaken, u.healDone, u.ultsCast);
+    for (size_t i = 0; i < b.log.size() && i < 0; i++) puts(b.log[i].c_str()); return 0; }

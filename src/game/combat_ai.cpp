@@ -23,7 +23,7 @@ double Battle::scoreAbility(Unit& u, int idx, int target, int lvl) const {
         switch (f.t) {
         case F_DMG: for (int ti : tg) { const Unit& t = units[ti]; double hits = std::max(1, f.n) * share * (f.tg == T_ER ? 1.0 : 1.0); if (f.tg == T_ER) hits = std::max(1, f.n) * share;
                 double est = estimateDamage(u, t, f, ult) / std::max(1, f.n) * hits * u.ultMult * (ult ? 1.0 : 1.0); double eff = std::min(est, t.hp + t.shield);
-                double v = 100.0 * eff / t.maxHp; if (lvl >= 3) { if (est >= t.hp + t.shield) v += 22; v *= 1 + 0.25 * (t.atk / avgAtk - 1); if (t.cls == 5) v *= 1.15; if (t.boss) v *= 0.9; } s += v; } break;
+                double v = 100.0 * eff / t.maxHp; if (lvl >= 3) { if (est >= t.hp + t.shield && !t.summoned) v += 22; v *= 1 + 0.25 * (t.atk / avgAtk - 1); if (t.cls == 5) v *= 1.15; if (t.boss) v *= 1.3; if (t.summoned) v *= 0.12; } s += v; } break;
         case F_HEAL: for (int ti : tg) { const Unit& t = units[ti]; double amt = (f.mh > 0 ? t.maxHp * f.mh : effAtk(u) * f.m) * (1 + u.mods[M_HEAL_POW]) * g_healK * u.ultMult; double real = std::min(amt * share, t.maxHp - t.hp);
                 double v = 110.0 * real / t.maxHp; if (lvl >= 3 && t.hp / t.maxHp < 0.4) v *= 1.6; s += v; } break;
         case F_SHIELD: if (lvl < 2) break; for (int ti : tg) { const Unit& t = units[ti]; s += 55.0 * f.mh * (t.shield > 0 ? 0.4 : 1.0) * (t.hp / t.maxHp < 0.8 ? 1.3 : 1.0); } break;

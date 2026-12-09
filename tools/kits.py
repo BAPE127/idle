@@ -441,6 +441,15 @@ BOSS_PASSIVE = dict(adds=("Undying Court", "turn", 0.25, lambda p: [heal("S", mh
  time=("Stutter Step", "hit", 0.2, lambda p: [tm(0.2)]), revive=("Ember Heart", "death", 1.0, lambda p: [revive(0.5, "S")]),
  reflect=("Mirror Skin", "start", 1.0, lambda p: [eff("reflect", 4, "S", 1.0, v=0.3)]))
 
+def soften(fxs, k=0.22):
+    # turn-based pacing: boss shields / self-heals are scaled down so damage races stay winnable (see docs/TURNBASED.md)
+    out = []
+    for f in fxs:
+        f = dict(f)
+        if f["t"] in ("shield", "heal") and "mh" in f: f["mh"] = round(f["mh"] * k, 3)
+        if f["t"] == "eff" and f.get("e") in ("regen", "hot") and "v" in f: f["v"] = round(f["v"] * 0.3, 3)
+        out.append(f)
+    return out
 def make_boss_kit(role, i, el, p, key):
     pool = SKILLS[role]; nm, cd, tmode, an, fn = pool[(i * 2) % len(pool)]
     un, utm, uan, ufn = ULTS[role][i % len(ULTS[role])]
@@ -453,8 +462,11 @@ def make_boss_kit(role, i, el, p, key):
     skill = dict(name=nm, cd=cd + 1, cd0=1, tm=tmode, anim=an, fx=fn(p, el))
     ult = dict(name=un, cd=0, cd0=0, cost=100, tm=utm, anim=uan, fx=ufn(p, el))
     abil = [basic, sig, heavy, ult, skill]
+    for a in abil: a["fx"] = soften(a["fx"])
+    for a in (heavy, ult): a["fx"] = [dict(f, m=round(f["m"] * 0.6, 2)) if f["t"] == "dmg" and "m" in f else f for f in a["fx"]]   # boss AoEs: survivable by a squad at its recommended power
     for a in abil: a["desc"] = describe(a["fx"]) + (" Telegraphed: it charges for a turn first; stun or slow it to interrupt." if a.get("tele") else "")
     pn, ptrig, ppr, pfn = BOSS_PASSIVE[key]
-    passive = dict(name=pn, trig=ptrig, pr=ppr, fx=pfn(p)); passive["desc"] = passive_desc(ptrig, ppr, passive["fx"], None)
+    passive = dict(name=pn, trig=ptrig, pr=ppr, fx=soften(pfn(p))); passive["desc"] = passive_desc(ptrig, ppr, passive["fx"], None)
     rot = [1, 0, 4, 2, 0] if i % 2 else [4, 1, 0, 2, 0]
-    return abil, passive, rot, PHASES[key], BOSS_WEAK[key]
+    phases = [dict(ph, fx=soften(ph["fx"])) for ph in PHASES[key]]
+    return abil, passive, rot, phases, BOSS_WEAK[key]
