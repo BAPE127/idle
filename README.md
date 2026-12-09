@@ -35,4 +35,6 @@ make arm64      # cross build (needs aarch64-linux-gnu-g++ and tools/mk_sysroot.
 tools/package.sh   # -> dist/eternaldominion.zip (PortMaster layout)
 ```
 Content is generated: `python3 tools/gen_content.py` rewrites `data/*.json` (already committed).
+Artifacts, healer roles and battle modifiers: `docs/ARTIFACTS.md`.
+
 More: `docs/DEVELOPMENT.md`, `docs/INSTALL.md`, `docs/TESTING.md`, `docs/BALANCE.md`, `docs/LIMITATIONS.md`.

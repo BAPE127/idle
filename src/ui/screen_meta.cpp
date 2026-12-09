@@ -1,6 +1,7 @@
 // Team editor, daily/login/achievement screens, profile, statistics, settings and the eternity perk tree.
 #include "ui.h"
 #include "vfx.h"
+#include "../game/teamcheck.h"
 namespace {
 void grantMap(const std::map<std::string, int>& m) { std::map<std::string, i64> g; for (auto& p : m) g[p.first] = p.second; R::grant(g); }
 std::string rewardStr(const std::map<std::string, int>& m) { std::string s; for (auto& p : m) { int c = curByName(p.first); if (!s.empty()) s += ", "; s += strf("%s %s", fmtNum((double)p.second).c_str(), c >= 0 ? CUR_NAMES[c] : p.first.c_str()); } return s; }
@@ -30,9 +31,14 @@ struct TeamEd : Screen {
             gfx.rrect(x - 96, 156, 192, 320, 12, s ? C(60, 50, 22, 235) : C(16, 16, 34, 225)); gfx.rrectLine(x - 96, 156, 192, 320, 12, s ? ui::cGold : (h >= 0 ? ui::rar(DB.heroes[h].rarity) : ui::cLine), s ? 4 : 2);
             if (h >= 0) { const HeroDef& d = DB.heroes[h]; Pose po; po.t = app.time; gfx.clip(x - 94, 158, 188, 316); drawHero(d, x, 400, 1.35f, po, G.heroes[h].awaken); gfx.unclip(); gfx.textShadow(d.name, x, 414, 19, ui::rar(d.rarity), AL_CENTER); gfx.text(strf("Lv %d  %s", G.heroes[h].level, CLS_NAMES[d.c]), x, 440, 16, ui::cDim, AL_CENTER); drawElemIcon(d.elem, x - 74, 176, 12); }
             else { gfx.text("Empty", x, 300, 22, ui::cDim, AL_CENTER); gfx.text("A: choose hero", x, 330, 15, ui::cDim, AL_CENTER); } (void)y; }
-        gfx.rrect(50, 496, 1180, 150, 12, C(14, 14, 30, 225)); gfx.text(strf("Formation: %s", f.name.c_str()), 70, 506, 22, ui::cGold); gfx.text(f.desc, 70, 534, 17, ui::cDim); auto fm = ui::modLines(f.mods, 4); std::string fs; for (auto& m : fm) fs += m + "   "; gfx.text(fs.empty() ? "No formation bonus" : fs, 70, 558, 17, ui::cGood);
+        gfx.rrect(50, 496, 1180, 172, 12, C(14, 14, 30, 225)); gfx.text(strf("Formation: %s", f.name.c_str()), 70, 506, 22, ui::cGold); gfx.text(f.desc, 70, 534, 17, ui::cDim); auto fm = ui::modLines(f.mods, 4); std::string fs; for (auto& m : fm) fs += m + "   "; gfx.text(fs.empty() ? "No formation bonus" : fs, 70, 558, 17, ui::cGood);
         R::TeamBonus tb = R::teamBonus(t); gfx.text(strf("Team power %s", fmtNum(R::teamPower(t)).c_str()), 70, 596, 24, ui::cText); std::string bl; for (auto& l : tb.labels) bl += l + "   "; gfx.text(bl.empty() ? "No faction, class or element synergies active" : "Active: " + bl, 70, 626, 17, bl.empty() ? ui::cDim : ui::cGood);
         gfx.wrap("Faction 3/4/5 matching heroes, class pairs (Guardian+Cleric...) and 3 shared elements grant team bonuses.", 560, 506, 640, 15, ui::cDim, 18, 2); auto ml = ui::modLines(tb.mods, 8); for (size_t i = 0; i < ml.size(); i++) gfx.text(ml[i], 560 + (i % 3) * 220, 548 + (i / 3) * 24, 16, ui::cGood);
+        { auto roles = teamRoles(t); float cx = 560; bool anyHero = false; for (int i = 0; i < 5; i++) if (t.slot[i] >= 0) anyHero = true;
+          if (anyHero) { for (auto& r : roles) { float w = gfx.textW(r.name, 15) + 22; gfx.rrect(cx, 598, w, 22, 6, r.have ? C(30, 90, 50, 230) : C(110, 30, 30, 230)); gfx.text(r.name, cx + 11, 600, 15, r.have ? C(180, 255, 200) : C(255, 190, 180)); cx += w + 8; }
+            for (auto& r : roles) if (!r.have) { gfx.text(std::string("Missing ") + r.name + ": " + r.hint, 560, 624, 15, C(255, 190, 150)); break; }
+            auto notes = teamArtifactNotes(t); const ArtNote* pick = nullptr; for (auto& n : notes) if (!n.active) { pick = &n; break; } if (!pick && !notes.empty()) pick = &notes[0];
+            if (pick) { std::string tx = pick->text; while (tx.size() > 8 && gfx.textW(tx, 14) > 650) tx.resize(tx.size() - 4), tx += "..."; gfx.text(tx, 560, 648, 14, pick->active ? C(170, 230, 170) : C(255, 170, 130)); } } }
         if (msgT > 0) gfx.text(msg, SCR_W / 2.f, 112, 22, ui::cGood, AL_CENTER); ui::hints({{B_A, "Choose"}, {B_X, "Remove"}, {B_Y, "Formation"}, {B_START, "Auto-fill"}, {B_L, "Team"}, {B_R, "Team"}, {B_B, "Save & back"}});
     }
 };

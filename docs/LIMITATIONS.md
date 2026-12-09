@@ -18,3 +18,5 @@
   If frame rate is poor, set cinematic mode "short/off" in Settings or launch with `ED_LOWFX=1`.
 * Audio is synthesized; it is functional but simple. Music/SFX volumes are separate.
 * Balance is simulation-tuned only.
+* **Artifacts, healer roles and battle modifiers** (`docs/ARTIFACTS.md`): the 43 artifacts are hand-designed but their numbers were never balance-simulated individually; the modifier-carrying guardians are simulation-tuned only (Zahar-Kesh and Nightveil are the hardest); artifact passives use the generic passive animation (a text popup), not individual effects.
+* Old saves keep working: owned artifacts and equipped artifacts are new save fields that default to empty. The previous gear slot named "Artifact" is now called "Trinket".

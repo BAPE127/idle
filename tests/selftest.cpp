@@ -2,6 +2,7 @@
 #include "game/encounter.h"
 #include "game/summon.h"
 #include "game/artifacts.h"
+#include "game/teamcheck.h"
 #include <cassert>
 static int fails = 0;
 #define CHECK(c, ...) do { if (!(c)) { fails++; printf("  FAIL: "); printf(__VA_ARGS__); printf("\n"); } } while (0)
@@ -119,6 +120,14 @@ int main(int argc, char** argv) {
       G.arts["art_aegis"] = 1; G.cur[C_ORE] = 0; G.cur[C_GOLD] = 0; CHECK(!Art::upgrade("art_aegis", &m), "upgrade needs ore"); G.cur[C_ORE] = 1e6; G.cur[C_GOLD] = 1e9; int up = 0; while (Art::upgrade("art_aegis", &m)) up++; CHECK(up == 4 && Art::level("art_aegis") == 5, "upgrade to max");
       G.cur[C_ORE] = 0; std::vector<std::string> lines; Art::checkGems(lines); printf("  gem-linked artifacts granted with %d gems: %zu\n", R::gemsCollected(), lines.size());
       std::string js = toJson(G); SaveData L; std::string er; CHECK(fromJson(js, L, er) && L.arts["art_aegis"] == 5 && L.heroes[solh[1]].art == "art_aegis", "artifact save roundtrip: %s", er.c_str()); }
+
+    SECTION("modifiers and team check");
+    { G.init(); int nmod = 0; for (auto& st : DB.stages) if (!st.mod.empty()) nmod++; printf("  %d stages carry a modifier, %zu hunts\n", nmod, DB.huntMods.size()); CHECK(nmod == 9 && DB.huntMods.size() == DB.hunts.size(), "modifier counts");
+      Encounter e1 = E::campaign(31, G.teams[0]); CHECK(e1.modName == "Mortal Wounds" && e1.setup.healMul < 1, "Elderwild guardian = Mortal Wounds");
+      Encounter e9 = E::campaign(159, G.teams[0]); int heroes = 0; for (auto& u : e9.setup.units) if (u.side == 0) heroes++; CHECK(e9.modName == "Narrow Pass" && heroes == 4, "Narrow Pass leaves 4 heroes (%d)", heroes);
+      Encounter e6 = E::campaign(111 + 16, G.teams[0]); (void)e6; Encounter ew = E::campaign(95, G.teams[0]); Battle bw; bw.init(ew.setup); CHECK(ew.modName == "Dispel Pulse", "Tidehollow guardian = Dispel Pulse");
+      Encounter ewd = E::campaign(111, G.teams[0]); Battle bd; bd.init(ewd.setup); bool imm = false; for (auto& u : bd.units) if (u.side == 1 && u.has(EF_NODEBUFF)) imm = true; CHECK(imm, "Ward of the Foe grants enemies debuff immunity");
+      TeamSave t; int heal = -1; for (size_t i = 0; i < DB.heroes.size(); i++) if (DB.heroes[i].roleTag == "Medic") { heal = (int)i; break; } t.slot[0] = heal; auto roles = teamRoles(t); CHECK(roles[0].have, "a Medic counts as a healer"); TeamSave none; auto r2 = teamRoles(none); CHECK(!r2[0].have && !r2[1].have, "empty team has no roles"); }
 
     SECTION("save/load, corruption recovery");
     { G.init(); G.cur[C_GOLD] = 12345; G.heroes[3].owned = true; G.heroes[3].level = 42; G.bump("x_test", 5); R::addItem(10); SaveIO io; io.dir = "/tmp/ed_selftest_save"; system("rm -rf /tmp/ed_selftest_save");
