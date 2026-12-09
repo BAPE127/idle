@@ -1,5 +1,6 @@
 // Hero collection grid and the hero detail screen (overview / skills / upgrade / equipment / lore + inspect view).
 #include "ui.h"
+#include "../game/artifacts.h"
 #include "../game/rules.h"
 #include "vfx.h"
 namespace {
@@ -111,8 +112,8 @@ struct Detail : Screen {
                     case 3: if (!R::canPrestige(h)) { m = "Needs high ascension and max level"; } else { int gain = R::prestigeGain(h); app.push(makeConfirm("Prestige " + d.name + "?", strf("Reset level and equipment bonuses for permanent stats. You gain %d Eternity Shards and +%d%% stats.", gain, (int)(DB.bal.prStat * 100)), [this, h]() { std::string mm; if (R::prestige(h, &mm)) { Audio::play(SFX_LEVEL); say(mm, true); } else say(mm, false); }, "Prestige")); return; } break;
                     case 4: { R::autoEquip(h); m = "Best available equipment equipped"; ok = true; break; } }
                 say(m, ok); if (!ok) Audio::play(SFX_ERROR, 0.5f); } }
-        else if (tab == 3) { row = ui::nav(row, SL_COUNT, 1); if (input.pressed(B_A)) { Audio::play(SFX_OK); int slot = row, hh = h; app.push(makeEquipPicker(hh, slot)); }
-            if (input.pressed(B_X)) { R::autoEquip(h); say("Auto-equipped best items", true); Audio::play(SFX_OK); } if (input.pressed(B_START)) { R::unequip(h, row); say("Unequipped", true); } }
+        else if (tab == 3) { row = ui::nav(row, SL_COUNT + 1, 1); if (input.pressed(B_A)) { Audio::play(SFX_OK); int slot = row, hh = h; if (row == SL_COUNT) app.push(makeArtifacts(hh)); else app.push(makeEquipPicker(hh, slot)); }
+            if (input.pressed(B_X)) { R::autoEquip(h); say("Auto-equipped best items", true); Audio::play(SFX_OK); } if (input.pressed(B_START)) { if (row == SL_COUNT) hs.art.clear(); else R::unequip(h, row); say("Unequipped", true); } }
         else if (tab == 4 || tab == 1) { if (input.rep(B_DOWN)) scroll += 1; if (input.rep(B_UP)) scroll = std::max(0, scroll - 1); }
         if (input.pressed(B_SELECT)) { hs.fav = !hs.fav; say(hs.fav ? "Marked favourite" : "Favourite removed", true); }
     }
@@ -169,7 +170,11 @@ struct Detail : Screen {
             gfx.text(SLOT_NAMES[s], X + 6, y + 12, 19, ui::cDim); ItemInst* it = hs.eq[s] ? R::findItem(hs.eq[s]) : nullptr;
             if (it) { const ItemDef& def = DB.items[it->def]; drawItemIcon(s, def.type, X + 168, y + 23, 36, ui::rar(def.r)); gfx.text(def.name + (it->lvl ? strf(" +%d", it->lvl) : ""), X + 200, y + 4, 21, ui::rar(def.r)); auto ml = ui::modLines(R::itemMods(*it), 3); std::string t; for (auto& m : ml) t += m + "   "; gfx.text(t, X + 200, y + 26, 15, ui::cDim); }
             else gfx.text("- empty -", X + 200, y + 12, 19, ui::cDim); }
-        gfx.text("A: change   X: auto-equip all   START: unequip slot", X, Y + 456, 17, ui::cDim); }
+        { float y = Y + SL_COUNT * 56; bool sel = row == SL_COUNT; gfx.rrect(X - 6, y - 2, 830, 50, 8, sel ? C(60, 50, 20, 230) : C(22, 22, 40, 200)); if (sel) gfx.rrectLine(X - 6, y - 2, 830, 50, 8, ui::cGold, 2);
+          gfx.text("Artifact", X + 6, y + 12, 19, ui::cDim); auto it = DB.artIdx.find(hs.art);
+          if (it != DB.artIdx.end()) { const ArtifactDef& a = DB.artifacts[it->second]; gfx.text(strf("%s  Lv%d", a.name.c_str(), Art::level(a.id)), X + 168, y + 4, 21, ui::rar(clampv(a.rarity, 0, 6))); std::string t = a.hasPas ? a.pas.desc : a.desc; if (gfx.textW(t, 15) > 640) t = t.substr(0, 78) + "..."; gfx.text(t, X + 168, y + 28, 15, ui::cDim); }
+          else gfx.text("- none -  (special effects that reward certain teams)", X + 168, y + 12, 18, ui::cDim); }
+        gfx.text("A: change   X: auto-equip gear   START: unequip slot", X, Y + 520, 17, ui::cDim); }
     void drawLore(const HeroDef& d, float X, float Y) {
         gfx.clip(X - 4, Y - 4, 842, 530); int total = gfx.wrap(d.lore, X, Y - scroll * 24, 820, 20, ui::cText, 25, 99, true); float y2 = Y + (total + 1) * 25 - scroll * 24; gfx.text("Story", X, y2, 22, ui::cGold); int t2 = gfx.wrap(d.story, X, y2 + 32, 820, 19, ui::cDim, 24, 99, true); gfx.unclip();
         int mx = std::max(0, total + t2 + 3 - 20); scroll = std::min(scroll, mx); }

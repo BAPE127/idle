@@ -35,7 +35,7 @@ bool equip(int hero, const std::string& id, std::string* msg) {
 }
 void unequip(int hero) { if (hero >= 0 && hero < (int)G.heroes.size()) G.heroes[hero].art.clear(); }
 std::string sourceText(const ArtifactDef& a) {
-    if (a.src == "guardian") return "First defeat of " + DB.regions[clampv(a.srcN, 0, (int)DB.regions.size() - 1)].name + "'s guardian";
+    if (a.src == "guardian") return "First defeat of " + DB.regions[clampv(a.srcN, 0, (int)DB.regions.size() - 1)].kingdom + " guardian";
     if (a.src == "hunt") return strf("Boss Hunt %d: first tier-%d kill", a.srcN % 5 + 1, a.srcN >= 5 ? 3 : 1);
     if (a.src == "tower") return strf("Tower of Eternity: clear floor %d", a.srcN);
     if (a.src == "dungeon") return strf("%s: clear level 6", a.srcN < (int)DB.dungeons.size() ? DB.dungeons[a.srcN].name.c_str() : "Dungeon");

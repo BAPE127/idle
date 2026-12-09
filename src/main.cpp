@@ -1,4 +1,5 @@
 #include "ui/ui.h"
+#include "game/artifacts.h"
 #include <csignal>
 #include <unistd.h>
 #include <libgen.h>
@@ -26,13 +27,14 @@ int main(int argc, char** argv) {
     // offline progression: reliable even if the device clock was reset (negative deltas are ignored)
     i64 now = nowSec(), away = G.lastWall > 0 && now > G.lastWall ? now - G.lastWall : 0; if (G.lastWall > now) LOGF("clock moved backwards (%lld s); ignoring", (long long)(G.lastWall - now));
     double before = G.idleSec; R::idleAdvance((double)away); R::dailyRollover(); G.lastWall = now; double gained = G.idleSec - before; R::checkAchievements();
+    if (getenv("ED_DEVART")) { for (int i = 0; i < 5; i++) { int h = G.teams[G.activeTeam].slot[i]; if (h < 0) continue; const char* ids[] = {"art_aegis", "art_ward", "art_lonewolf", "art_pearl", "art_prism"}; G.arts[ids[i]] = 2; G.heroes[h].art = ids[i]; } }
     app.push(makeHub()); if (G.flags.count("new")) { G.flags.erase("new"); app.push(makeMessage("Welcome to Eternal Dominion", {"Summon heroes, build a team, and push the campaign.", "Your heroes keep earning while you are away.", "START opens the menu. SELECT edits your team."}, ui::cGold)); }
     if (!openName.empty()) {   // developer shortcut for screenshots/tests: --open <screen>
         G.flags.insert("seen_region_0"); while (app.st.size() > 1) app.st.pop_back();
         struct N { const char* n; std::function<Screen*()> f; }; std::vector<int> all; for (size_t i = 0; i < DB.heroes.size(); i++) all.push_back((int)i);
         std::vector<N> tbl = {{"heroes", [] { return makeHeroes(); }}, {"detail", [&] { return makeHeroDetail(all, 0, 0); }}, {"skills", [&] { return makeHeroDetail(all, 0, 1); }}, {"upgrade", [&] { return makeHeroDetail(all, 0, 2); }}, {"herogear", [&] { return makeHeroDetail(all, 0, 3); }}, {"lore", [&] { return makeHeroDetail(all, 0, 4); }},
             {"equipment", [] { return makeEquipment(); }}, {"summon", [] { return makeSummon(false); }}, {"forge", [] { return makeSummon(true); }}, {"idle", [] { return makeIdle(false); }}, {"welcome", [] { return makeIdle(true); }}, {"modes", [] { return makeModes(); }}, {"tower", [] { return makeTower(); }}, {"arena", [] { return makeArena(); }},
-            {"hunt", [] { return makeBossHunt(); }}, {"trials", [] { return makeTrials(); }}, {"dungeon", [] { return makeDungeon(); }}, {"daily", [] { return makeDaily(0); }}, {"login", [] { return makeDaily(1); }}, {"gems", [] { return makeGems(); }}, {"profile", [] { return makeProfile(); }}, {"stats", [] { return makeStats(); }},
+            {"hunt", [] { return makeBossHunt(); }}, {"trials", [] { return makeTrials(); }}, {"dungeon", [] { return makeDungeon(); }}, {"daily", [] { return makeDaily(0); }}, {"login", [] { return makeDaily(1); }}, {"gems", [] { return makeGems(); }}, {"artifacts", [] { for (int i = 0; i < 4; i++) Art::grantSource("guardian", i, nullptr); Art::grantSource("hunt", 0, nullptr); Art::grantSource("tower", 20, nullptr); G.arts["art_pearl"] = 3; G.heroes[0].owned = true; Art::equip(0, "art_aegis", nullptr); G.cur[C_ORE] = 5000; G.cur[C_GOLD] = 1e6; return makeArtifacts(); }}, {"profile", [] { return makeProfile(); }}, {"stats", [] { return makeStats(); }},
             {"settings", [] { return makeSettings(); }}, {"team", [] { return makeTeam(); }}, {"perks", [] { return makePerks(); }}, {"achievements", [] { return makeAchievements(); }}, {"odds", [] { return makeOdds(0); }}, {"history", [] { return makeHistory(); }}, {"campaign", [] { return makeCampaign(); }}};
         for (auto& e : tbl) if (openName == e.n) { app.push(e.f()); break; } }
     else if (away >= 60 && gained > 30) app.push(makeIdle(true));

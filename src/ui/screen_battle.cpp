@@ -352,7 +352,7 @@ struct BattleScreen : Screen {
             if (p.rel != 0) gfx.tri(x + 20, my + (p.rel > 0 ? 10 : 2), x + 32, my + (p.rel > 0 ? 10 : 2), x + 26, my + (p.rel > 0 ? 0 : 12), p.rel > 0 ? C(120, 255, 140) : C(120, 150, 255)); }
         if (tgtSel >= 0 && !tgtList.empty()) { float x, y; pos(tgtSel, x, y); gfx.ring(vx[tgtSel], vy[tgtSel] + 2, 58 * vs[tgtSel] + 4 * sinf(app.time * 8), 3, ui::cGold); (void)x; (void)y; } }
     void drawInspect() {
-        if (mode != M_INSPECT || inspectId < 0) return; const Unit& u = b.units[inspectId]; float w = 640, h = 420, x = (SCR_W - w) / 2, y = 70; gfx.rect(0, 0, SCR_W, SCR_H, C(0, 0, 0, 150)); ui::panel(x, y, w, h, u.side == 0 ? C(120, 190, 255) : C(255, 130, 120));
+        if (mode != M_INSPECT || inspectId < 0) return; const Unit& u = b.units[inspectId]; float w = 640, h = u.hasArt ? 482 : 420, x = (SCR_W - w) / 2, y = 60; gfx.rect(0, 0, SCR_W, SCR_H, C(0, 0, 0, 150)); ui::panel(x, y, w, h, u.side == 0 ? C(120, 190, 255) : C(255, 130, 120));
         if (u.hd) drawPortrait(*u.hd, x + 16, y + 16, 110, 120, false, app.time); gfx.textShadow(u.name, x + 140, y + 14, 28, ui::cText); drawElemIcon(u.elem, x + 150, y + 62, 10); gfx.text(strf("%s  %s  Lv %d%s", ELEM_NAMES[u.elem], CLS_NAMES[clampv(u.cls, 0, 7)], u.level, u.boss ? "  BOSS" : ""), x + 168, y + 52, 17, ui::cDim);
         ui::bar(x + 140, y + 84, 240, 12, clampv((float)(u.hp / u.maxHp), 0.f, 1.f), u.side == 0 ? C(90, 220, 110) : C(230, 80, 80)); gfx.text(strf("%s / %s", fmtNum(u.hp).c_str(), fmtNum(u.maxHp).c_str()), x + 390, y + 80, 16, ui::cText);
         ui::bar(x + 140, y + 102, 240, 8, clampv((float)(u.tm / 100.0), 0.f, 1.f), C(255, 255, 255, 210)); gfx.text("Turn meter", x + 390, y + 98, 14, ui::cDim);
@@ -361,7 +361,8 @@ struct BattleScreen : Screen {
         gfx.text("Effects", x + 20, y + 206, 16, ui::cGold); float ex = x + 20, ey = y + 228; int n = 0; for (auto& e : u.fx) { if (n++ >= 10) break; Col c = effCol(e.kind); gfx.rrect(ex, ey, 112, 20, 4, alpha(c, 70)); gfx.text(fit(std::string(EFF_LABEL[e.kind]), 74, 14) + strf(" %d", e.turns), ex + 6, ey + 1, 14, c); ex += 118; if (ex > x + w - 130) { ex = x + 20; ey += 24; } }
         if (u.fx.empty()) gfx.text("None", x + 20, ey, 15, ui::cDim); float ay = y + 290; if (u.shield > 0) gfx.text(strf("Shield %s", fmtNum(u.shield).c_str()), x + 440, y + 206, 15, C(130, 200, 255));
         for (int i = 0; i < (int)u.abil.size() && i < 5; i++) { if (!u.abil[i]) continue; std::string cd = u.cdLeft[i] > 0 ? strf(" (CD %d)", u.cdLeft[i]) : ""; gfx.text(fit(u.abil[i]->name + cd, 300, 15), x + 20 + (i % 2) * 310, ay + (i / 2) * 22, 15, u.cdLeft[i] > 0 ? ui::cDim : ui::cText); }
-        if (u.sig && !u.sig->name.empty()) gfx.text("Passive: " + fit(u.sig->name, 240, 15), x + 20, ay + 70, 15, C(190, 160, 255)); if (u.sig) gfx.wrap(u.sig->desc, x + 20, ay + 90, w - 40, 14, ui::cDim, 16, 2); }
+        if (u.sig && !u.sig->name.empty()) gfx.text("Passive: " + fit(u.sig->name, 240, 15), x + 20, ay + 70, 15, C(190, 160, 255)); if (u.sig) gfx.wrap(u.sig->desc, x + 20, ay + 90, w - 40, 14, ui::cDim, 16, 2);
+        if (u.hasArt) { gfx.text(std::string("Artifact: ") + fit(u.art.name, 260, 15) + (u.artOn ? "  (active)" : "  (inactive - team condition not met)"), x + 20, ay + 128, 15, u.artOn ? C(255, 210, 110) : ui::cBad); gfx.wrap(u.art.desc, x + 20, ay + 148, w - 40, 14, ui::cDim, 16, 2); } }
     // ---- enemy roster (spec: enemy team, HP and status effects at the top of the screen)
     void drawEnemyRoster() {
         std::vector<int> ids; for (auto& u : b.units) if (u.side == 1 && vAlive[u.id] && !u.boss) ids.push_back(u.id); std::sort(ids.begin(), ids.end(), [&](int a, int c) { return b.units[a].slot < b.units[c].slot; }); if (ids.size() > 6) ids.resize(6);

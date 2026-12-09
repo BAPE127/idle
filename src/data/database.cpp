@@ -9,7 +9,7 @@ const char* EFF_KEYS[EF_COUNT] = {"atk_up","def_up","spd_up","cr_up","cd_up","ac
 const char* EFF_LABEL[EF_COUNT] = {"ATK Up","DEF Up","SPD Up","Crit Rate Up","Crit Dmg Up","ACC Up","Regeneration","Continuous Heal","Damage Immunity","Counterattack","Reflect Damage","Debuff Immunity","Taunt","Guard",
     "Poison","Burn","Bleed","Freeze","Stun","Sleep","Fear","Silence","ATK Down","DEF Down","SPD Down","ACC Down","Heal Reduction","Block Buffs","Block Healing","Vulnerable","Charging"};
 int effFromKey(const std::string& s) { for (int i = 0; i < EF_COUNT; i++) if (s == EFF_KEYS[i]) return i; return -1; }
-const char* SLOT_NAMES[SL_COUNT] = {"Main Hand","Off Hand","Helmet","Chest","Gloves","Boots","Accessory","Artifact"};
+const char* SLOT_NAMES[SL_COUNT] = {"Main Hand","Off Hand","Helmet","Chest","Gloves","Boots","Accessory","Trinket"};
 const char* CLS_SHORT[8] = {"WAR","GUA","ASN","RNG","MAG","CLR","SUM","CTL"};
 const char* CLS_NAMES[8] = {"Warrior","Guardian","Assassin","Ranger","Mage","Cleric","Summoner","Controller"};
 const char* ELEM_NAMES[6] = {"Fire","Water","Nature","Storm","Light","Dark"};
