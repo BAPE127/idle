@@ -232,7 +232,7 @@ struct BattleScreen : Screen {
         if (input.pressed(B_SELECT)) { G.set.skipFx = (cineMode() + 1) % 3; const char* nm[] = {"Cinematic ultimates: Full", "Cinematic ultimates: Short", "Cinematic ultimates: Off"}; ui::toast(nm[cineMode()], ui::cGold); }
         if (input.pressed(B_START) && !b.over && mode != M_INSPECT) setAuto(!autoMode);
         if (input.pressed(B_R) && mode != M_INSPECT && !b.over && !cine.on) { animSkip = !animSkip; G.set.animSkip = animSkip; ui::toast(animSkip ? "Animations: skipped" : "Animations: on", ui::cGold); if (animSkip && sceneActive) flushScene(); }
-        if (input.pressed(B_L) && mode != M_INSPECT && !b.over && autoMode && !cine.on) { skipping = true; b.record = false; b.runToEnd(); b.record = true; b.events.clear(); flushScene(); for (auto& v : vAlive) v = 0; for (auto& u : b.units) vAlive[u.id] = u.alive; dispHp.assign(dispHp.size(), 0.f); for (auto& u : b.units) dispHp[u.id] = (float)u.hp; skipping = false; finish(); return; }
+        if (input.pressed(B_L) && mode != M_INSPECT && !b.over && autoMode && !cine.on) { skipping = true; b.record = false; b.runToEnd(); b.record = true; b.events.clear(); ensureSize(); flushScene(); for (auto& v : vAlive) v = 0; for (auto& u : b.units) vAlive[u.id] = u.alive; dispHp.assign(dispHp.size(), 0.f); for (auto& u : b.units) dispHp[u.id] = (float)u.hp; skipping = false; finish(); return; }
         if (input.pressed(B_A) && (sceneActive || cine.on) && !b.over && mode == M_WATCH && !cine.on) flushScene();
         float sdt = dt * speed;
         if (cine.on) updateCine(dt); else if (stopT > 0) stopT -= dt;
@@ -387,7 +387,7 @@ struct BattleScreen : Screen {
         if (!showResult) { if (cine.on) ui::hints({{B_A, "Skip cinematic"}, {B_SELECT, "Cinematics"}, {B_Y, "Speed"}});
             else if (mode == M_INSPECT) ui::hints({{B_LEFT, "Prev"}, {B_RIGHT, "Next"}, {B_B, "Close"}});
             else if (b.pending && !autoMode && !sceneActive) { if (mode == M_TARGET) ui::hints({{B_LEFT, "Target"}, {B_A, "Confirm"}, {B_B, "Back"}, {B_X, "Inspect"}, {B_Y, "Speed"}, {B_START, "Auto"}}); else ui::hints({{B_LEFT, "Choose"}, {B_A, "Select"}, {B_X, "Inspect"}, {B_Y, "Speed"}, {B_R, "Fast"}, {B_START, "Auto"}, {B_SELECT, "Cinematics"}, {B_B, "Retreat"}}); }
-            else ui::hints({{B_A, "Skip turn anim"}, {B_Y, "Speed"}, {B_R, "Fast"}, {B_START, autoMode ? "Manual" : "Auto"}, {B_L, autoMode ? "Skip battle" : ""}, {B_SELECT, "Cinematics"}}); }
+            else if (autoMode) ui::hints({{B_A, "Skip turn anim"}, {B_Y, "Speed"}, {B_R, "Fast"}, {B_START, "Manual"}, {B_L, "Skip battle"}, {B_SELECT, "Cinematics"}}); else ui::hints({{B_A, "Skip turn anim"}, {B_Y, "Speed"}, {B_R, "Fast"}, {B_START, "Auto"}, {B_SELECT, "Cinematics"}}); }
     }
     void draw() override {
         double t0 = SDL_GetPerformanceCounter(); drawWorld(); drawHud(); if (showResult) drawResult(); { float ms = (float)((SDL_GetPerformanceCounter() - t0) * 1000.0 / SDL_GetPerformanceFrequency()); perfDraw = perfDraw * 0.95f + 0.05f * ms; g_perf.add(1, ms); } }
