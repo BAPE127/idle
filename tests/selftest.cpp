@@ -129,6 +129,18 @@ int main(int argc, char** argv) {
       Encounter ewd = E::campaign(111, G.teams[0]); Battle bd; bd.init(ewd.setup); bool imm = false; for (auto& u : bd.units) if (u.side == 1 && u.has(EF_NODEBUFF)) imm = true; CHECK(imm, "Ward of the Foe grants enemies debuff immunity");
       TeamSave t; int heal = -1; for (size_t i = 0; i < DB.heroes.size(); i++) if (DB.heroes[i].roleTag == "Medic") { heal = (int)i; break; } t.slot[0] = heal; auto roles = teamRoles(t); CHECK(roles[0].have, "a Medic counts as a healer"); TeamSave none; auto r2 = teamRoles(none); CHECK(!r2[0].have && !r2[1].have, "empty team has no roles"); }
 
+    SECTION("artifact progress sync + Soul Lantern");
+    { G.init(); G.cleared = 35; G.huntTier[0] = 4; G.huntTier[1] = 2; G.towerBest = 25; G.trialsDone.insert("ft_" + DB.factions[3].id + "_10"); G.dungeonDone[1] = 7; int n = Art::syncProgress();
+      printf("  sync granted %d artifacts for earlier progress\n", n); CHECK(Art::level("art_aegis") && Art::level("art_seed") && !Art::level("art_scarab"), "guardians 1-2 granted, 3 not");
+      CHECK(Art::level("art_hydrafang") && Art::level("art_regrowth") && Art::level("art_ash") && !Art::level("art_bulwark"), "hunt tiers"); CHECK(Art::level("art_ward") && Art::level("art_hourglass") && !Art::level("art_mark"), "tower floors");
+      CHECK(Art::level("art_relic3") && !Art::level("art_relic2"), "trial relic"); CHECK(Art::level("art_relicseal") && !Art::level("art_cinderband"), "dungeon"); CHECK(Art::syncProgress() == 0, "sync is idempotent");
+      CHECK(G.cur[C_ORE] == 0, "sync gives no duplicate ore");
+      // Soul Lantern: wearer survives a lethal hit once, at ~30% HP
+      UnitInit h; h.side = 0; h.name = "Lantern"; h.st.hp = 1000; h.st.atk = 10; h.st.def = 10; h.st.spd = 100; h.art = Art::scaled(DB.artifacts[DB.artIdx["art_lantern"]], 1); h.hasArt = true;
+      Ability hit; hit.name = "Hit"; hit.tm = TM_ENEMY; Fx d; d.t = F_DMG; d.tg = T_T; d.m = 40; hit.fx = {d}; h.abil = {&hit}; h.st.atk = 10; UnitInit f; f.side = 1; f.name = "Foe"; f.st.hp = 1e9; f.st.atk = 1000; f.st.def = 10; f.st.spd = 200; f.abil = {&hit};
+      BattleSetup bs; bs.units = {h, f}; bs.timeLimit = 6; Battle b; b.init(bs); b.record = true; b.autoHeroes = true; b.advance(); int rev = 0; for (auto& e : b.events) if (e.t == EV_REVIVE) rev++;
+      CHECK(rev == 1 && !b.units[0].alive, "Soul Lantern revives exactly once (revives %d, alive %d)", rev, (int)b.units[0].alive); }
+
     SECTION("save/load, corruption recovery");
     { G.init(); G.cur[C_GOLD] = 12345; G.heroes[3].owned = true; G.heroes[3].level = 42; G.bump("x_test", 5); R::addItem(10); SaveIO io; io.dir = "/tmp/ed_selftest_save"; system("rm -rf /tmp/ed_selftest_save");
       CHECK(io.save(G, false), "save"); G.cur[C_GOLD] = 777; CHECK(io.save(G, true), "save2"); SaveData L; std::string info; CHECK(io.load(L, info), "load"); CHECK(L.cur[C_GOLD] == 777 && L.heroes[3].level == 42 && L.stat("x_test") == 5 && L.inv.size() == 1, "roundtrip");

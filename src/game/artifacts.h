@@ -10,7 +10,8 @@ PassiveAb scaled(const ArtifactDef& a, int lv);           // passive with its nu
 int holder(const std::string& id);                        // hero index wearing it, -1 = nobody
 bool grant(const std::string& id, std::string* line);     // true if new (line: message to show); duplicates become Enhancement Ore
 bool grantSource(const char* src, int n, std::string* line);   // grant the artifact whose source is (src, n)
-void checkGems(std::vector<std::string>& lines);          // artifacts tied to the number of Genesis Gems
+void checkGems(std::vector<std::string>& lines);
+int syncProgress();                                      // grants artifacts for progress made before they existed (old saves); idempotent, returns the number granted          // artifacts tied to the number of Genesis Gems
 R::Cost upgradeCost(int lv); bool upgrade(const std::string& id, std::string* msg);
 bool equip(int hero, const std::string& id, std::string* msg);   // moves it from another hero if needed
 void unequip(int hero);

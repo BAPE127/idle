@@ -44,7 +44,7 @@ Encounter campaign(int si, const TeamSave& t) {
     Encounter e; e.kind = EK_CAMPAIGN; e.id = si; const StageDef& st = DB.stages[si]; e.region = st.region; e.title = st.name; e.subtitle = DB.regions[st.region].name;
     BattleSetup& s = e.setup; s.seed = 1000 + si * 7 + G.stat("battles_won"); addHeroes(s, t);
     for (auto& r : st.ent) s.units.push_back(enemyUnit(DB.enemies[r.enemy], r.slot, st.s + (st.type == "elite" ? 1 : 0), r.mult, st.tier, st.type == "elite"));
-    applyMod(st.mod, e); finalize(e, t); return e;
+    applyMod(st.mod, e); finalize(e, t, st.mod.empty() ? 0.8 : 1.04); return e;   // rule-carrying guardians: recommended power is where they win ~90%
 }
 static void applyMod(const std::string& id, Encounter& e) {   // stage / hunt modifier -> battle flags
     if (id.empty()) return; BattleSetup& s = e.setup; const TowerMod* m = nullptr; for (auto& x : DB.stageMods) if (x.id == id) m = &x; if (!m) return; e.modName = m->name; e.modDesc = m->desc;

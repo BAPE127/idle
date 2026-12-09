@@ -22,6 +22,15 @@ void checkGems(std::vector<std::string>& lines) {
     int g = R::gemsCollected();
     for (auto& a : DB.artifacts) if (a.src == "gems" && g >= a.srcN && !G.arts.count(a.id)) { std::string l; if (grant(a.id, &l)) lines.push_back(l); }
 }
+int syncProgress() {
+    int n = 0; auto got = [&](const char* src, int k) { if (grantSource(src, k, nullptr)) n++; };
+    for (int k = 0; k < (int)DB.regions.size(); k++) if (G.cleared >= (k + 1) * STAGES_PER_REGION) got("guardian", k);
+    for (int i = 0; i < (int)G.huntTier.size() && i < 5; i++) { if (G.huntTier[i] > 1) got("hunt", i); if (G.huntTier[i] > 3) got("hunt", i + 5); }
+    for (int f = 10; f <= 50; f += 10) if (G.towerBest >= f) got("tower", f);
+    for (size_t f = 0; f < DB.factions.size(); f++) if (G.trialsDone.count("ft_" + DB.factions[f].id + "_10")) got("trial", (int)f);
+    for (int d = 0; d < 3; d++) if (G.dungeonDone[d] >= 6) got("dungeon", d);
+    std::vector<std::string> l; checkGems(l); n += (int)l.size(); return n;
+}
 R::Cost upgradeCost(int lv) { R::Cost c; c.ore = 30 * lv * lv; c.gold = (int64_t)(4000.0 * lv * lv); return c; }
 bool upgrade(const std::string& id, std::string* msg) {
     int lv = level(id); if (lv <= 0 || lv >= MAX_LV) { if (msg) *msg = lv <= 0 ? "Not owned." : "Already at maximum level."; return false; }
