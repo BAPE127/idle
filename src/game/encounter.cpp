@@ -6,14 +6,15 @@ static int facReg(int f) { return clampv(f, 0, 9); }   // each kingdom fights in
 UnitInit heroUnit(int hi, int slot, const Mods& tm) {
     const HeroDef& d = DB.heroes[hi]; const HeroState& hs = G.heroes[hi]; R::Calc c = R::heroCalc(hi, &tm); UnitInit u;
     u.side = 0; u.slot = slot; u.heroIdx = hi; u.hd = &d; u.name = d.name; u.cls = d.c; u.elem = d.elem; u.rarity = d.rarity; u.level = hs.level;
-    u.st = c.st; u.crit = c.crit; u.cdmg = c.cdmg; u.mods = c.mods; memcpy(u.mech, c.mech, sizeof u.mech);
-    u.active = &d.active; u.ult = &d.ult; u.ultMult = hs.awaken > 0 ? (float)DB.bal.awUlt[hs.awaken - 1] : 1.f; u.tier = 3; u.melee = d.melee; return u;
+    u.st = c.st; u.crit = c.crit; u.cdmg = c.cdmg; u.acc = c.acc; u.res = c.res; u.mods = c.mods;
+    for (int i = 0; i < 4; i++) u.abil.push_back(&d.abil[i]); u.sig = &d.sig;
+    u.ultMult = hs.awaken > 0 ? (float)DB.bal.awUlt[hs.awaken - 1] : 1.f; u.tier = 3; u.melee = d.melee; return u;
 }
 UnitInit enemyUnit(const EnemyDef& d, int slot, double s, float mult, int tier, bool elite, int side) {
     UnitInit u; double S = exp(DB.bal.stageK * s); u.side = side; u.slot = slot; u.ed = &d; u.name = d.name; u.cls = d.c; u.elem = d.elem; u.rarity = d.boss ? 5 : (elite ? 3 : 1);
     u.st.hp = d.base.hp * S * mult; u.st.atk = d.base.atk * pow(S, 0.92) * sqrt(mult); u.st.def = d.base.def * pow(S, 0.9) * sqrt(mult); u.st.spd = d.base.spd * (1 + 0.003 * s);
-    u.crit = d.crit; u.cdmg = 1.5; u.active = &d.active; u.ult = &d.ult; u.tier = d.boss ? 3 : tier; u.elite = elite || mult > 1.5f; u.boss = d.boss; u.melee = d.melee; u.level = 1 + (int)(s * 0.9);
-    if (d.mech.key >= 0 && u.tier >= 3) u.mech[d.mech.key] = d.mech.v; else if (d.mech.key >= 0 && (elite || d.boss)) u.mech[d.mech.key] = d.mech.v * 0.7f;
+    u.crit = d.crit; u.cdmg = 1.5; for (auto& a : d.abil) u.abil.push_back(&a); if (d.boss) u.sig = &d.sig; u.tier = d.boss ? 3 : tier; u.elite = elite || mult > 1.5f; u.boss = d.boss; u.melee = d.melee; u.level = 1 + (int)(s * 0.9);
+    u.acc = d.acc + 2.0 * s * 0.5; u.res = d.res + s * 0.9; u.rot = d.rot; u.weak = d.weak; u.revive = d.revive; u.phases = &d.phases;
     return u;
 }
 void addHeroes(BattleSetup& s, const TeamSave& t, int facRestrict, const std::vector<double>* carry) {
@@ -62,7 +63,7 @@ Encounter arena(int w, const TeamSave& t, const std::vector<double>* carry) {
 Encounter hunt(int hi, const TeamSave& t) {
     Encounter e; e.kind = EK_HUNT; e.id = hi; const EnemyDef& b = DB.enemies[DB.hunts[hi]]; int tier = G.huntTier[hi]; e.level = tier; e.region = b.region;
     e.title = b.name; e.subtitle = strf("Hunt Tier %d - %s", tier, b.blurb.c_str()); double sEq = 14 + b.region * 10 + (tier - 1) * 6;
-    BattleSetup& s = e.setup; s.seed = 777 + hi * 13 + tier; s.timeLimit = 60; addHeroes(s, t);
+    BattleSetup& s = e.setup; s.seed = 777 + hi * 13 + tier; s.timeLimit = 30; addHeroes(s, t);
     s.units.push_back(enemyUnit(b, 1, sEq, 1.0f + 0.15f * (tier - 1), 3, false)); finalize(e, t, 0.9); return e;
 }
 TeamSave bestFactionTeam(int fac) {
@@ -126,7 +127,7 @@ Outcome finish(const Encounter& e, const Battle& b) {
             if (e.level % 5 == 0) R_(o)["gems"] += 10 + e.level / 2; if (e.level % 10 == 0) R_(o)["ess"] += 6; o.lines.push_back(strf("Wave %d cleared!", e.level)); }
         else o.lines.push_back(strf("Your run ends at wave %d.", e.level)); break; }
     case EK_HUNT: {
-        const EnemyDef& bd = DB.enemies[DB.hunts[e.id]]; double bossHp = 0; for (auto& u : b.units) if (u.side == 1 && u.boss) bossHp = u.maxHp; double frac = bossHp > 0 ? std::min(1.0, o.damage / bossHp) : 0;
+        const EnemyDef& bd = DB.enemies[DB.hunts[e.id]]; double bossHp = 0, bossTaken = 0; for (auto& u : b.units) if (u.side == 1 && u.boss) { bossHp += u.maxHp; bossTaken += u.alive ? u.maxHp - u.hp : u.maxHp; } double frac = bossHp > 0 ? clampv(bossTaken / bossHp, 0.0, 1.0) : 0;
         if (o.win) frac = 1.0; double m = exp(DB.bal.idleGrowth * (14 + bd.region * 10 + (e.level - 1) * 6)); G.bump("boss_fights");
         R_(o)["gold"] = (i64)(DB.bal.idleGold * m * 12 * (0.3 + frac)); R_(o)["exp"] = (i64)(DB.bal.idleExp * m * 8 * (0.3 + frac)); R_(o)["ore"] += (i64)(20 * frac) + 5;
         if (frac >= 0.5) R_(o)["stones"] += 2 + bd.region / 2; if (frac >= 0.75) R_(o)["crystals"] += 1 + e.level / 3;

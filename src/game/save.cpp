@@ -44,7 +44,7 @@ std::string toJson(const SaveData& s) {
     d["trials"] = s.trialsDone; d["dungeon"] = std::vector<int>(s.dungeonDone, s.dungeonDone + 3);
     d["day"] = {s.dayKeyV, s.loginStreak, s.lastLoginDay, s.loginClaimedDay}; d["daily"] = modsJ(s.daily); d["dailyClaimed"] = s.dailyClaimed;
     json st = json::object(); for (auto& p : s.stats) st[p.first] = p.second; d["stats"] = st; d["ach"] = s.achClaimed; d["perks"] = modsJ(s.perks); d["flags"] = s.flags;
-    d["set"] = {s.set.music, s.set.sfx, s.set.speed, s.set.autoConvert, s.set.showFps, s.set.skipFx, s.set.autoSkip, s.set.swapAB, s.set.autoNext};
+    d["set"] = {s.set.music, s.set.sfx, s.set.speed, s.set.autoConvert, s.set.showFps, s.set.skipFx, s.set.autoSkip, s.set.swapAB, s.set.autoNext, s.set.manualBattle, s.set.animSkip};
     d["fac"] = {s.facPick, s.facEquipPick};
     json root; root["v"] = s.version; std::string body = d.dump(); root["crc"] = strf("%08x", crc32(body.data(), body.size())); root["data"] = d;
     return root.dump();
@@ -81,7 +81,7 @@ bool fromJson(const std::string& text, SaveData& s, std::string& err) {
         for (auto it = d["daily"].begin(); it != d["daily"].end(); ++it) s.daily[it.key()] = it.value(); s.dailyClaimed = d["dailyClaimed"].get<std::set<std::string>>();
         for (auto it = d["stats"].begin(); it != d["stats"].end(); ++it) s.stats[it.key()] = it.value(); s.achClaimed = d["ach"].get<std::set<std::string>>();
         for (auto it = d["perks"].begin(); it != d["perks"].end(); ++it) s.perks[it.key()] = it.value(); s.flags = d["flags"].get<std::set<std::string>>();
-        auto& st = d["set"]; s.set.music = st[0]; s.set.sfx = st[1]; s.set.speed = st[2]; s.set.autoConvert = st[3]; s.set.showFps = st[4]; s.set.skipFx = st[5]; s.set.autoSkip = st[6]; if (st.size() > 8) { s.set.swapAB = st[7]; s.set.autoNext = st[8]; }
+        auto& st = d["set"]; s.set.music = st[0]; s.set.sfx = st[1]; s.set.speed = st[2]; s.set.autoConvert = st[3]; s.set.showFps = st[4]; s.set.skipFx = st[5]; s.set.autoSkip = st[6]; if (st.size() > 8) { s.set.swapAB = st[7]; s.set.autoNext = st[8]; } if (st.size() > 10) { s.set.manualBattle = st[9]; s.set.animSkip = st[10]; }
         s.facPick = d["fac"][0]; s.facEquipPick = d["fac"][1];
         if (!DB.facIdx.count(s.facPick)) s.facPick = DB.factions[0].id; if (!DB.facIdx.count(s.facEquipPick)) s.facEquipPick = DB.factions[0].id;
         // sanity repair

@@ -4,19 +4,17 @@
 #include <nlohmann/json.hpp>
 using nlohmann::json;
 Database DB;
-const char* MOD_NAMES[M_COUNT] = {"hp_pct","atk_pct","def_pct","spd_pct","crit","cdmg","heal_pow","dmg_red","lifesteal","energy_gain","start_energy","skill_dmg","ult_dmg","pen","dodge","multi","stun_ch","bleed_ch"};
-const char* MECH_NAMES[MK_COUNT] = {
-#define X(n) #n,
-    MECH_LIST(X)
-#undef X
-};
+const char* MOD_NAMES[M_COUNT] = {"hp_pct","atk_pct","def_pct","spd_pct","crit","cdmg","heal_pow","dmg_red","lifesteal","energy_gain","start_energy","skill_dmg","ult_dmg","pen","dodge","multi","stun_ch","bleed_ch","acc","res"};
+const char* EFF_KEYS[EF_COUNT] = {"atk_up","def_up","spd_up","cr_up","cd_up","acc_up","regen","hot","immune","counter","reflect","nodebuff","taunt","guard","poison","burn","bleed","freeze","stun","sleep","fear","silence","atk_down","def_down","spd_down","acc_down","heal_down","nobuff","noheal","vuln","charge"};
+const char* EFF_LABEL[EF_COUNT] = {"ATK Up","DEF Up","SPD Up","Crit Rate Up","Crit Dmg Up","ACC Up","Regeneration","Continuous Heal","Damage Immunity","Counterattack","Reflect Damage","Debuff Immunity","Taunt","Guard",
+    "Poison","Burn","Bleed","Freeze","Stun","Sleep","Fear","Silence","ATK Down","DEF Down","SPD Down","ACC Down","Heal Reduction","Block Buffs","Block Healing","Vulnerable","Charging"};
+int effFromKey(const std::string& s) { for (int i = 0; i < EF_COUNT; i++) if (s == EFF_KEYS[i]) return i; return -1; }
 const char* SLOT_NAMES[SL_COUNT] = {"Main Hand","Off Hand","Helmet","Chest","Gloves","Boots","Accessory","Artifact"};
 const char* CLS_SHORT[8] = {"WAR","GUA","ASN","RNG","MAG","CLR","SUM","CTL"};
 const char* CLS_NAMES[8] = {"Warrior","Guardian","Assassin","Ranger","Mage","Cleric","Summoner","Controller"};
 const char* ELEM_NAMES[6] = {"Fire","Water","Nature","Storm","Light","Dark"};
 const char* clsName(int c) { return CLS_NAMES[clampv(c, 0, 7)]; }
 int modFromName(const std::string& s) { for (int i = 0; i < M_COUNT; i++) if (s == MOD_NAMES[i]) return i; return -1; }
-int mechFromName(const std::string& s) { for (int i = 0; i < MK_COUNT; i++) if (s == MECH_NAMES[i]) return i; return -1; }
 
 static int clsIdx(const std::string& s) { for (int i = 0; i < 8; i++) if (s == CLS_SHORT[i]) return i; return 0; }
 static int elemIdx(const std::string& s) { for (int i = 0; i < 6; i++) { std::string e = ELEM_NAMES[i]; for (auto& ch : e) ch = tolower(ch); if (e == s) return i; } return 0; }
@@ -24,24 +22,37 @@ static void col(const json& j, uint8_t* o) { for (int i = 0; i < 3; i++) o[i] = 
 static Mods mods(const json& j) { Mods m; for (auto it = j.begin(); it != j.end(); ++it) { int k = modFromName(it.key()); if (k >= 0) m[k] = it.value().get<float>(); else LOGF("unknown mod %s", it.key().c_str()); } return m; }
 static std::vector<Fx> parseFx(const json& arr) {
     std::vector<Fx> out;
-    static const char* tn[] = {"dmg","heal","shield","buff","debuff","status","cleanse","energy","summon","revive"};
-    static const char* tg[] = {"E1","Eb","Ea","Ef","Er","El","Eh","S","Aa","Al","Ar","Ah"};
-    static const char* sn[] = {"burn","poison","bleed","stun","freeze","silence","taunt","regen"};
-    static const char* bs[] = {"atk","def","spd","dodge","thorns","crit"};
+    static const char* tn[] = {"dmg","heal","shield","eff","cleanse","dispel","tm","extra","energy","cd","summon","revive"};
+    static const char* tg[] = {"T","Ea","Er","Eo","S","Aa","Ao","Al","Ar"};
+    static const char* sc[] = {"atk","hp","def"};
     for (auto& e : arr) {
-        Fx f; std::string t = e["t"]; for (int i = 0; i < 10; i++) if (t == tn[i]) f.t = (FxType)i;
-        std::string g = e["tg"]; for (int i = 0; i < 12; i++) if (g == tg[i]) f.tg = (Tgt)i;
+        Fx f; std::string t = e["t"]; bool ok = false; for (int i = 0; i < F_TYPES; i++) if (t == tn[i]) { f.t = (FxType)i; ok = true; }
+        if (!ok) throw std::runtime_error("bad fx type " + t);
+        std::string g = e["tg"]; ok = false; for (int i = 0; i < T_COUNT; i++) if (g == tg[i]) { f.tg = (Tgt)i; ok = true; }
+        if (!ok) throw std::runtime_error("bad fx target " + g);
         auto gf = [&](const char* k, float def) { return e.contains(k) ? e[k].get<float>() : def; };
-        f.m = gf("m", 0); f.mh = gf("mh", 0); f.v = gf("v", 0); f.d = gf("d", 0); f.pen = gf("pen", 0); f.ex = gf("ex", 0); f.ls = gf("ls", 0); f.pr = gf("pr", 1); f.hp = gf("hp", 0); f.at = gf("at", 0);
-        f.n = e.contains("n") ? e["n"].get<int>() : 1; f.dash = e.contains("dash"); f.cr = e.contains("cr"); f.ranged = e.contains("ranged");
-        if (e.contains("stat")) { std::string s = e["stat"]; for (int i = 0; i < 6; i++) if (s == bs[i]) f.stat = i; }
-        if (e.contains("st")) { std::string s = e["st"]; for (int i = 0; i < 8; i++) if (s == sn[i]) f.st = i; }
-        if (e.contains("sm")) f.sm = e["sm"]; if (e.contains("mech")) f.mech = mechFromName(e["mech"]);
+        f.m = gf("m", 0); f.mh = gf("mh", 0); f.v = gf("v", 0); f.pen = gf("pen", 0); f.ex = gf("ex", 0); f.ls = gf("ls", 0); f.pr = gf("pr", 1); f.ifd = gf("ifd", 0); f.per = gf("per", 0); f.hp = gf("hp", 0); f.at = gf("at", 0);
+        f.n = e.contains("n") ? e["n"].get<int>() : 1; f.d = e.contains("d") ? e["d"].get<int>() : 0; f.cr = e.contains("cr"); f.fixed = e.contains("fixed");
+        if (e.contains("sc")) { std::string s = e["sc"]; for (int i = 0; i < 3; i++) if (s == sc[i]) f.sc = i; }
+        if (e.contains("e")) { f.e = effFromKey(e["e"].get<std::string>()); if (f.e < 0) throw std::runtime_error("bad effect " + e["e"].get<std::string>()); }
+        if (e.contains("sm")) f.sm = e["sm"];
+        if (f.t == F_CD) f.m = gf("v", 0);
         out.push_back(f);
     }
     return out;
 }
-static Ability parseAb(const json& j) { Ability a; a.name = j["name"]; a.cd = j.contains("cd") ? j["cd"].get<float>() : 0; a.desc = j.contains("desc") ? j["desc"].get<std::string>() : ""; a.kind = j.contains("kind") ? j["kind"].get<std::string>() : ""; a.fx = parseFx(j["fx"]); return a; }
+static Ability parseAb(const json& j) {
+    Ability a; a.name = j["name"]; a.desc = j["desc"]; a.anim = j["anim"]; a.cd = j["cd"]; a.cd0 = j["cd0"]; a.cost = j.contains("cost") ? j["cost"].get<int>() : 0; a.tele = j.contains("tele");
+    std::string t = j["tm"]; static const char* tm[] = {"enemy","ally","self","aoe","allies","dead"}; for (int i = 0; i < 6; i++) if (t == tm[i]) a.tm = (TargetMode)i;
+    a.fx = parseFx(j["fx"]); return a;
+}
+static PassiveAb parsePassive(const json& j) {
+    PassiveAb p; p.name = j["name"]; p.desc = j["desc"]; p.pr = j["pr"]; p.fx = parseFx(j["fx"]); std::string t = j["trig"];
+    static const char* tn[] = {"start","turn","hit","attack","crit","kill","allydie","lowhp","death","round"}; p.trig = TR_NONE; for (int i = 0; i < 10; i++) if (t == tn[i]) p.trig = (Trig)i;
+    if (p.trig == TR_NONE) throw std::runtime_error("bad passive trigger " + t);
+    if (j.contains("req")) { std::string k = j["req"]["kind"]; p.reqKind = k == "fac" ? 1 : 2; p.reqN = j["req"]["n"]; if (j["req"].contains("c")) p.reqC = j["req"]["c"]; }
+    return p;
+}
 static Stats stats(const json& j) { Stats s; s.hp = j["hp"]; s.atk = j["atk"]; s.def = j["def"]; s.spd = j["spd"]; return s; }
 static json readJ(const std::string& p) { std::ifstream f(p); if (!f) throw std::runtime_error("cannot open " + p); return json::parse(f); }
 
@@ -64,7 +75,7 @@ bool Database::load(const std::string& dir, std::string& err) {
         x.idleEss = I["ess_per_hr"]; x.idleScroll = I["scroll_per_hr"]; x.idleItem = I["item_per_hr"]; x.idleGrowth = I["growth"];
         x.stageK = B["stage_k"]; x.critDmg = B["crit_dmg"]; x.enPerHit = B["energy"]["per_hit"]; x.enPerHurt = B["energy"]["per_hurt"]; x.battleTime = B["battle_time"];
         const json& EL = b["elements"]; for (auto& n : EL["names"]) x.elements.push_back(n);
-        for (int i = 0; i < 6; i++) x.elemAdv[i] = elemIdx(EL["adv"][x.elements[i]].get<std::string>());
+        memset(x.elemAdv, 0, sizeof x.elemAdv); for (int i = 0; i < 6; i++) for (auto& t : EL["adv"][x.elements[i]]) x.elemAdv[i][elemIdx(t.get<std::string>())] = true;
         x.advMult = EL["adv_mult"]; x.disMult = EL["dis_mult"];
         for (auto& f : b["factions"]) { FactionDef d; d.id = f["id"]; d.name = f["name"]; d.shortName = f["short"]; d.blurb = f["blurb"]; d.strength = f["strength"]; d.weakness = f["weakness"]; col(f["color"], d.color); col(f["color2"], d.color2); factions.push_back(d); }
         for (size_t i = 0; i < factions.size(); i++) { facIdx[factions[i].id] = (int)i; for (auto& m : b["faction_bonus"][factions[i].id]) factions[i].bonus.push_back(mods(m)); }
@@ -81,8 +92,9 @@ bool Database::load(const std::string& dir, std::string& err) {
             d.lore = h["lore"]; d.story = h["story"]; d.c = clsIdx(h["c"]); d.fac = facIdx[d.faction]; d.elem = elemIdx(d.element); d.rarity = h["rarity"]; d.base = stats(h["base"]); d.growth = stats(h["growth"]);
             d.crit = h["crit"]; d.shardScale = h["shard_scale"]; d.melee = h["melee"]; d.weapons = h["weapons"].get<std::vector<std::string>>();
             for (auto& p : h["passives"]) { Passive q; q.name = p["name"]; q.desc = p["desc"]; q.unlock = p["unlock"]; q.mods = mods(p["mods"]); d.passives.push_back(q); }
-            for (int i = 0; i < 2; i++) { auto& m = h["mechs"][i]; d.mechs[i].key = mechFromName(m["key"]); d.mechs[i].v = m["v"]; d.mechs[i].name = m["name"]; d.mechs[i].desc = m["desc"]; }
-            d.active = parseAb(h["active"]); d.ult = parseAb(h["ult"]); d.ult.cd = 0;
+            if (h["abilities"].size() != 4) throw std::runtime_error("hero " + d.id + " needs 4 abilities");
+            for (int i = 0; i < 4; i++) d.abil[i] = parseAb(h["abilities"][i]);
+            d.sig = parsePassive(h["passive_ab"]); d.acc = h["acc"]; d.res = h["res"];
             const json& L = h["look"]; Look& l = d.look; l.body = L["body"]; l.head = L["head"]; l.ext = L["ext"]; l.wpn = L["wpn"]; l.size = L["size"]; l.hs = L["hs"]; l.aura = L["aura"]; l.cape = L["cape"];
             col(L["skin"], l.skin); col(L["hair"], l.hair); col(L["c1"], l.c1); col(L["c2"], l.c2); col(L["c3"], l.c3);
             d.idx = (int)heroes.size(); heroIdx[d.id] = d.idx; heroes.push_back(d);
@@ -91,8 +103,9 @@ bool Database::load(const std::string& dir, std::string& err) {
             for (auto& e : readJ(dir + "/" + file)) {
                 EnemyDef d; d.id = e["id"]; d.name = e["name"]; d.role = e["role"]; d.c = clsIdx(e["c"]); d.element = e["element"]; d.elem = elemIdx(d.element); d.region = e["region"];
                 d.shape = e["shape"]; col(e["color"], d.color); d.base = stats(e["base"]); d.crit = e["crit"]; d.melee = e["melee"]; d.boss = boss;
-                d.active = parseAb(e["active"]); d.ult = parseAb(e["ult"]); d.ult.cd = 0; d.mech.key = mechFromName(e["mech"]["key"]); d.mech.v = e["mech"]["v"];
-                if (boss) { d.hunt = e["hunt"]; d.blurb = e["blurb"]; d.revive = e["revive"].get<int>() != 0; for (auto& p : e["phases"]) { Phase ph; ph.hp = p["hp"]; ph.say = p["say"]; ph.fx = parseFx(p["fx"]); d.phases.push_back(ph); } }
+                d.acc = e["acc"]; d.res = e["res"]; for (auto& a : e["abilities"]) d.abil.push_back(parseAb(a));
+                if (boss) { d.hunt = e["hunt"]; d.blurb = e["blurb"]; d.revive = e["revive"].get<int>() != 0; d.sig = parsePassive(e["passive_ab"]); d.weak = effFromKey(e["weak"].get<std::string>()); d.rot = e["rot"].get<std::vector<int>>();
+                    for (auto& p : e["phases"]) { Phase ph; ph.hp = p["hp"]; ph.say = p["say"]; ph.fx = parseFx(p["fx"]); d.phases.push_back(ph); } }
                 d.idx = (int)enemies.size(); enemyIdx[d.id] = d.idx; enemies.push_back(d);
             }
         };

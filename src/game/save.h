@@ -16,7 +16,7 @@ struct HeroState {
 struct ItemInst { int uid = 0, def = 0, lvl = 0, owner = -1; bool lock = false; };
 struct TeamSave { int formation = 0; int slot[5] = {-1, -1, -1, -1, -1}; std::string name; };
 struct HistEntry { int pool = 0, kind = 0, id = 0, rarity = 0; bool dupe = false; i64 ts = 0; };
-struct Settings { int music = 6, sfx = 8, speed = 1, autoConvert = 0, showFps = 0, skipFx = 0, autoSkip = 0, swapAB = 0, autoNext = 0; };
+struct Settings { int music = 6, sfx = 8, speed = 1, autoConvert = 0, showFps = 0, skipFx = 0, autoSkip = 0, swapAB = 0, autoNext = 0, manualBattle = 1, animSkip = 0; };
 
 struct SaveData {
     int version = 2; i64 createdTs = 0, lastWall = 0, playSec = 0; double idleSec = 0;

@@ -1,7 +1,7 @@
 #pragma once
 #include "save.h"
 namespace R {
-struct Calc { Stats st; double crit = 0, cdmg = 1.5; Mods mods; float mech[MK_COUNT]; double power = 0; };
+struct Calc { Stats st; double crit = 0, cdmg = 1.5, acc = 0, res = 0; Mods mods; double power = 0; };
 struct TeamBonus { Mods mods; std::vector<std::string> labels; };
 struct Cost { int64_t gold = 0, exp = 0, shards = 0, stones = 0, ess = 0, crystals = 0, ore = 0; };
 
@@ -17,7 +17,6 @@ double itemScore(const ItemInst& it, int heroIdx);
 TeamBonus teamBonus(const TeamSave& t);
 Calc heroCalc(int heroIdx, const Mods* extra = nullptr);
 double teamPower(const TeamSave& t);
-int unlockedMechs(const HeroState& h);
 
 // hero progression actions (return true on success, message in msg)
 int levelUp(int h, int maxLevels, std::string* msg = nullptr);  // returns levels gained

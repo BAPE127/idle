@@ -6,7 +6,6 @@ double power(const Stats& s) { return s.atk * 3.5 + s.def * 2.5 + s.hp * 0.25 + 
 int levelCap(const HeroState& h, const HeroDef& d) { return DB.bal.levelCap[d.rarity] + h.asc * DB.bal.capPerRank + h.prestige * DB.bal.prCapBonus; }
 double expCost(int l) { return DB.bal.lvExpA * pow((double)l, DB.bal.lvExpB); }
 double goldCost(int l) { return DB.bal.lvGoldA * pow((double)l, DB.bal.lvGoldB); }
-int unlockedMechs(const HeroState& h) { return h.asc >= 5 ? 2 : 1; }
 
 Mods itemMods(const ItemInst& it, bool fx) {
     const ItemDef& d = DB.items[it.def]; Mods m; float k = 1.0f + (float)DB.bal.enhPer * it.lvl;
@@ -62,7 +61,7 @@ TeamBonus teamBonus(const TeamSave& t) {
 int gemsCollected() { return clampv(G.cleared / STAGES_PER_REGION, 0, (int)DB.regions.size()); }
 
 Calc heroCalc(int hi, const Mods* extra) {
-    const HeroDef& d = DB.heroes[hi]; const HeroState& h = G.heroes[hi]; Calc c; memset(c.mech, 0, sizeof c.mech);
+    const HeroDef& d = DB.heroes[hi]; const HeroState& h = G.heroes[hi]; Calc c;
     double lv = h.level - 1, mul = (1 + h.asc * DB.bal.statPerRank + h.awaken * DB.bal.awStat) * (1 + h.prestige * DB.bal.prStat);
     Mods m;
     for (auto& p : d.passives) if (h.asc >= p.unlock) m.add(p.mods);
@@ -75,8 +74,7 @@ Calc heroCalc(int hi, const Mods* extra) {
     c.st.def = (d.base.def + d.growth.def * lv) * mul * (1 + m[M_DEF_PCT]);
     c.st.spd = (d.base.spd + d.growth.spd * lv) * (1 + m[M_SPD_PCT]);
     c.crit = d.crit + m[M_CRIT]; c.cdmg = DB.bal.critDmg + m[M_CDMG]; c.mods = m;
-    int nm = unlockedMechs(h); double mm = DB.bal.awMech[clampv(h.awaken, 0, 3)];
-    for (int i = 0; i < nm; i++) if (d.mechs[i].key >= 0) c.mech[d.mechs[i].key] += (float)(d.mechs[i].v * mm);
+    c.acc = d.acc + m[M_ACC]; c.res = d.res + m[M_RES];
     c.power = power(c.st); return c;
 }
 double teamPower(const TeamSave& t) {

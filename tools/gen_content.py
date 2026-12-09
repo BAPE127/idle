@@ -5,6 +5,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from names import *
 import lore as LORE
 from builders import *
+import kits
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "data")
 os.makedirs(OUT, exist_ok=True)
@@ -59,6 +60,7 @@ def make_look(fid, idx, cls, rar, name, title, weapon):
 FACTIONS_BY_ID = {f["id"]: f for f in FACTIONS}
 
 # ------------------------------------------------------------ heroes
+CLS_ACCRES = dict(WAR=(50,40),GUA=(40,80),ASN=(70,35),RNG=(60,40),MAG=(90,40),CLR=(60,70),SUM=(80,50),CTL=(100,50))
 heroes = []
 used_kits = set()
 cls_counter = {k: 0 for k in CLASSES}
@@ -73,31 +75,20 @@ for fac in FACTIONS:
         name, title, cls, el, rc, wpn, art = row.split("|")
         r = RIDX[rc]; hid = slug(name)
         k = cls_counter[cls]; cls_counter[cls] += 1
-        pool = POOLS[cls]
-        # unique kit selection
-        for attempt in range(60):
-            m1 = pool[(k * 2 + attempt) % len(pool)]
-            m2 = pool[(k * 2 + attempt * 3 + 7) % len(pool)]
-            if m1 == m2: continue
-            ak = list(ACTIVES[cls].keys())[(k + attempt) % 8]
-            uk = list(ULTS[cls].keys())[(k * 3 + attempt + hero_index) % 5]
-            key = (cls, ak, uk, m1, m2, el)
-            if key not in used_kits: used_kits.add(key); break
-        else: raise SystemExit("no unique kit for " + name)
+        k_ = k
         pw = POWER_BY_RARITY[r]
-        an, acd, ab = ACTIVES[cls][ak]; un, ub = ULTS[cls][uk]
         short = name.split()[-1] if len(name.split()) > 1 else name
         first = name.split()[0] if name.split()[0] not in HON else (name.split()[1] if len(name.split()) > 1 else name)
-        aeff = ab(pw, el); ueff = ub(pw * 1.1, el)
-        aname = f"{first}'s {ELEM_ADJ[el]} {an}"; uname = f"{ELEM_ADJ[el]} {un}: {first}'s Verdict" if r >= 4 else f"{ELEM_ADJ[el]} {un}"
+        for bi, s1, s2, up, sg, pf, att in kits.build_hero_kit(cls, k, el, pw, r):
+            abil, passive_ab = kits.make_abilities(cls, bi, s1, s2, up, sg, pf, el, pw, first, r)
+            sig = kits.signature([a["fx"] for a in abil] + [passive_ab["fx"]])
+            if sig not in used_kits: used_kits.add(sig); break
+        else: raise SystemExit("no unique kit for " + name)
+        aname = abil[1]["name"]
         cs = CLS_STATS[cls]; vr = random.Random(hid)
         vary = lambda v: v * (0.94 + vr.random() * 0.12)
         base = dict(hp=round(vary(cs[0]) * RAR_MULT[r]), atk=round(vary(cs[1]) * RAR_MULT[r]), **{"def": round(vary(cs[2]) * RAR_MULT[r])}, spd=round(cs[3] * (0.96 + vr.random() * 0.08)))
         growth = dict(hp=round(base["hp"] * 0.10, 1), atk=round(base["atk"] * 0.10, 1), **{"def": round(base["def"] * 0.10, 1)}, spd=round(base["spd"] * 0.004, 2))
-        def mech(key, scale):
-            nm, ds, bv = MECH[key]; v = round(bv * (1 + 0.04 * r) * scale)
-            return dict(key=key, v=v, name=f"{nm}", desc=ds.format(v=v))
-        mechs = [mech(m1, 1.0), mech(m2, 0.9)]
         p1 = PASSIVE_BY_CLS[cls]; p2 = PASSIVE2_BY_CLS[cls]; pe = ELEM_PASSIVE[el]
         passives = [dict(name=p1[1], unlock=0, mods={p1[0]: p1[2]}, desc=f"+{round(p1[2]*100)}% {p1[0]}"),
                     dict(name=f"{ELEM_ADJ[el]} Attunement", unlock=4, mods={pe[0]: pe[1], p2[0]: p2[1]}, desc=f"+{round(pe[1]*100)}% {pe[0]}, +{round(p2[1]*100)}% {p2[0]}"),
@@ -111,9 +102,7 @@ for fac in FACTIONS:
                  f"As {title.lower()}, they favor the {wpn} and the signature technique '{aname}'. {ENDING[r]}")
         heroes.append(dict(id=hid, name=name, title=title, art=art, faction=fid, cls=CLASSES[cls], c=cls, element=el, rarity=r,
             weapon=wpn, weapons=sorted(set(CLS_WEAPONS[cls] + [wpn])), lore=lore, story=story, base=base, growth=growth,
-            crit=0.06 if cls not in ("ASN","RNG") else 0.14, passives=passives, mechs=mechs,
-            active=dict(name=aname, desc=describe(aeff), cd=acd, fx=aeff, kind=ak),
-            ult=dict(name=uname, desc=describe(ueff), fx=ueff, kind=uk),
+            crit=0.06 if cls not in ("ASN","RNG") else 0.14, passives=passives, abilities=abil, passive_ab=passive_ab, acc=CLS_ACCRES[cls][0] + 3 * r, res=CLS_ACCRES[cls][1] + 3 * r,
             melee=wpn in MELEE, look=make_look(fid, i, cls, r, name, title, wpn),
             shard_scale=[0.5,0.6,0.75,0.9,1.0,1.1,1.2][r], cat=RAR_NAMES[r].lower()))
         hero_index += 1
@@ -131,45 +120,31 @@ dump("legacy_heroes.json", _legacy)
 
 # ------------------------------------------------------------ enemies / bosses
 ROLE_STATS = dict(WAR=(900,95,45,100),GUA=(1400,65,85,90),ASN=(700,120,30,125),RNG=(750,105,35,108),MAG=(700,115,30,98),CLR=(850,70,45,100),SUM=(800,80,40,98),CTL=(800,85,40,106))
-ENEMY_LOOKS = ["humanoid","beast","blob","floating","golem","winged","serpent","tentacle"]
 REG_PAL = [list(r["accent"]) for r in REGIONS]
 enemies = []
 for i, row in enumerate(ENEMIES.split("\n")):
     eid, nm, role, el, reg, art = row.split("|"); reg = int(reg)
-    rk = list(ACTIVES[role].keys())[(i * 3) % 8]; uk = list(ULTS[role].keys())[i % 5]
-    ae = ACTIVES[role][rk][2](0.9, el); ue = ULTS[role][uk][1](0.8, el)
-    st = ROLE_STATS[role]; mk = POOLS[role][(i * 5) % len(POOLS[role])]
+    abil = kits.make_enemy_kit(role, i, el, 0.9)
+    st = ROLE_STATS[role]
     shape = {"WAR":"humanoid","GUA":"golem","ASN":"beast","RNG":"humanoid","MAG":"floating","CLR":"floating","SUM":"blob","CTL":"floating"}[role]
     if reg in (7, 9) and role in ("ASN","SUM"): shape = "winged" if reg == 7 else "tentacle"
     if reg in (3, 6) and role in ("RNG","SUM"): shape = "golem"
     enemies.append(dict(id=eid, name=nm, art=art, role=CLASSES[role], c=role, element=el, region=reg, shape=shape, color=REG_PAL[reg],
-        base=dict(hp=st[0], atk=st[1], **{"def": st[2]}, spd=st[3]), crit=0.05, melee=role in ("WAR","GUA","ASN"),
-        active=dict(name=ACTIVES[role][rk][0], cd=ACTIVES[role][rk][1] + 1.5, fx=ae), ult=dict(name=ULTS[role][uk][0], fx=ue),
-        mech=dict(key=mk, v=round(MECH[mk][2] * 0.8))))
+        base=dict(hp=st[0], atk=st[1], **{"def": st[2]}, spd=st[3]), crit=0.05, acc=CLS_ACCRES[role][0], res=CLS_ACCRES[role][1], melee=role in ("WAR","GUA","ASN"),
+        abilities=abil))
 assert len(enemies) == 50 and all(any(e["region"] == r and e["c"] in ("WAR","GUA","ASN") for e in enemies) and sum(1 for e in enemies if e["region"] == r and e["c"] not in ("WAR","GUA","ASN")) >= 2 for r in range(10))
 dump("enemies.json", enemies)
 
-PHASES = dict(
- adds=[dict(hp=0.66,fx=[fx("summon","S",n=2,sm="skeleton",hp=0.25,at=0.5,d=30)],say="Rise, my subjects!"),dict(hp=0.33,fx=[fx("summon","S",n=3,sm="spirit",hp=0.2,at=0.5,d=30),fx("buff","S",stat="atk",v=0.25,d=60)],say="Come to me!")],
- regen=[dict(hp=0.6,fx=[fx("status","S",st="regen",d=10,m=0.6)],say="It grows back..."),dict(hp=0.3,fx=[fx("heal","S",mh=0.15),fx("buff","S",stat="def",v=0.3,d=20)],say="You cannot kill what regrows.")],
- enrage=[dict(hp=0.5,fx=[fx("buff","S",stat="atk",v=0.4,d=99),fx("buff","S",stat="spd",v=0.25,d=99)],say="BURN!"),dict(hp=0.2,fx=[fx("buff","S",stat="atk",v=0.6,d=99),fx("dmg","Ea",m=2.5)],say="ALL ABLAZE!")],
- armor=[dict(hp=0.7,fx=[fx("shield","S",m=15),fx("buff","S",stat="def",v=0.5,d=15)],say="Armor engaged."),dict(hp=0.35,fx=[fx("shield","S",m=20),fx("dmg","Ea",m=2.0)],say="Systems at maximum.")],
- tide=[dict(hp=0.66,fx=[fx("debuff","Ea",stat="spd",v=0.3,d=15),fx("dmg","Ea",m=1.5)],say="Drown."),dict(hp=0.33,fx=[fx("dmg","Ea",m=2.5),fx("status","Ea",st="silence",d=4)],say="The tide returns.")],
- judge=[dict(hp=0.6,fx=[fx("status","Ea",st="silence",d=4),fx("dmg","Ea",m=1.8)],say="Guilty."),dict(hp=0.3,fx=[fx("dmg","Ea",m=3.0,pen=0.4),fx("buff","S",stat="atk",v=0.3,d=30)],say="The verdict is final.")],
- time=[dict(hp=0.75,fx=[fx("status","Ea",st="stun",d=2.0)],say="Time bends."),dict(hp=0.5,fx=[fx("heal","S",mh=0.2),fx("energy","Ea",v=-60)],say="Rewind."),dict(hp=0.25,fx=[fx("dmg","Ea",m=3.5),fx("buff","S",stat="spd",v=0.5,d=99)],say="Your hour has come.")],
- revive=[dict(hp=0.5,fx=[fx("buff","S",stat="atk",v=0.3,d=30),fx("dmg","Ea",m=1.8)],say="Feel the flame!")],
- reflect=[dict(hp=0.7,fx=[fx("buff","S",stat="thorns",v=0.6,d=15)],say="Your own blows."),dict(hp=0.35,fx=[fx("buff","S",stat="thorns",v=1.0,d=20),fx("dmg","Ea",m=2.0)],say="Reflect.")])
 bosses = []
 BOSS_STATS = dict(WAR=(9000,110,60,100),GUA=(14000,80,100,90),ASN=(7000,140,45,125),RNG=(7500,125,45,110),MAG=(7000,135,45,100),CLR=(9000,85,60,100),SUM=(8000,100,55,100),CTL=(8000,105,55,108))
 for i, row in enumerate(BOSSES.split("\n")):
     bid, nm, el, role, reg, blurb, ph, art = row.split("|"); reg = int(reg)
-    keys = list(ACTIVES[role].keys()); ae = ACTIVES[role][keys[(i * 2) % 8]][2](1.3, el); ue = ULTS[role][list(ULTS[role].keys())[i % 5]][1](1.3, el)
+    abil, passive_ab, rot, phases, weak = kits.make_boss_kit(role, i, el, 1.3, ph)
     st = BOSS_STATS[role]
     bosses.append(dict(id=bid, name=nm, art=art, role=CLASSES[role], c=role, element=el, region=reg, hunt=(i >= 10), blurb=blurb,
         shape=["humanoid","golem","floating","humanoid","golem","floating","golem","winged","winged","tentacle","serpent","winged","golem","serpent","floating"][i],
-        color=REG_PAL[reg], base=dict(hp=st[0], atk=st[1], **{"def": st[2]}, spd=st[3]), crit=0.08, melee=role in ("WAR","GUA","ASN"),
-        active=dict(name=ACTIVES[role][keys[(i * 2) % 8]][0], cd=6.0, fx=ae), ult=dict(name=ULTS[role][list(ULTS[role].keys())[i % 5]][0], fx=ue),
-        mech=dict(key=POOLS[role][(i * 4) % len(POOLS[role])], v=40), phases=PHASES[ph], revive=1 if ph == "revive" else 0))
+        color=REG_PAL[reg], base=dict(hp=st[0], atk=st[1], **{"def": st[2]}, spd=st[3]), crit=0.08, acc=CLS_ACCRES[role][0] + 25, res=CLS_ACCRES[role][1] + 40,
+        melee=role in ("WAR","GUA","ASN"), abilities=abil, passive_ab=passive_ab, rot=rot, phases=phases, weak=weak, revive=1 if ph == "revive" else 0))
 assert len(bosses) == 15
 dump("bosses.json", bosses)
 
@@ -234,7 +209,7 @@ nweap = len(items)
 # armor: helm/chest/gloves/boots x16 ; accessory 20 ; artifact 20
 MAT = [["Leather","Cloth","Patchwork","Rawhide"],["Hide","Chain","Bronze","Quilted"],["Steel","Silvered","Moonweave","Runed"],["Dragonscale","Spellwoven","Stormhide","Obsidian"],["Aurum","Starforged","Wyrmplate"],["Voidglass","Phoenix-feather","Eclipse"],["Eternal","Primal","Godplate"]]
 ANOUN = dict(helm=["Cap","Helm","Coif","Crown","Cowl","Visor"],chest=["Vest","Cuirass","Mail","Robe","Plate","Brigandine"],gloves=["Gloves","Gauntlets","Wraps","Bracers"],boots=["Boots","Greaves","Sandals","Treads"])
-ASTAT = dict(helm=dict(hp_pct=.05,def_pct=.03),chest=dict(hp_pct=.07,def_pct=.04),gloves=dict(atk_pct=.04,crit=.015),boots=dict(spd_pct=.03,hp_pct=.03))
+ASTAT = dict(helm=dict(hp_pct=.05,def_pct=.03,res=4),chest=dict(hp_pct=.07,def_pct=.04),gloves=dict(atk_pct=.04,crit=.015,acc=4),boots=dict(spd_pct=.03,hp_pct=.03))
 ACNT = [3,3,3,2,2,2,1]; ai = 0
 for slot in ("helm","chest","gloves","boots"):
     for r, cnt in enumerate(ACNT):
@@ -250,7 +225,7 @@ for slot in ("helm","chest","gloves","boots"):
             mk_item(nm, slot, slot, r, {k: round(v * IR[r], 4) for k, v in ASTAT[slot].items()}, fxd, fac=fac)
 ACC = ["Ring","Amulet","Pendant","Charm","Locket","Brooch","Band","Talisman"]; ART = ["Hourglass","Mirror","Lantern","Compass","Idol","Chalice","Banner","Crown Shard","Music Box","Star Chart"]
 ACNT2 = [4,4,3,3,2,2,2]
-for slot, nouns, stat in (("acc",ACC,dict(crit=.02,cdmg=.06,atk_pct=.02)),("art",ART,dict(hp_pct=.04,atk_pct=.03,def_pct=.03))):
+for slot, nouns, stat in (("acc",ACC,dict(crit=.02,cdmg=.06,atk_pct=.02,acc=3,res=3)),("art",ART,dict(hp_pct=.04,atk_pct=.03,def_pct=.03))):
     n = 0
     for r, cnt in enumerate(ACNT2):
         for j in range(cnt):
@@ -307,8 +282,9 @@ dump("stages.json", stages)
 dump("regions.json", REGIONS)
 
 # ------------------------------------------------------------ balance / systems
-elements = dict(names=["fire","water","nature","storm","light","dark"], adv={"fire":"nature","nature":"storm","storm":"water","water":"fire","light":"dark","dark":"light"},
-                adv_mult=1.25, dis_mult=0.85)
+elements = dict(names=["fire","water","nature","storm","light","dark"],
+                adv={"fire":["nature"],"nature":["water","storm"],"water":["fire"],"storm":["water"],"light":["dark"],"dark":["light"]},
+                adv_mult=1.25, dis_mult=0.8)
 fac_bonus = {
  "solhaven":[dict(hp_pct=.10),dict(hp_pct=.15,def_pct=.10),dict(hp_pct=.25,def_pct=.20,atk_pct=.10)],
  "elderwild":[dict(spd_pct=.08,heal_pow=.10),dict(spd_pct=.12,heal_pow=.18,hp_pct=.08),dict(spd_pct=.18,heal_pow=.30,hp_pct=.15)],
@@ -358,7 +334,7 @@ balance = dict(
  level=dict(exp=[30,1.4], gold=[12,1.4], step_stat=0.10),
  enhance=dict(max=15, ore=[6,1.35], gold=[150,1.3], per_level=0.08),
  idle=dict(base_cap_h=12, gold_per_min=50, exp_per_min=95, ore_per_hr=6, stone_per_hr=1.4, ess_per_hr=1.2, scroll_per_hr=0.5, item_per_hr=0.9, growth=0.032),
- stage_k=0.03, crit_dmg=1.5, energy=dict(max=100, per_hit=11, per_hurt=6), battle_time=90)
+ stage_k=0.03, crit_dmg=1.5, energy=dict(max=100, per_hit=11, per_hurt=6), battle_time=40)
 balance["prestige"].pop("points"); balance["prestige"]["points_base"] = 10
 dump("balance.json", dict(balance=balance, elements=elements, faction_bonus=fac_bonus, synergies=synergies, mixed=mixed, formations=formations, perks=perks,
      factions=[{k: v for k, v in f.items()} for f in FACTIONS]))

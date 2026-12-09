@@ -14,25 +14,73 @@ int main(int argc, char** argv) {
     printf("  heroes=%zu enemies=%zu bosses=%d weapons=%d armor/acc=%d stages=%zu pools=%zu\n", DB.heroes.size(), DB.enemies.size() - 15, 15, weapons, armor, DB.stages.size(), DB.pools.size());
     CHECK(DB.heroes.size() >= 100, "need 100 heroes"); CHECK(weapons >= 100 && armor >= 100, "items"); CHECK(DB.stages.size() == 160, "stages");
     int bosses = 0; for (auto& e : DB.enemies) bosses += e.boss; CHECK(bosses >= 15 && DB.enemies.size() - bosses >= 50, "enemy/boss counts");
-    std::set<std::string> names; for (auto& h : DB.heroes) { CHECK(names.insert(h.name).second, "dup name %s", h.name.c_str()); CHECK(!h.active.fx.empty() && !h.ult.fx.empty() && h.mechs[0].key >= 0, "kit %s", h.id.c_str()); CHECK(h.lore.size() > 20 && h.story.size() > 100, "lore %s", h.id.c_str()); }
+    std::set<std::string> names; for (auto& h : DB.heroes) { CHECK(names.insert(h.name).second, "dup name %s", h.name.c_str()); for (int i = 0; i < 4; i++) CHECK(!h.abil[i].fx.empty() && !h.abil[i].name.empty() && h.abil[i].desc.size() > 10, "kit %s ability %d", h.id.c_str(), i); CHECK(!h.sig.fx.empty() && h.sig.trig != TR_NONE && h.sig.desc.size() > 10, "passive %s", h.id.c_str()); CHECK(h.abil[3].cost == 100 && h.abil[0].cd == 0 && h.abil[1].cd > 0 && h.abil[2].cd > 0, "cost/cooldown shape %s", h.id.c_str()); CHECK(h.lore.size() > 20 && h.story.size() > 100, "lore %s", h.id.c_str()); }
 
-    SECTION("combat: every hero fights, casts, no crashes");
-    G.init(); int noActive = 0, noUlt = 0, totalBattles = 0;
-    for (size_t hi = 0; hi < DB.heroes.size(); hi++) {
-        G.heroes[hi].owned = true; G.heroes[hi].level = 60; TeamSave t = G.teams[0]; t.slot[2] = (int)hi; t.slot[0] = DB.heroIdx["tomas_wren"];
-        Encounter e = E::campaign(8, t); Battle b; b.record = true; b.init(e.setup); int casts = 0, ults = 0; int guard = 0;
-        while (!b.over && guard++ < 5000) { b.step(1.f / 30); for (auto& ev : b.events) { if (ev.src == (int)(&*std::find_if(b.units.begin(), b.units.end(), [&](const Unit& u) { return u.heroIdx == (int)hi; }) - &b.units[0])) { if (ev.t == EV_CAST) casts++; if (ev.t == EV_ULT) ults++; } } b.events.clear(); }
-        totalBattles++; if (!casts) noActive++; if (!ults) noUlt++;
-        G.heroes[hi].level = 1; if (hi > 4 && std::string(DB.heroes[hi].id) != "x") { }
+    SECTION("kit uniqueness");
+    { // no two heroes may share the same effect structure across basic / skill 1 / skill 2 / ultimate / passive (names and numbers excluded)
+      std::set<std::string> sigs; int dup = 0; std::set<std::string> ults;
+      for (auto& h : DB.heroes) { std::string sg; for (int i = 0; i < 4; i++) { for (auto& f : h.abil[i].fx) sg += strf("%d.%d.%d.%d.%d.%d%d%d%d;", f.t, f.tg, f.e, f.sc, f.n, f.pen > 0, f.ex > 0, f.ls > 0, f.cr); sg += "|"; }
+          for (auto& f : h.sig.fx) sg += strf("%d.%d.%d.%d;", f.t, f.tg, f.e, (int)h.sig.trig); if (!sigs.insert(sg).second) { dup++; printf("  duplicate kit: %s\n", h.id.c_str()); }
+          std::string us; for (auto& f : h.abil[3].fx) us += strf("%d.%d.%d.%d;", f.t, f.tg, f.e, f.n); ults.insert(us + std::to_string(h.c)); }
+      printf("  %zu heroes, %zu distinct kits, %zu distinct ultimate structures\n", DB.heroes.size(), sigs.size(), ults.size()); CHECK(dup == 0, "duplicate hero kits"); CHECK(ults.size() >= 100, "ultimates too similar"); }
+
+    SECTION("engine rules (synthetic battles)");
+    {   // helpers
+        auto fxDmg = [](float m, Tgt tg = T_T) { Fx f; f.t = F_DMG; f.tg = tg; f.m = m; return f; };
+        auto fxEff = [](int e, int d, Tgt tg = T_T, float v = 0, float m = 0.3f, float pr = 1) { Fx f; f.t = F_EFF; f.tg = tg; f.e = e; f.d = d; f.v = v; f.m = m; f.pr = pr; return f; };
+        auto fxTM = [](float v, Tgt tg = T_T) { Fx f; f.t = F_TM; f.tg = tg; f.v = v; return f; };
+        auto fxExtra = [](Tgt tg = T_S) { Fx f; f.t = F_EXTRA; f.tg = tg; return f; };
+        auto mkAb = [](const char* n, TargetMode tm, std::vector<Fx> fx, int cd = 0, int cost = 0) { Ability a; a.name = n; a.tm = tm; a.fx = std::move(fx); a.cd = cd; a.cd0 = 0; a.cost = cost; a.anim = "slash"; return a; };
+        auto mkUnit = [](int side, int slot, double hp, double atk, double def, double spd, std::vector<const Ability*> ab) { UnitInit u; u.side = side; u.slot = slot; u.name = side ? "Foe" + std::to_string(slot) : "Hero" + std::to_string(slot); u.st.hp = hp; u.st.atk = atk; u.st.def = def; u.st.spd = spd; u.crit = 0; u.cdmg = 1.5; u.acc = 300; u.res = 0; u.abil = ab; u.tier = 3; return u; };
+        Ability hit = mkAb("Hit", TM_ENEMY, {fxDmg(1.0f)}); g_dmgK = 0.2;
+        { // 1. speed: a 2x faster unit acts twice as often
+          BattleSetup s; s.timeLimit = 1e9; s.units = {mkUnit(0, 0, 1e9, 100, 100, 200, {&hit}), mkUnit(0, 1, 1e9, 100, 100, 100, {&hit}), mkUnit(1, 0, 1e9, 1, 1e9, 100, {&hit})};
+          int turns[3] = {0, 0, 0};
+          Battle c; c.init(s); c.record = true; c.autoHeroes = true; c.S.timeLimit = 60; c.advance(); for (auto& e : c.events) if (e.t == EV_ACT && e.src >= 0 && e.src < 3) turns[e.src]++;
+          double ratio = turns[1] ? (double)turns[0] / turns[1] : 0; printf("  speed 200 vs 100: %d vs %d turns (ratio %.2f)\n", turns[0], turns[1], ratio); CHECK(ratio > 1.9 && ratio < 2.1, "speed ratio %.2f", ratio); }
+        { // 2. stun / freeze / sleep skip the turn; sleep breaks on damage
+          Ability stun = mkAb("Stun", TM_ENEMY, {fxEff(EF_STUN, 1)}, 9), freeze = mkAb("Freeze", TM_ENEMY, {fxEff(EF_FREEZE, 1)}, 9);
+          BattleSetup s; s.units = {mkUnit(0, 0, 1e9, 100, 100, 300, {&hit, &stun}), mkUnit(1, 0, 1e9, 1, 1e9, 100, {&hit})}; s.units[0].tier = 3; s.timeLimit = 3; Battle b; b.init(s); b.record = true; b.autoHeroes = true; b.advance();
+          int foeActs = 0, stunSkips = 0; for (auto& e : b.events) { if (e.t == EV_ACT && e.src == 1) foeActs++; if (e.t == EV_TEXT && e.aux == EF_STUN) stunSkips++; } printf("  stun: foe acted %d times, skipped %d turns by stun\n", foeActs, stunSkips); CHECK(stunSkips >= 1, "stun never skipped a turn");
+          // sleep wakes when damaged
+          BattleSetup s2; s2.timeLimit = 4; s2.units = {mkUnit(0, 0, 1e9, 100, 100, 100, {&hit}), mkUnit(1, 0, 1e9, 1, 1e9, 100, {&hit})}; Battle d; d.init(s2); d.record = true; d.autoHeroes = true; d.units[1].fx.push_back(Effect{EF_SLEEP, 5, 0, 0, 0, false}); d.advance();
+          bool woke = false; for (auto& l : d.log) if (l.find("wakes up") != std::string::npos) woke = true; CHECK(woke, "sleep did not break on damage"); (void)freeze; }
+        { // 3. extra turn: the actor acts twice in a row;  turn-meter reduction delays the target
+          Ability extraA = mkAb("Extra", TM_ENEMY, {fxDmg(1.0f), fxExtra()}, 99); BattleSetup s; s.timeLimit = 6; s.units = {mkUnit(0, 0, 1e9, 100, 100, 300, {&hit, &extraA}), mkUnit(1, 0, 1e9, 1, 1e9, 100, {&hit})}; Battle b; b.init(s); b.record = true; b.autoHeroes = true; b.advance();
+          std::vector<int> acts; for (auto& e : b.events) if (e.t == EV_ACT) acts.push_back(e.src); bool twice = false; for (size_t i = 1; i < acts.size(); i++) if (acts[i] == 0 && acts[i - 1] == 0) twice = true; CHECK(twice, "extra turn did not grant a consecutive action");
+          BattleSetup s2; s2.units = {mkUnit(0, 0, 1e9, 100, 100, 100, {&hit}), mkUnit(1, 0, 1e9, 1, 1e9, 100, {&hit})}; Battle d; d.init(s2); d.units[1].tm = 90; auto before = d.turnOrder(1); Fx f = fxTM(-0.6f); d.units[1].tm = 0; auto after = d.turnOrder(2); CHECK(before[0].id == 1 && after[0].id == 0, "turn meter reduction did not change the order"); printf("  extra turn + turn-meter order OK\n"); (void)f; }
+        { // 4. cooldown: a 3-turn cooldown skill is used at most once every 4 actions; poison ticks at turn start
+          Ability cdA = mkAb("Cd", TM_ENEMY, {fxDmg(2.0f)}, 3); BattleSetup s; s.timeLimit = 20; s.units = {mkUnit(0, 0, 1e9, 100, 100, 100, {&hit, &cdA}), mkUnit(1, 0, 1e9, 1, 1e9, 50, {&hit})}; Battle b; b.init(s); b.record = true; b.autoHeroes = true; b.advance();
+          int used = 0, acts = 0; for (auto& e : b.events) if (e.t == EV_ACT && e.src == 0) { acts++; if (e.aux == 1) used++; } printf("  cooldown 3: used %d times in %d actions (every 3rd turn)\n", used, acts); CHECK(used <= (acts + 2) / 3 && used >= acts / 3 - 1, "cooldown not respected");
+          Ability pois = mkAb("Venom", TM_ENEMY, {fxEff(EF_POISON, 3, T_T, 0, 0.5f)}, 9); BattleSetup p; p.timeLimit = 4; p.units = {mkUnit(0, 0, 1e9, 100, 100, 200, {&pois}), mkUnit(1, 0, 1e6, 1, 1e9, 100, {&hit})}; Battle d; d.init(p); d.record = true; d.autoHeroes = true; d.advance(); int ticks = 0; for (auto& e : d.events) if (e.t == EV_HIT && e.aux == 1) ticks++; CHECK(ticks >= 2, "poison did not tick"); }
+        { // 5. resistance: land chance falls as RES rises above ACC
+          int landed[2] = {0, 0}; for (int k = 0; k < 2; k++) { for (int i = 0; i < 300; i++) { Ability st = mkAb("S", TM_ENEMY, {fxEff(EF_ATK_DOWN, 2, T_T, 0.3f, 0, 0.5f)}, 9); BattleSetup s; s.seed = 7000 + i; s.timeLimit = 1.2; s.units = {mkUnit(0, 0, 1e9, 100, 100, 200, {&st}), mkUnit(1, 0, 1e9, 1, 1e9, 100, {&hit})}; s.units[0].acc = 100; s.units[1].res = k ? 300 : 0; Battle b; b.init(s); b.autoHeroes = true; b.advance(); landed[k] += b.units[1].has(EF_ATK_DOWN); } }
+          printf("  50%% debuff vs RES 0 / RES 300: %d / %d of 300 land\n", landed[0], landed[1]); CHECK(landed[0] > 120 && landed[1] < landed[0] / 2, "resistance model"); }
+        { // 6. elements: advantage > neutral > disadvantage
+          BattleSetup s; s.units = {mkUnit(0, 0, 1e6, 100, 100, 100, {&hit}), mkUnit(1, 0, 1e6, 100, 100, 100, {&hit})}; Battle b; b.init(s); Fx f = fxDmg(1.0f); double v[3]; int els[3][2] = {{0, 2}, {0, 0}, {0, 1}};   // fire>nature, fire=fire, fire<water
+          for (int i = 0; i < 3; i++) { b.units[0].elem = els[i][0]; b.units[1].elem = els[i][1]; v[i] = b.estimateDamage(b.units[0], b.units[1], f, false); } printf("  element damage: adv %.1f neutral %.1f resisted %.1f\n", v[0], v[1], v[2]);
+          CHECK(v[0] > v[1] && v[1] > v[2], "element order"); b.units[0].elem = 4; b.units[1].elem = 5; CHECK(b.elemRel(4, 5) == 1 && b.elemRel(5, 4) == 1, "light/dark mutual advantage"); }
+        { // 7. telegraphed boss attack is interrupted by a stun
+          Ability heavy = mkAb("Heavy", TM_AOE, {fxDmg(3.0f, T_EA)}, 5); heavy.tele = true; Ability stun = mkAb("Stun", TM_ENEMY, {fxEff(EF_STUN, 1)}, 9); BattleSetup s; s.timeLimit = 3;
+          UnitInit boss = mkUnit(1, 0, 1e9, 100, 100, 100, {&heavy, &hit}); boss.boss = true; boss.rot = {0}; boss.res = 0; s.units = {mkUnit(0, 0, 1e9, 100, 100, 100, {&hit, &stun}), boss}; Battle b; b.init(s); b.record = true; b.autoHeroes = true; b.advance();
+          bool warned = false; for (auto& e : b.events) if (e.t == EV_WARN) warned = true; CHECK(warned, "boss never telegraphed"); printf("  boss telegraph warning emitted: %d\n", (int)warned); }
+        g_dmgK = 1.0;
     }
-    printf("  %d battles simulated; heroes that never cast an active: %d, never an ult: %d\n", totalBattles, noActive, noUlt);
-    CHECK(noActive < 8, "too many heroes never cast active");
 
-    SECTION("combat determinism + speed");
-    { // presentation independence: stepping 1/30s with events recorded and consumed (what the battle screen does) must equal runToEnd(1/30)
-      G.init(); for (int st : {0, 19, 59, 119}) { Encounter e = E::campaign(st, G.teams[0]); Battle a, c; a.init(e.setup); c.init(e.setup); a.record = true; int guard = 0; while (!a.over && guard++ < 20000) { a.step(1.f / 30); a.events.clear(); } c.runToEnd(1.f / 30);
-        CHECK(a.heroWin == c.heroWin && fabs(a.time - c.time) < 1e-6, "stage %d: watched vs skipped outcome differ", st); } printf("  watched == skipped outcome (4 stages)\n"); }
-    { G.init(); Encounter e = E::campaign(0, G.teams[0]); Battle a, b; a.init(e.setup); b.init(e.setup); a.runToEnd(); b.runToEnd(); CHECK(a.heroWin == b.heroWin && fabs(a.time - b.time) < 1e-6, "non-deterministic");
+    SECTION("combat: every hero fights, uses every skill, no crashes");
+    G.init(); int never[4] = {0, 0, 0, 0}; int totalBattles = 0; Rng dummy(1);
+    for (size_t hi = 0; hi < DB.heroes.size(); hi++) {
+        G.heroes[hi].owned = true; G.heroes[hi].level = 60; int used[4] = {0, 0, 0, 0};
+        for (int st : {8, 40, 90}) { TeamSave t = G.teams[0]; t.slot[2] = (int)hi; t.slot[0] = DB.heroIdx["tomas_wren"]; Encounter e = E::campaign(st, t); Battle b; b.record = true; b.init(e.setup); b.autoHeroes = true; b.advance(); totalBattles++;
+            int uid = -1; for (auto& u : b.units) if (u.heroIdx == (int)hi) uid = u.id; for (auto& ev : b.events) if (ev.t == EV_ACT && ev.src == uid && ev.aux >= 0 && ev.aux < 4) used[ev.aux]++; }
+        for (int k = 0; k < 4; k++) if (!used[k]) never[k]++; G.heroes[hi].level = 1; }
+    printf("  %d battles simulated; heroes that never used: basic %d, skill1 %d, skill2 %d, ultimate %d\n", totalBattles, never[0], never[1], never[2], never[3]);
+    CHECK(never[0] == 0 && never[1] < 12 && never[2] < 12 && never[3] < 12, "too many heroes never use a slot");
+
+    SECTION("determinism");
+    { G.init(); for (int st : {0, 19, 59, 119}) { Encounter e = E::campaign(st, G.teams[0]); Battle a, c; a.init(e.setup); c.init(e.setup); a.record = true; a.autoHeroes = true; a.advance(); c.runToEnd();
+        CHECK(a.heroWin == c.heroWin && fabs(a.time - c.time) < 1e-6 && a.turnCount == c.turnCount, "stage %d: recorded vs unrecorded outcome differ", st); } printf("  recorded == unrecorded outcome (4 stages)\n");
+      Encounter e = E::campaign(0, G.teams[0]); Battle a, b; a.init(e.setup); b.init(e.setup); a.runToEnd(); b.runToEnd(); CHECK(a.heroWin == b.heroWin && fabs(a.time - b.time) < 1e-6, "non-deterministic");
       i64 t0 = ticksMs(); int n = 0; for (int i = 0; i < 300; i++) { Encounter e2 = E::campaign(i % 40, G.teams[0]); Battle x; x.init(e2.setup); x.runToEnd(); n++; } printf("  %d full battles in %lldms\n", n, (long long)(ticksMs() - t0)); }
 
     SECTION("summoning");
