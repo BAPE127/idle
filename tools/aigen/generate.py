@@ -35,7 +35,7 @@ def main():
         p = hero_prompt(heroes[i]) if group == 'heroes' else enemy_prompt(*en[i]); t = time.time()
         best = None
         for tries in range(2):
-            g = torch.Generator().manual_seed(seed_of(i) + tries * 7919)
+            g = torch.Generator().manual_seed(seed_of(i) + tries * 7919 + int(os.environ.get('SEEDADD', 0)))
             im = pipe(p, negative_prompt=NEG, num_inference_steps=6, guidance_scale=1.6, width=512, height=768, generator=g).images[0]
             best = im; break
         raw = os.path.join(out, 'raw_' + i + '.png'); best.save(raw)
