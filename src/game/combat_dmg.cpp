@@ -36,7 +36,7 @@ double Battle::dealDamage(Unit& s, Unit& d, const Fx& f, const Ctx& c) {
     emit(EV_HIT, s.id, d.id, (float)raw, crit, rel > 0 ? 3 : (rel < 0 ? 4 : 0));
     say(strf("%s hits %s for %.0f%s%s.", s.name.c_str(), d.name.c_str(), raw, crit ? " (critical)" : "", rel > 0 ? " [advantage]" : (rel < 0 ? " [resisted]" : "")));
     if (d.has(EF_SLEEP)) { for (auto it = d.fx.begin(); it != d.fx.end();) if (it->kind == EF_SLEEP) it = d.fx.erase(it); else ++it; say(d.name + " wakes up."); }
-    d.energy = std::min(100.0, d.energy + DB.bal.enPerHurt * (1 + d.mods[M_ENERGY_GAIN]));
+    d.energy = std::min(100.0, d.energy + DB.bal.enPerHurt * (1 + d.mods[M_ENERGY_GAIN]) * (d.side == 0 ? S.energyMul : 1.f));
     double ls = s.mods[M_LIFESTEAL] + f.ls; if (ls > 0 && s.alive) healUnit(s, s, raw * ls);
     if (d.has(EF_REFLECT) && !c.noCounter && s.alive && s.id != d.id) { double r = raw * d.strength(EF_REFLECT); if (r >= 1) dealFixed(d, s, r, false, 2); }
     if (d.hp <= 0) kill(d, s.id);
@@ -55,7 +55,7 @@ void Battle::dealFixed(Unit& s, Unit& d, double amount, bool crit, int aux) {   
 void Battle::healUnit(Unit& s, Unit& t, double amt) {
     if (!t.alive || S.noHeal || amt <= 0) return;
     if (t.has(EF_NOHEAL)) { emit(EV_TEXT, s.id, t.id, 0, false, 2, "Heal blocked"); return; }
-    amt *= (1 + s.mods[M_HEAL_POW]) * g_healK; if (t.has(EF_HEAL_DOWN)) amt *= 1 - std::min(0.8f, t.strength(EF_HEAL_DOWN));
+    amt *= (1 + s.mods[M_HEAL_POW]) * g_healK; if (t.side == 0) amt *= S.healMul; if (t.has(EF_HEAL_DOWN)) amt *= 1 - std::min(0.8f, t.strength(EF_HEAL_DOWN));
     double real = std::min(t.maxHp - t.hp, amt); if (real < 0.5) return; t.hp += real; s.healDone += real; emit(EV_HEAL, s.id, t.id, (float)real); say(strf("%s restores %.0f HP to %s.", s.name.c_str(), real, t.name.c_str()));
 }
 void Battle::addShield(Unit& t, double amt, int turns) {

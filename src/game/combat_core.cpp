@@ -26,10 +26,11 @@ void Battle::init(const BattleSetup& s) {
         u.abil = i.abil; u.sig = i.sig; u.art = i.art; u.hasArt = i.hasArt; u.ultMult = i.ultMult; u.tier = i.tier; u.elite = i.elite; u.boss = i.boss; u.melee = i.melee; u.rot = i.rot; u.weak = i.weak; u.reviveFlag = i.revive;
         if (u.side == 1) { if (s.enemyHaste) u.spd *= 1.3; if (s.enemyArmor) u.def *= 1.4; if (s.enemyShield) { u.shield = u.maxHp * 0.25; u.shieldT = 99; } }
         else if (s.heroSlow) u.spd *= 0.8;
-        u.energy = std::min(100.0, (double)u.mods[M_START_ENERGY]);
+        u.energy = std::min(100.0, (double)u.mods[M_START_ENERGY]) * (u.side == 0 ? s.energyMul * s.energyMul : 1.0);
         for (size_t k = 0; k < u.abil.size() && k < 8; k++) u.cdLeft[k] = u.abil[k] ? u.abil[k]->cd0 : 0;
         units.push_back(u);
     }
+    if (s.wardTurns > 0) for (auto& u : units) if (u.side == 1) addEffect(u, EF_NODEBUFF, s.wardTurns, 0, 0, -1);
     setupPassives();
 }
 
@@ -42,7 +43,8 @@ int Battle::nextActor() {
     if (best < 0) return -1;
     for (auto& u : units) if (u.alive) u.tm = std::min(100.0, u.tm + bt * effSpd(u));
     units[best].tm = 100; time += bt;
-    while (roundDone < (int)time) { roundDone++; for (auto& u : units) if (u.alive) firePassive(u, TR_ROUND, nullptr); }
+    while (roundDone < (int)time) { roundDone++; for (auto& u : units) if (u.alive) firePassive(u, TR_ROUND, nullptr);
+        if (S.purgeEvery > 0 && roundDone % S.purgeEvery == 0) { bool any = false; for (auto& u : units) if (u.alive && u.side == 0) { for (auto& e : u.fx) if (effIsBuff(e.kind)) any = true; dispelUnit(u, 99); } if (any) { emit(EV_TEXT, -1, -1, 0, false, 4, "Dispel Pulse!"); say("A dispel pulse strips your heroes' buffs."); } } }
     return best;
 }
 

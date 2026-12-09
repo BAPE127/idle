@@ -64,7 +64,7 @@ struct ItemDef {
     Mods stats, fx;
 };
 struct EntRef { int enemy; int slot; float mult; };
-struct StageDef { std::string id, name, type; int s = 0, region = 0, n = 0, tier = 0; std::vector<EntRef> ent; float gold = 1, exp = 1; int firstGems = 0; };
+struct StageDef { std::string id, name, type, mod; int s = 0, region = 0, n = 0, tier = 0; std::vector<EntRef> ent; float gold = 1, exp = 1; int firstGems = 0; };
 constexpr int STAGES_PER_REGION = 16;
 struct RegionDef { std::string id, name, lore, faction, boss, kingdom, gem, gemLore; uint8_t sky[3], ground[3], accent[3]; int bossIdx = 0; Mods gemMods; };
 struct FactionDef { std::string id, name, shortName, blurb, strength, weakness; uint8_t color[3], color2[3]; std::vector<Mods> bonus; };
@@ -94,7 +94,7 @@ struct Database {
     Balance bal;
     std::vector<HeroDef> heroes; std::vector<EnemyDef> enemies; std::vector<ItemDef> items; std::vector<StageDef> stages; std::vector<RegionDef> regions; std::vector<ArtifactDef> artifacts;
     std::vector<FactionDef> factions; std::vector<Synergy> synergies; std::vector<FormationDef> formations; std::vector<PerkDef> perks; std::vector<PoolDef> pools;
-    std::vector<TowerMod> towerMods; std::vector<TrialDef> trials; std::vector<DungeonDef> dungeons; std::vector<DailyTask> dailyTasks; std::vector<AchDef> achs;
+    std::vector<TowerMod> towerMods, stageMods; std::vector<std::string> huntMods; std::vector<TrialDef> trials; std::vector<DungeonDef> dungeons; std::vector<DailyTask> dailyTasks; std::vector<AchDef> achs;
     std::vector<std::map<std::string, int>> loginRewards; std::vector<int> hunts;  // enemy idx
     std::map<std::string, int> heroIdx, enemyIdx, itemIdx, facIdx, artIdx; std::map<std::string, std::string> legacyHero;   // v1 save hero id -> current id
     std::vector<int> bossRegion;  // enemy idx per region

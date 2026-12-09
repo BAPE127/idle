@@ -136,5 +136,5 @@ void Battle::execute(Unit& u, int cmd, int target) {
             if (t->alive && u.mods[M_BLEED_CH] > 0 && rng.chance(u.mods[M_BLEED_CH])) { Fx b; b.e = EF_BLEED; b.d = 2; b.m = 0.25f; b.pr = 1; tryApply(u, *t, b); } }
         if (u.mods[M_MULTI] > 0 && rng.chance(u.mods[M_MULTI])) { std::vector<int> en = enemiesOf(u); if (!en.empty()) { Fx f; f.t = F_DMG; f.m = 0.5f; f.fixed = false; Ctx cc; cc.noCounter = true; dealDamage(u, units[en[rng.range((int)en.size())]], f, cc); } }
     }
-    if (u.alive && !ult) u.energy = std::min(100.0, u.energy + DB.bal.enPerHit * (cmd == 0 ? 1.0 : 0.7) * (1 + u.mods[M_ENERGY_GAIN]));
+    if (u.alive && !ult) u.energy = std::min(100.0, u.energy + DB.bal.enPerHit * (cmd == 0 ? 1.0 : 0.7) * (1 + u.mods[M_ENERGY_GAIN]) * (u.side == 0 ? S.energyMul : 1.f));
 }

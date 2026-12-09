@@ -39,11 +39,19 @@ static void randomFormation(BattleSetup& s, Rng& r, int count, int maxRegion, do
     for (int i = 0; i < count; i++) { int slot = i; const EnemyDef& d = pick(r, maxRegion, i < (count >= 4 ? 2 : 1) ? 0 : 1); s.units.push_back(enemyUnit(d, slot, sEq, mult, tier, elite)); }
 }
 
+static void applyMod(const std::string& id, Encounter& e);
 Encounter campaign(int si, const TeamSave& t) {
     Encounter e; e.kind = EK_CAMPAIGN; e.id = si; const StageDef& st = DB.stages[si]; e.region = st.region; e.title = st.name; e.subtitle = DB.regions[st.region].name;
     BattleSetup& s = e.setup; s.seed = 1000 + si * 7 + G.stat("battles_won"); addHeroes(s, t);
     for (auto& r : st.ent) s.units.push_back(enemyUnit(DB.enemies[r.enemy], r.slot, st.s + (st.type == "elite" ? 1 : 0), r.mult, st.tier, st.type == "elite"));
-    finalize(e, t); return e;
+    applyMod(st.mod, e); finalize(e, t); return e;
+}
+static void applyMod(const std::string& id, Encounter& e) {   // stage / hunt modifier -> battle flags
+    if (id.empty()) return; BattleSetup& s = e.setup; const TowerMod* m = nullptr; for (auto& x : DB.stageMods) if (x.id == id) m = &x; if (!m) return; e.modName = m->name; e.modDesc = m->desc;
+    if (id == "noheal") s.noHeal = true; else if (id == "haste") s.enemyHaste = true; else if (id == "shielded") s.enemyShield = true; else if (id == "armored") s.enemyArmor = true;
+    else if (id == "slow") s.heroSlow = true; else if (id == "poison") s.poison = true; else if (id == "nocast") s.noCast = true; else if (id == "glass") s.glass = true;
+    else if (id == "mortal") s.healMul = 0.5f; else if (id == "purge") s.purgeEvery = 3; else if (id == "ward") s.wardTurns = 3; else if (id == "dread") s.energyMul = 0.7f;
+    else if (id == "narrow") { for (size_t i = 0; i < s.units.size(); i++) if (s.units[i].side == 0 && s.units[i].slot == 4) { s.units.erase(s.units.begin() + i); break; } }
 }
 int towerMod(int floor) { if (floor % 5 != 0) return 0; int k = (floor / 5) % ((int)DB.towerMods.size() - 1); return 1 + k; }
 Encounter tower(int f, const TeamSave& t) {
@@ -68,7 +76,7 @@ Encounter hunt(int hi, const TeamSave& t) {
     Encounter e; e.kind = EK_HUNT; e.id = hi; const EnemyDef& b = DB.enemies[DB.hunts[hi]]; int tier = G.huntTier[hi]; e.level = tier; e.region = b.region;
     e.title = b.name; e.subtitle = strf("Hunt Tier %d - %s", tier, b.blurb.c_str()); double sEq = 14 + b.region * 10 + (tier - 1) * 6;
     BattleSetup& s = e.setup; s.seed = 777 + hi * 13 + tier; s.timeLimit = 40; addHeroes(s, t);
-    s.units.push_back(enemyUnit(b, 1, sEq, (0.5f + 0.12f * (tier - 1)) * (8000.0f / std::max(1.0f, (float)b.base.hp)), 3, false)); finalize(e, t, 0.9); return e;
+    s.units.push_back(enemyUnit(b, 1, sEq, (0.5f + 0.12f * (tier - 1)) * (8000.0f / std::max(1.0f, (float)b.base.hp)), 3, false)); if (hi < (int)DB.huntMods.size()) applyMod(DB.huntMods[hi], e); finalize(e, t, 0.9); return e;
 }
 TeamSave bestFactionTeam(int fac) {
     std::vector<std::pair<double, int>> c; for (size_t i = 0; i < DB.heroes.size(); i++) if (G.heroes[i].owned && DB.heroes[i].fac == fac) c.push_back({R::heroCalc((int)i).power, (int)i});

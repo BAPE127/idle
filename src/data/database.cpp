@@ -126,10 +126,11 @@ bool Database::load(const std::string& dir, std::string& err) {
         for (auto& s : readJ(dir + "/stages.json")) {
             StageDef d; d.id = s["id"]; d.name = s["name"]; d.type = s["type"]; d.s = s["s"]; d.region = s["region"]; d.n = s["n"]; d.tier = s["tier"];
             for (auto& e : s["ent"]) d.ent.push_back({enemyIdx.at(e[0].get<std::string>()), e[1].get<int>(), e[2].get<float>()});
-            d.gold = s["reward"]["gold"]; d.exp = s["reward"]["exp"]; d.firstGems = s["reward"]["first_gems"]; stages.push_back(d);
+            d.mod = s.value("mod", std::string()); d.gold = s["reward"]["gold"]; d.exp = s["reward"]["exp"]; d.firstGems = s["reward"]["first_gems"]; stages.push_back(d);
         }
         json m = readJ(dir + "/modes.json");
         for (auto& t : m["tower_mods"]) towerMods.push_back({t["id"], t["name"], t["desc"]});
+        for (auto& t : m["stage_mods"]) stageMods.push_back({t["id"], t["name"], t["desc"]}); huntMods = m["hunt_mods"].get<std::vector<std::string>>();
         for (auto& t : m["trials"]) { TrialDef d; d.id = t["id"]; d.faction = t["faction"]; d.facIdx = facIdx[d.faction]; d.lv = t["lv"]; d.name = t["name"]; d.need = t["need"]; for (auto it = t["rewards"].begin(); it != t["rewards"].end(); ++it) d.rewards[it.key()] = it.value(); trials.push_back(d); }
         for (auto& t : m["dungeons"]) { DungeonDef d; d.id = t["id"]; d.name = t["name"]; d.desc = t["desc"]; d.levels = t["levels"]; d.reward = t["reward"]; dungeons.push_back(d); }
         for (auto& t : m["daily_tasks"]) { DailyTask d; d.id = t["id"]; d.desc = t["desc"]; d.stat = t["stat"]; d.n = t["n"]; for (auto it = t["reward"].begin(); it != t["reward"].end(); ++it) d.reward[it.key()] = it.value(); dailyTasks.push_back(d); }

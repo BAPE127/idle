@@ -11,6 +11,7 @@ struct UnitInit {
 };
 struct BattleSetup {
     std::vector<UnitInit> units; int frontHero = 2, frontEnemy = 2; double timeLimit = 40; uint64_t seed = 1;
+    float healMul = 1, energyMul = 1; int purgeEvery = 0, wardTurns = 0;   // modifiers: hero healing x, hero energy gain x (0.5 also zeroes starting energy), enemy buff-strip period, enemy debuff immunity
     bool noHeal = false, enemyHaste = false, enemyShield = false, heroSlow = false, enemyArmor = false, poison = false, noCast = false, glass = false;
 };
 struct Effect { int kind = 0, turns = 0; float v = 0; double dot = 0; int src = -1; bool grace = false; };

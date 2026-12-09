@@ -250,6 +250,8 @@ dump("items.json", items)
 FLAV = LORE.FLAV
 by_role = {}
 for e in enemies: by_role.setdefault((e["region"]), []).append(e)
+GUARD_MODS = ["", "mortal", "glass", "armored", "slow", "purge", "ward", "haste", "dread", "narrow"]   # one per kingdom guardian
+HUNT_MODS = ["mortal", "purge", "dread", "ward", "narrow"]
 stages = []
 for r in range(10):
     pool = by_role[r]; front = [e for e in pool if e["c"] in ("WAR","GUA","ASN")]; back = [e for e in pool if e["c"] not in ("WAR","GUA","ASN")]
@@ -276,7 +278,7 @@ for r in range(10):
             if typ == "mini":
                 ent[0][2] = 2.2; ent[0][0] = rnd.choice(front)["id"]
         stages.append(dict(id=f"s{s+1:03d}", s=s, region=r, n=n, name=f"{r+1}-{n} {FLAV[r][(n-1) % 8]}" if n <= 8 else f"{r+1}-{n} {FLAV[r][(n-1) % 8]} II",
-            type=typ, tier=min(3, s // 40 + (1 if n >= 10 else 0)), ent=ent, reward=dict(gold=1.0 + 0.1 * n, exp=1.0, first_gems=20 if typ in ("boss","mini","final") else 5)))
+            type=typ, mod=(GUARD_MODS[r] if n == 16 else ""), tier=min(3, s // 40 + (1 if n >= 10 else 0)), ent=ent, reward=dict(gold=1.0 + 0.1 * n, exp=1.0, first_gems=20 if typ in ("boss","mini","final") else 5)))
 assert len(stages) == 160
 dump("stages.json", stages)
 dump("regions.json", REGIONS)
@@ -363,6 +365,13 @@ tower_mods = [dict(id="none",name="No Restriction",desc="Standard rules."),
  dict(id="slow",name="Heavy Air",desc="Your heroes have -20% SPD."),dict(id="poison",name="Toxic Mist",desc="Your heroes lose 1.5% HP per second."),
  dict(id="nocast",name="Silence Field",desc="Your active abilities are disabled; ultimates still work."),
  dict(id="glass",name="Glass Cannons",desc="All damage dealt by both sides +50%.")]
+# battle modifiers (campaign guardian stages and boss hunts use these; the tower uses tower_mods above)
+stage_mods = [dict(id=m["id"], name=m["name"], desc=m["desc"]) for m in tower_mods[1:]] + [
+ dict(id="mortal", name="Mortal Wounds", desc="All healing your heroes receive is halved."),
+ dict(id="purge", name="Dispel Pulse", desc="Every 3 rounds the enemy strips all buffs from your heroes."),
+ dict(id="ward", name="Ward of the Foe", desc="Enemies start immune to debuffs for 3 turns - open with buffs, not debuffs."),
+ dict(id="dread", name="Dread Aura", desc="Your heroes start with half energy and gain energy 30% slower - ultimates come late."),
+ dict(id="narrow", name="Narrow Pass", desc="Only four heroes may fight - the hero in slot 5 sits out.")]
 trials = []
 for f in FACTIONS:
     for lv in range(1, 11):
@@ -400,6 +409,6 @@ A_("aren","Arena Champion","arena_best",[10,25,50,100],dict(gems=60,ess=10))
 A_("boss","Boss Hunter","boss_kills",[3,15,50,150],dict(gems=60,sigil=1))
 A_("pres","Reborn","prestiges",[1,3,8,20],dict(gems=100,prestige=5))
 A_("idle","Patient Hero","idle_collects",[5,30,100,300],dict(gold=30000,gems=30))
-dump("modes.json", dict(tower_mods=tower_mods, trials=trials, dungeons=dungeons, daily_tasks=daily_tasks, login_rewards=login_rewards, achievements=ach,
+dump("modes.json", dict(tower_mods=tower_mods, stage_mods=stage_mods, hunt_mods=HUNT_MODS, trials=trials, dungeons=dungeons, daily_tasks=daily_tasks, login_rewards=login_rewards, achievements=ach,
     arena=dict(enemy_k=0.045), hunts=[b["id"] for b in bosses if b["hunt"]]))
 print("heroes", len(heroes), "enemies", len(enemies), "bosses", len(bosses), "weapons", nweap_ct, "armor/acc", narm_ct, "stages", len(stages), "ach", len(ach), "trials", len(trials))
