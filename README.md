@@ -18,12 +18,14 @@ kingdom's corrupted guardian and carry the ten gems home. Each recovered gem gra
 120 heroes (8 classes, 11 factions - ten kingdoms and the Pantheon, 7 rarities, 6 elements), 50 enemies, 15 bosses, 208 equipment pieces (100+ weapons, 100+ armor/accessories),
 10 kingdoms of 16 stages each (160 campaign stages); Tower, Endless Arena, Boss Hunts, Faction Trials, Equipment Dungeons, Daily Challenges.
 5 hero summon pools, 4 equipment pools (pity, 10-pull guarantees, odds screen, history, duplicate conversion).
-Idle battles (1x/2x/3x, skip), offline rewards (12 h cap, welcome-back screen), level / ascension / awakening / prestige ("Eternity Perks").
+Turn-based battles (speed turn meter, 4 abilities + passive per hero, 31 status effects, elements, boss phases; manual or auto, 1x/2x/3x, animation skip), offline rewards (12 h cap, welcome-back screen), level / ascension / awakening / prestige ("Eternity Perks").
 
 ## Controls
 D-pad/left stick move · A confirm · B back · X/Y context actions (shown in the footer of every screen) · L/R switch tabs / pages ·
 SELECT team editor (hub) / cinematic mode (battle) · START menu (profile, stats, achievements, perks, settings, save, quit).
-In battle: manual-ultimate mode (Settings) lets L/R choose a hero and X fire the ultimate; A skips a cinematic.
+In battle (manual): D-pad picks Basic / Skill 1 / Skill 2 / Ultimate / Defend, A selects and then confirms the target (AoE and heal-all show every affected unit with a damage/heal estimate first),
+B goes back (or offers Retreat), X inspects any unit's stats and effects, Y cycles speed 1x/2x/3x, R toggles animation skip, START toggles Auto-battle, in Auto L skips the whole battle, SELECT cycles cinematic ultimates (full/short/off), A skips a cinematic or the current turn's animation.
+The strip at the top is the turn order (next 8 actors); the combat rules are summarised in `docs/TURNBASED.md`.
 A/B and X/Y can be swapped in Settings.
 
 ## Build

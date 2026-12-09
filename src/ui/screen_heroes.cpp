@@ -141,7 +141,7 @@ struct Detail : Screen {
         panelTitle("Passives", X + 420, Y); for (size_t i = 0; i < d.passives.size() && i < 3; i++) { bool on = hs.owned && (int)i <= (hs.asc >= 4 ? 2 : (hs.asc >= 2 ? 1 : 0)); Col col = on || !hs.owned ? ui::cText : ui::cDim; gfx.text(d.passives[i].name, X + 420, Y + 38 + i * 70, 20, on ? ui::cGood : col); gfx.wrap(ui::prettyDesc(d.passives[i].desc), X + 420, Y + 60 + i * 70, 400, 16, ui::cDim, 19, 2); }
         panelTitle("Passive Ability", X, Y + 232); gfx.text(d.sig.name, X, Y + 270, 20, ui::cGold); gfx.wrap(d.sig.desc, X, Y + 296, 400, 16, ui::cDim, 19, 4);
         panelTitle("Faction Bonus", X + 420, Y + 232); gfx.text(DB.factions[d.fac].name, X + 420, Y + 270, 20, fromArr(DB.factions[d.fac].color)); gfx.wrap(DB.factions[d.fac].blurb, X + 420, Y + 296, 400, 16, ui::cDim, 19, 3);
-        gfx.text("Strength: " + DB.factions[d.fac].strength, X + 420, Y + 372, 15, ui::cGood); gfx.text("Weakness: " + DB.factions[d.fac].weakness, X + 420, Y + 394, 15, ui::cBad);
+        gfx.wrap("Strength: " + DB.factions[d.fac].strength, X + 420, Y + 366, 400, 15, ui::cGood, 18, 2); gfx.wrap("Weakness: " + DB.factions[d.fac].weakness, X + 420, Y + 408, 400, 15, ui::cBad, 18, 2);
         if (hs.owned) { auto ml = ui::modLines(c.mods, 6); float yy = Y + 446; gfx.text("Bonuses", X, yy, 18, ui::cGold); for (size_t i = 0; i < ml.size(); i++) gfx.text(ml[i], X + (i % 2) * 200, yy + 26 + (i / 2) * 22, 16, ui::cText); }
     }
     void drawSkills(const HeroDef& d, HeroState& hs, float X, float Y) {

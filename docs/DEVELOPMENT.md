@@ -1,5 +1,5 @@
 # Development
-Layout: `src/core` (gfx, audio, input, util, glibc_compat), `src/data` (JSON database), `src/game` (combat sim, rules, summon, encounters, save),
+Layout: `src/core` (gfx, audio, input, util, glibc_compat), `src/data` (JSON database), `src/game` (turn-based combat engine - see `docs/TURNBASED.md` -, rules, summon, encounters, save),
 `src/ui` (screens, character drawing, VFX, battlefield), `tools` (content generator, font, sysroot, packaging), `tests`.
 Rules: sim code never touches presentation; presentation only reads sim state and schedules when to step it. UI is data-driven from `data/*.json`.
 Cross-compile: `tools/mk_sysroot.sh` builds a Debian bullseye (glibc 2.31) arm64 sysroot (SDL2 2.0.14). `src/core/gfx.cpp` resolves
