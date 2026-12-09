@@ -60,5 +60,5 @@ Screen* makeHub(); Screen* makeCampaign(); Screen* makeHeroes(int pickSlot = -1,
 Screen* makeEquipment(); Screen* makeSummon(bool equip); Screen* makeIdle(bool welcome = false); Screen* makeModes(); Screen* makeTower(); Screen* makeArena(); Screen* makeBossHunt(); Screen* makeTrials();
 Screen* makeDungeon(); Screen* makeDaily(int tab = 0); Screen* makeProfile(); Screen* makeStats(); Screen* makeSettings(); Screen* makeTeam(); Screen* makePerks(); Screen* makeAchievements();
 Screen* makeBattle(const Encounter& e, std::function<void(const Outcome&)> done, bool arenaChain = false);
-Screen* makeEquipPicker(int hero, int slot); Screen* makeOdds(int pool); Screen* makeHistory(); Screen* makeQuickMenu();
+Screen* makeEquipPicker(int hero, int slot); Screen* makeOdds(int pool); Screen* makeHistory(); Screen* makeQuickMenu(); Screen* makeGems();
 void startBattle(const Encounter& e, std::function<void(const Outcome&)> done);

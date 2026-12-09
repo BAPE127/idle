@@ -45,21 +45,21 @@ struct Hub : Screen {
             gfx.rrect(x + 4, y + 6 + lift, w, h, 14, C(0, 0, 0, 100)); gfx.rrect(x, y + lift, w, h, 14, s ? C(50, 38, 80, 245) : C(22, 20, 44, 235)); gfx.grad(x + 3, y + 3 + lift, w - 6, h * 0.55f, s ? C(120, 90, 200, 120) : C(70, 60, 120, 60), C(0, 0, 0, 0)); gfx.rrectLine(x, y + lift, w, h, 14, s ? ui::cGold : ui::cLine, s ? 4 : 2);
             tileIcon(i, x + w / 2, y + 100 + lift, t); gfx.textShadow(TILE_NAMES[i], x + w / 2, y + 168 + lift, 26, s ? ui::cGold : ui::cText, AL_CENTER); gfx.text(TILE_SUB[i], x + w / 2, y + 200 + lift, 16, ui::cDim, AL_CENTER);
             bool dot = (i == 5 && (G.idleSec > 600 || G.loginClaimedDay != G.dayKeyV)) || (i == 3 && (G.cur[C_SCROLL_STD] > 0 || G.cur[C_SCROLL_ADV] > 0)) || (i == 2 && G.cur[C_TOK_EQUIP] > 0); if (dot) { gfx.circle(x + w - 16, y + 18 + lift, 9, C(255, 70, 70)); gfx.circle(x + w - 16, y + 18 + lift, 5, C(255, 150, 150)); } }
-        gfx.text(strf("Stage %d / %d   Heroes %d / %d   Tower %d", std::min(G.cleared + 1, 160), 160, (int)std::count_if(G.heroes.begin(), G.heroes.end(), [](const HeroState& h) { return h.owned; }), (int)DB.heroes.size(), G.towerBest), 640, 112, 20, ui::cDim);
+        gfx.text(strf("Stage %d / %d   Gems %d / %d   Heroes %d / %d   Tower %d", std::min(G.cleared + 1, 160), 160, R::gemsCollected(), (int)DB.regions.size(), (int)std::count_if(G.heroes.begin(), G.heroes.end(), [](const HeroState& h) { return h.owned; }), (int)DB.heroes.size(), G.towerBest), 640, 112, 20, ui::cDim);
         ui::hints({{B_A, "Open"}, {B_Y, "Collect"}, {B_X, "Daily"}, {B_SELECT, "Team"}, {B_START, "Menu"}});
     }
 };
 struct QuickMenu : Screen {
     int sel = 0; bool overlay() const override { return true; }
-    const char* items[9] = {"Player Profile", "Statistics", "Achievements", "Eternity Perks", "Team Formations", "Summon History", "Settings", "Save Game", "Quit to Desktop"};
+    const char* items[10] = {"Genesis Gems", "Player Profile", "Statistics", "Achievements", "Eternity Perks", "Team Formations", "Summon History", "Settings", "Save Game", "Quit to Desktop"};
     void update(float) override {
-        if (input.pressed(B_B) || input.pressed(B_START)) { Audio::play(SFX_BACK); done = true; return; } sel = ui::nav(sel, 9, 1, true);
-        if (input.pressed(B_A)) { Audio::play(SFX_OK); switch (sel) { case 0: app.push(makeProfile()); break; case 1: app.push(makeStats()); break; case 2: app.push(makeAchievements()); break; case 3: app.push(makePerks()); break; case 4: app.push(makeTeam()); break; case 5: app.push(makeHistory()); break; case 6: app.push(makeSettings()); break;
-            case 7: app.save(true); break; default: app.push(makeConfirm("Quit", "Save and quit the game?", []() { app.save(); app.running = false; }, "Quit")); } }
+        if (input.pressed(B_B) || input.pressed(B_START)) { Audio::play(SFX_BACK); done = true; return; } sel = ui::nav(sel, 10, 1, true);
+        if (input.pressed(B_A)) { Audio::play(SFX_OK); switch (sel) { case 0: app.push(makeGems()); break; case 1: app.push(makeProfile()); break; case 2: app.push(makeStats()); break; case 3: app.push(makeAchievements()); break; case 4: app.push(makePerks()); break; case 5: app.push(makeTeam()); break; case 6: app.push(makeHistory()); break; case 7: app.push(makeSettings()); break;
+            case 8: app.save(true); break; default: app.push(makeConfirm("Quit", "Save and quit the game?", []() { app.save(); app.running = false; }, "Quit")); } }
     }
     void draw() override {
-        gfx.rect(0, 0, SCR_W, SCR_H, C(0, 0, 0, 150)); float w = 420, h = 100 + 9 * 46, x = (SCR_W - w) / 2, y = (SCR_H - h) / 2; ui::panel(x, y, w, h); ui::bigText("Menu", SCR_W / 2.f, y + 12, 34, ui::cGold);
-        for (int i = 0; i < 9; i++) { bool s = i == sel; if (s) gfx.rrect(x + 16, y + 66 + i * 46, w - 32, 40, 8, C(80, 60, 20, 230)); gfx.text(items[i], x + w / 2, y + 71 + i * 46, 24, s ? ui::cGold : ui::cText, AL_CENTER); }
+        gfx.rect(0, 0, SCR_W, SCR_H, C(0, 0, 0, 150)); float w = 420, h = 100 + 10 * 46, x = (SCR_W - w) / 2, y = (SCR_H - h) / 2; ui::panel(x, y, w, h); ui::bigText("Menu", SCR_W / 2.f, y + 12, 34, ui::cGold);
+        for (int i = 0; i < 10; i++) { bool s = i == sel; if (s) gfx.rrect(x + 16, y + 66 + i * 46, w - 32, 40, 8, C(80, 60, 20, 230)); gfx.text(items[i], x + w / 2, y + 71 + i * 46, 24, s ? ui::cGold : ui::cText, AL_CENTER); }
     }
 };
 }

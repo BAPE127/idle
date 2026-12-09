@@ -111,7 +111,7 @@ Outcome finish(const Encounter& e, const Battle& b) {
         R_(o)["gold"] = (i64)(DB.bal.idleGold * m * 9 * st.gold); R_(o)["exp"] = (i64)(DB.bal.idleExp * m * 7 * st.exp);
         if (st.type != "normal") R_(o)["ore"] += 10 + st.region * 6; if (rng.chance(0.12)) R_(o)["scroll_std"] += 1; if (st.type == "boss" || st.type == "final" || st.type == "mini") R_(o)["crystals"] += 1;
         if (rng.chance(st.type == "normal" ? 0.08 : 0.35)) o.rw.items.push_back(rollItem(rng, std::min(4, st.region / 2 + (st.type != "normal"))));
-        if (e.id == G.cleared) { G.cleared++; o.firstClear = true; R_(o)["gems"] += st.firstGems * 2; if (st.n == STAGES_PER_REGION) { o.gem = st.region; o.lines.push_back("Genesis Gem recovered: " + DB.regions[st.region].gem + "!"); } R_(o)["gold"] += (i64)(DB.bal.idleGold * m * 20); o.lines.push_back("First clear bonus!"); G.bump("stages_cleared_runs", 0); }
+        if (e.id == G.cleared) { G.cleared++; o.firstClear = true; R_(o)["gems"] += st.firstGems * 2; if (st.n == STAGES_PER_REGION) { o.gem = st.region; o.lines.push_back("Genesis Gem recovered: " + DB.regions[st.region].gem + "!"); if (st.region + 1 == (int)DB.regions.size()) o.lines.push_back("All ten Genesis Gems are yours. The Worldheart beats again, and the Pantheon sings."); } R_(o)["gold"] += (i64)(DB.bal.idleGold * m * 20); o.lines.push_back("First clear bonus!"); G.bump("stages_cleared_runs", 0); }
         G.stats["stages_cleared"] = G.cleared; break; }
     case EK_TOWER: {
         if (!o.win) { o.lines.push_back(strf("Floor %d holds. Regroup and return.", e.level)); break; }
