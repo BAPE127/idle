@@ -6,3 +6,4 @@ sysroot/
 sysroot-arm64
 build-arm64
 data/art/ai/*/raw_*.png
+__pycache__/
