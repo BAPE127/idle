@@ -21,6 +21,7 @@ const Sprite* spriteFor(const char* group, const std::string& id) {
 }
 void spriteShutdown() { for (auto& kv : g_sp) { if (kv.second->tex) SDL_DestroyTexture(kv.second->tex); delete kv.second; } g_sp.clear(); }
 
+float g_enemyTint = 0;
 bool drawSprite(const char* group, const std::string& id, float x, float footY, float heightPx, const Pose& p, int seed, bool melee, Col aura, bool showAura) {
     const Sprite* sp = spriteFor(group, id); if (!sp) return false;
     float t = p.t, dir = p.flip ? -1.f : 1.f, k = clampv(p.k, 0.f, 1.f);
@@ -39,8 +40,9 @@ bool drawSprite(const char* group, const std::string& id, float x, float footY, 
         if (showAura) { float pr = 0.5f + 0.5f * sinf(t * 3); for (int i = 0; i < 3; i++) gfx.circle(x, footY - H * 0.5f, (H * 0.52f - i * H * 0.07f + pr * 3), alpha(aura, (int)((12 + i * 7) * al))); }
         auto tx = [&](float X) { return gfx.camOn ? (X - gfx.camX) * gfx.zoom + gfx.camCX : X; }; auto ty = [&](float Y) { return gfx.camOn ? (Y - gfx.camY) * gfx.zoom + gfx.camCY : Y; }; float zm = gfx.camOn ? gfx.zoom : 1.f;
         SDL_FRect d{tx(cx) - W * sx * 0.5f * zm, ty(by) - H * sy * zm, W * sx * zm, H * sy * zm}; SDL_FPoint ctr{W * sx * 0.5f * zm, H * sy * zm};
-        SDL_SetTextureAlphaMod(sp->tex, (Uint8)(255 * clampv(al, 0.f, 1.f))); SDL_SetTextureColorMod(sp->tex, 255, 255, 255);
-        SDL_RenderCopyExF(gfx.ren, sp->tex, nullptr, &d, rot * dir, &ctr, dir < 0 ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
+        SDL_SetTextureAlphaMod(sp->tex, (Uint8)(255 * clampv(al, 0.f, 1.f))); bool nm = g_enemyTint > 0.01f && group[0] == 'e'; SDL_SetTextureColorMod(sp->tex, 255, nm ? (Uint8)(255 - 125 * g_enemyTint) : 255, nm ? (Uint8)(255 - 95 * g_enemyTint) : 255);
+        if (nm) { float pr = 0.5f + 0.5f * sinf(t * 2.5f + seed); gfx.circle(x, footY - H * 0.5f, H * 0.42f, alpha(C(200, 20, 70), (int)((9 + 9 * pr) * al))); }
+        SDL_RenderCopyExF(gfx.ren, sp->tex, nullptr, &d, rot * dir, &ctr, dir < 0 ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE); SDL_SetTextureColorMod(sp->tex, 255, 255, 255);
         if (flash > 0.02f) { SDL_SetTextureBlendMode(sp->tex, SDL_BLENDMODE_ADD); SDL_SetTextureAlphaMod(sp->tex, (Uint8)(170 * flash * al)); SDL_RenderCopyExF(gfx.ren, sp->tex, nullptr, &d, rot * dir, &ctr, dir < 0 ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE); SDL_SetTextureBlendMode(sp->tex, SDL_BLENDMODE_BLEND); }
         SDL_SetTextureAlphaMod(sp->tex, 255);
     }

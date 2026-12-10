@@ -3,7 +3,7 @@
 #include "rules.h"
 enum EncKind { EK_CAMPAIGN, EK_TOWER, EK_ARENA, EK_HUNT, EK_TRIAL, EK_DUNGEON };
 struct Encounter {
-    EncKind kind = EK_CAMPAIGN; int id = 0, level = 0; std::string title, subtitle, modName, modDesc; BattleSetup setup;
+    EncKind kind = EK_CAMPAIGN; int id = 0, level = 0; std::string title, subtitle, modName, modDesc; bool nightmare = false; BattleSetup setup;
     double enemyPower = 0, recPower = 0, teamPower = 0; bool valid = true; std::string whyInvalid; int region = 0; std::vector<double> carry;
 };
 struct Outcome { bool win = false; R::Reward rw; std::vector<std::string> lines; double damage = 0; int stars = 0; bool firstClear = false; int gem = -1; };

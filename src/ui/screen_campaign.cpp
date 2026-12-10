@@ -26,8 +26,8 @@ struct Campaign : Screen {
     }
     void nodePos(int i, float& x, float& y) { x = 90 + i * 72.f; y = 270 + sinf(i * 0.62f) * 70 + (i % 2) * 10; }
     void draw() override {
-        const ChapterDef& ch = chap(); ui::background(app.time, ch.region); const RegionDef& rd = DB.regions[ch.region]; if (ch.kind == 1) gfx.rect(0, 0, SCR_W, SCR_H, C(70, 0, 36, 80));
-        std::string sub = ch.kind == 0 ? strf("Act I  -  Kingdom %d / %d   -   %s %s", region + 1, DB.bal.kingdoms, rd.gem.c_str(), G.cleared >= (region + 1) * STAGES_PER_REGION ? "(recovered)" : "(guarded)") : (ch.kind == 1 ? strf("Act II  -  Nightmare Tide  -  %d / %d", region - DB.bal.kingdoms + 1, DB.bal.kingdoms) : strf("Act III  -  The Outer Reaches  -  Realm %d / %d", region - 2 * DB.bal.kingdoms + 1, nChap() - 2 * DB.bal.kingdoms));
+        const ChapterDef& ch = chap(); g_enemyTint = ch.kind == 1 ? 1.f : 0.f; ui::background(app.time, ch.region); const RegionDef& rd = DB.regions[ch.region]; if (ch.kind == 1) gfx.rect(0, 0, SCR_W, SCR_H, C(70, 0, 36, 80));
+        std::string sub = ch.kind == 0 ? strf("Act I  -  %d / %d  -  %s %s", region + 1, DB.bal.kingdoms, rd.gem.c_str(), G.cleared >= (region + 1) * STAGES_PER_REGION ? "(recovered)" : "(guarded)") : (ch.kind == 1 ? strf("Act II  -  %d / %d", region - DB.bal.kingdoms + 1, DB.bal.kingdoms) : strf("Act III  -  Realm %d / %d", region - 2 * DB.bal.kingdoms + 1, nChap() - 2 * DB.bal.kingdoms));
         ui::header(ch.name, sub); ui::resBar();
         Col acc = fromArr(rd.accent); if (ch.kind == 1) acc = lerpC(acc, C(210, 40, 90), 0.5f); for (int i = 0; i < STAGES_PER_REGION - 1; i++) { float x0, y0, x1, y1; nodePos(i, x0, y0); nodePos(i + 1, x1, y1); bool done = region * STAGES_PER_REGION + i < G.cleared; gfx.line(x0, y0, x1, y1, done ? alpha(acc, 220) : C(60, 60, 80, 200), 6); }
         for (int i = 0; i < STAGES_PER_REGION; i++) { float x, y; nodePos(i, x, y); int si = region * STAGES_PER_REGION + i; const StageDef& st = DB.stages[si]; bool clear = si < G.cleared, cur = si == G.cleared, lock = si > G.cleared; float r = (st.type == "boss" || st.type == "final") ? 26.f : (st.type == "mini" || st.type == "elite" ? 20.f : 16.f);
@@ -37,7 +37,7 @@ struct Campaign : Screen {
             if (i == sel) { gfx.rrectLine(x - r - 8, y - r - 8, r * 2 + 16, r * 2 + 16, 10, C(255, 255, 255), 3); } }
         // info panel
         int si = idx(); const StageDef& st = DB.stages[si]; Encounter e = E::campaign(si, G.teams[G.activeTeam]); float px = 60, py = 400, pw = 1160, ph = 270; ui::panel(px, py, pw, ph, acc);
-        gfx.textShadow(st.name, px + 24, py + 14, 32, ui::cGold); const char* tn = st.type == "boss" ? (st.kind == 0 ? "GEM GUARDIAN" : (st.kind == 1 ? "NIGHTMARE GUARDIAN" : "REALM GUARDIAN")) : (st.type == "final" ? "FINAL BOSS" : (st.type == "mini" ? "MINI-BOSS" : (st.type == "elite" ? "ELITE" : "Normal"))); gfx.text(tn, px + 24, py + 56, 21, st.type == "normal" ? ui::cDim : ui::cBad);
+        gfx.textShadow(st.name, px + 24, py + 14, 32, ui::cGold); const char* tn = st.type == "boss" ? (st.kind == 0 ? "GEM GUARDIAN" : (st.kind == 1 ? "NIGHTMARE BOSS" : "REALM GUARDIAN")) : (st.type == "final" ? "FINAL BOSS" : (st.type == "mini" ? "MINI-BOSS" : (st.type == "elite" ? "ELITE" : "Normal"))); gfx.text(tn, px + 24, py + 56, 21, st.type == "normal" ? ui::cDim : ui::cBad);
         bool cleared = si < G.cleared; gfx.text(cleared ? "Cleared" : (si == G.cleared ? "Next stage" : "Locked"), px + pw - 24, py + 18, 22, cleared ? ui::cGood : (si == G.cleared ? ui::cGold : ui::cDim), AL_RIGHT);
         float tp = e.teamPower, rp = e.recPower; gfx.text("Team Power", px + 24, py + 100, 20, ui::cDim); gfx.text(fmtNum(tp), px + 215, py + 100, 22, tp >= rp ? ui::cGood : ui::cBad); gfx.text("Recommended", px + 24, py + 132, 20, ui::cDim); gfx.text(fmtNum(rp), px + 215, py + 132, 22, ui::cText);
         ui::bar(px + 24, py + 168, 280, 14, rp > 0 ? (float)(tp / (rp * 1.5)) : 1, tp >= rp ? C(90, 220, 110) : C(230, 90, 90)); gfx.text(tp >= rp ? "Strong enough" : (tp >= rp * 0.75f ? "Risky" : "Too weak"), px + 24, py + 190, 19, tp >= rp ? ui::cGood : (tp >= rp * 0.75f ? ui::cGold : ui::cBad));
@@ -46,7 +46,7 @@ struct Campaign : Screen {
         double m = exp(DB.bal.idleGrowth * DB.bal.rewardStage(st.s)); gfx.text("Rewards", px + pw - 220, py + 100, 20, ui::cDim); ui::curIcon(C_GOLD, px + pw - 214, py + 144, 22); gfx.text(fmtNum(DB.bal.idleGold * m * 9 * st.gold * (cleared ? 0.4 : 1)), px + pw - 196, py + 132, 20, ui::cText); ui::curIcon(C_EXP, px + pw - 214, py + 176, 22); gfx.text(fmtNum(DB.bal.idleExp * m * 7 * st.exp * (cleared ? 0.4 : 1)), px + pw - 196, py + 164, 20, ui::cText);
         if (!cleared && si == G.cleared) { ui::curIcon(C_GEMS, px + pw - 214, py + 208, 22); gfx.text(strf("%d (first clear)", st.firstGems * 2), px + pw - 196, py + 196, 20, ui::cGood); }
         gfx.text(G.set.autoNext ? "Auto-advance: ON" : "Auto-advance: off", 60, 370, 18, G.set.autoNext ? ui::cGood : ui::cDim);
-        ui::hints({{B_A, "Battle"}, {B_X, "Team"}, {B_Y, "Auto-advance"}, {B_L, "Prev"}, {B_R, "Next chapter"}, {B_SELECT, "Story"}, {B_B, "Back"}});
+        ui::hints({{B_A, "Battle"}, {B_X, "Team"}, {B_Y, "Auto-advance"}, {B_L, "Prev"}, {B_R, "Next chapter"}, {B_SELECT, "Story"}, {B_B, "Back"}}); g_enemyTint = 0;
     }
 };
 }

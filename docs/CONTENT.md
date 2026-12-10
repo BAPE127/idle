@@ -1,0 +1,28 @@
+# Campaign structure and late-game content
+
+The campaign is one linear list of 400 stages (`data/stages.json`), grouped into 25 chapters of exactly
+16 stages (`data/chapters.json`). Progress is one counter (`G.cleared`), so old saves keep working: a save with
+160 stages cleared simply continues into Act II.
+
+| Act | Chapters | Stages | What it is |
+|---|---|---|---|
+| I - The Ten Kingdoms | 1-10 | 1-160 | The original campaign. Each guardian drops a Genesis Gem (permanent account bonus). |
+| II - The Nightmare Tide | 11-20 | 161-320 | The ten kingdoms again, corrupted: same enemies with a crimson tint, much stronger, with a rule-changing modifier on elites, mini-bosses and every guardian. No new gems; bigger rewards. |
+| III - The Outer Reaches | 21-25 | 321-400 | Five new realms (Unwritten Archive, Drowned Stars, First Fire, Mirror Court, Unmaker's Throne), 25 new enemies and 5 new guardians. Stage 400 is the final boss, Nihilos the Unmaker. |
+
+Other fighting areas: Tower (open-ended, deep floors now draw on Outer Reaches enemies), Endless Arena, Boss Hunts,
+Faction Trials, and five 60-level Dungeons (Forge of Embers, Vault of Relics, Armory of Ages and the new Crystal Sanctum
+for awakening crystals/ascension stones and Essence Wells for faction essence).
+
+## Difficulty and economy past stage 160
+
+* Enemy strength is `exp(stage_k * min(s,159)) * diffAt(s)`; the knots in `balance.json` (`stage_knots`) carry the
+  growth past stage 159 (`Balance::stageMul`). Enemy speed/level/accuracy/resist use the flattened `statStage`,
+  and gold/exp/idle growth uses `rewardStage` (25% slope after stage 159), otherwise late stages would pay out
+  exponentially.
+* The Act II/III knots are fitted with `./build/balance fitext`: it builds a fixed Mythic team (no gear, no
+  artifacts) at each prestige tier and sets the knots so that tier N tops out at a chosen stage. Check with
+  `./build/balance ceiling`. In the current data a prestige-0 Mythic team (ascension 12, awakened) reaches about
+  stage 230, tier 2 about 300, tier 4 about 345 and tier 8 about 390; only a prestige-10 team clears the final boss
+  with these (gear, artifacts and gems come on top). So the long loop is: push, prestige, rebuild, push further.
+* These figures come from simulation only. Real play time has not been measured.

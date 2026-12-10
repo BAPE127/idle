@@ -41,7 +41,7 @@ static void randomFormation(BattleSetup& s, Rng& r, int count, int maxRegion, do
 
 static void applyMod(const std::string& id, Encounter& e);
 Encounter campaign(int si, const TeamSave& t) {
-    Encounter e; e.kind = EK_CAMPAIGN; e.id = si; const StageDef& st = DB.stages[si]; e.region = st.region; e.title = st.name; e.subtitle = DB.regions[st.region].name;
+    Encounter e; e.kind = EK_CAMPAIGN; e.id = si; const StageDef& st = DB.stages[si]; e.region = st.region; e.title = st.name; e.subtitle = DB.chapters[st.chapter].name; e.nightmare = st.kind == 1;
     BattleSetup& s = e.setup; s.seed = 1000 + si * 7 + G.stat("battles_won"); addHeroes(s, t);
     for (auto& r : st.ent) s.units.push_back(enemyUnit(DB.enemies[r.enemy], r.slot, st.s + (st.type == "elite" ? 1 : 0), r.mult, st.tier, st.type == "elite"));
     applyMod(st.mod, e); finalize(e, t, st.mod.empty() ? 0.8 : 1.04); return e;   // rule-carrying guardians: recommended power is where they win ~90%
@@ -55,8 +55,8 @@ static void applyMod(const std::string& id, Encounter& e) {   // stage / hunt mo
 }
 int towerMod(int floor) { if (floor % 5 != 0) return 0; int k = (floor / 5) % ((int)DB.towerMods.size() - 1); return 1 + k; }
 Encounter tower(int f, const TeamSave& t) {
-    Encounter e; e.kind = EK_TOWER; e.id = f; e.level = f; e.title = strf("Tower of Eternity - Floor %d", f); e.region = clampv(f / 20, 0, 9);
-    double sEq = 8 + f * 0.55; BattleSetup& s = e.setup; s.seed = 5000 + f; Rng r(s.seed); int maxReg = clampv((int)(sEq / STAGES_PER_REGION), 0, 9);
+    Encounter e; e.kind = EK_TOWER; e.id = f; e.level = f; e.title = strf("Tower of Eternity - Floor %d", f); e.region = clampv(f / 20, 0, (int)DB.regions.size() - 1);
+    double sEq = 8 + f * 0.55; BattleSetup& s = e.setup; s.seed = 5000 + f; Rng r(s.seed); int maxReg = clampv((int)(sEq / STAGES_PER_REGION), 0, (int)DB.regions.size() - 1);
     addHeroes(s, t); int tier = clampv(f / 12, 1, 3); bool boss = f % 10 == 0;
     if (boss) { s.units.push_back(enemyUnit(DB.enemies[DB.regions[maxReg].bossIdx], 1, sEq - 4, 1.0f, 3, false)); for (int i = 0; i < 2; i++) s.units.push_back(enemyUnit(pick(r, maxReg, i == 0 ? 0 : 1), i == 0 ? 0 : 2 + i, sEq, 1.0f, tier, false)); e.subtitle = "Guardian Floor"; }
     else randomFormation(s, r, f < 5 ? 3 : (f < 15 ? 4 : 5), maxReg, sEq, tier, 1.0f, false);
@@ -66,9 +66,9 @@ Encounter tower(int f, const TeamSave& t) {
     finalize(e, t); return e;
 }
 Encounter arena(int w, const TeamSave& t, const std::vector<double>* carry) {
-    Encounter e; e.kind = EK_ARENA; e.id = w; e.level = w; e.title = strf("Endless Arena - Wave %d", w); e.region = clampv(w / 20, 0, 9);
+    Encounter e; e.kind = EK_ARENA; e.id = w; e.level = w; e.title = strf("Endless Arena - Wave %d", w); e.region = clampv(w / 20, 0, (int)DB.regions.size() - 1);
     double sEq = 4 + w * 0.8; BattleSetup& s = e.setup; s.seed = 9000 + w * 31 + G.stat("arena_kills"); Rng r(s.seed); addHeroes(s, t);
-    int maxReg = clampv((int)(sEq / STAGES_PER_REGION), 0, 9); randomFormation(s, r, w < 3 ? 3 : (w < 8 ? 4 : 5), maxReg, sEq, clampv(w / 6, 1, 3), 1.0f, w % 5 == 0);
+    int maxReg = clampv((int)(sEq / STAGES_PER_REGION), 0, (int)DB.regions.size() - 1); randomFormation(s, r, w < 3 ? 3 : (w < 8 ? 4 : 5), maxReg, sEq, clampv(w / 6, 1, 3), 1.0f, w % 5 == 0);
     if (carry) for (auto& u : s.units) if (u.side == 0 && u.slot < (int)carry->size()) u.mods[M_START_ENERGY] += 20;
     finalize(e, t); e.carry = carry ? *carry : std::vector<double>(); return e;
 }
@@ -94,8 +94,8 @@ Encounter trial(int ti) {
     finalize(e, t); if (have < d.need) { e.valid = false; e.whyInvalid = strf("Requires %d %s heroes (you have %d).", d.need, DB.factions[d.facIdx].shortName.c_str(), have); } return e;
 }
 Encounter dungeon(int di, int lv, const TeamSave& t) {
-    Encounter e; e.kind = EK_DUNGEON; e.id = di * 100 + lv; e.level = lv; e.title = strf("%s - Level %d", DB.dungeons[di].name.c_str(), lv); e.subtitle = DB.dungeons[di].desc; e.region = clampv(lv / 5, 0, 7);
-    BattleSetup& s = e.setup; s.seed = 4000 + di * 100 + lv; Rng r(s.seed); addHeroes(s, t); double sEq = 6 + lv * 3.2 + di * 4; randomFormation(s, r, lv < 5 ? 3 : (lv < 12 ? 4 : 5), clampv((int)(sEq / STAGES_PER_REGION), 0, 9), sEq, clampv(lv / 8 + 1, 1, 3), 1.0f, lv % 10 == 0);
+    Encounter e; e.kind = EK_DUNGEON; e.id = di * 100 + lv; e.level = lv; e.title = strf("%s - Level %d", DB.dungeons[di].name.c_str(), lv); e.subtitle = DB.dungeons[di].desc; e.region = clampv(lv / 5, 0, (int)DB.regions.size() - 1);
+    BattleSetup& s = e.setup; s.seed = 4000 + di * 100 + lv; Rng r(s.seed); addHeroes(s, t); double sEq = 6 + lv * 3.2 + di * 4; randomFormation(s, r, lv < 5 ? 3 : (lv < 12 ? 4 : 5), clampv((int)(sEq / STAGES_PER_REGION), 0, (int)DB.regions.size() - 1), sEq, clampv(lv / 8 + 1, 1, 3), 1.0f, lv % 10 == 0);
     finalize(e, t); return e;
 }
 
@@ -105,9 +105,11 @@ int arenaTries() { return std::max(0, 3 - G.daily["try_arena"]); }
 
 static std::map<std::string, i64>& R_(Outcome& o) { return o.rw.res; }
 static void dungeonRewards(Outcome& o, int di, int lv, Rng& rng) {
-    double m = exp(DB.bal.idleGrowth * (6 + lv * 3.2 + di * 4)); const std::string& t = DB.dungeons[di].reward;
+    double m = exp(DB.bal.idleGrowth * DB.bal.rewardStage(6 + lv * 3.2 + di * 4)); const std::string& t = DB.dungeons[di].reward;
     if (t == "ore") { R_(o)["ore"] += (i64)(25 * (1 + lv * 0.6)); R_(o)["gold"] += (i64)(DB.bal.idleGold * m * 6); }
     else if (t == "equip") { R_(o)["ore"] += (i64)(8 * (1 + lv * 0.3)); int n = 1 + lv / 8; for (int i = 0; i < n; i++) { int r = rng.chance(0.5) ? std::min(6, 2 + lv / 8) : std::min(6, 1 + lv / 10); o.rw.items.push_back(rollItem(rng, r)); } }
+    else if (t == "crystals") { R_(o)["crystals"] += 1 + lv / 10; R_(o)["stones"] += 3 + lv / 3; R_(o)["gold"] += (i64)(DB.bal.idleGold * m * 4); }
+    else if (t == "essence") { for (int k = 0; k < 2; k++) R_(o)[CUR_KEYS[C_ESS0 + rng.range(NUM_ESS)]] += 2 + lv / 5; R_(o)["exp"] += (i64)(DB.bal.idleExp * m * 4); }
     else { R_(o)["ore"] += (i64)(14 * (1 + lv * 0.4)); R_(o)["tok_equip"] += 1 + lv / 10; if (rng.chance(0.25 + lv * 0.01)) R_(o)["tok_equip_adv"] += 1; o.rw.items.push_back(rollItem(rng, std::min(6, 1 + lv / 6))); }
 }
 Outcome sweepDungeon(int di, int lv) {

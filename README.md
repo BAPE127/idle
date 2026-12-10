@@ -16,7 +16,7 @@ kingdom's corrupted guardian and carry the ten gems home. Each recovered gem gra
 
 ## Content
 120 heroes (8 classes, 11 factions - ten kingdoms and the Pantheon, 7 rarities, 6 elements), 50 enemies, 15 bosses, 208 equipment pieces (100+ weapons, 100+ armor/accessories),
-10 kingdoms of 16 stages each (160 campaign stages); Tower, Endless Arena, Boss Hunts, Faction Trials, Equipment Dungeons, Daily Challenges.
+A 400-stage campaign in three acts (25 chapters of 16 stages): Act I the ten kingdoms (160 stages), Act II the Nightmare Tide (the ten kingdoms again, corrupted, 160 stages) and Act III the Outer Reaches (five new realms, 80 stages); plus Tower, Endless Arena, Boss Hunts, Faction Trials, five Dungeons (60 levels each) and Daily Challenges. See docs/CONTENT.md.
 5 hero summon pools, 4 equipment pools (pity, 10-pull guarantees, odds screen, history, duplicate conversion).
 Turn-based battles (speed turn meter, 4 abilities + passive per hero, 31 status effects, elements, boss phases; manual or auto, 1x/2x/3x, animation skip), offline rewards (12 h cap, welcome-back screen), level / ascension / awakening / prestige ("Eternity Perks").
 

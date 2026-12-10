@@ -5,6 +5,7 @@
 #include "../game/encounter.h"
 #include "../game/summon.h"
 #include "drawchar.h"
+extern float g_enemyTint;   // crimson Nightmare tint for enemy sprites (defined in sprite.cpp)
 #include <functional>
 
 struct Screen {

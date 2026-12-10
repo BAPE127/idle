@@ -400,7 +400,7 @@ struct BattleScreen : Screen {
             else if (autoMode) ui::hints({{B_A, "Skip turn anim"}, {B_Y, "Speed"}, {B_R, "Fast"}, {B_START, "Manual"}, {B_L, "Skip battle"}, {B_SELECT, "Cinematics"}}); else ui::hints({{B_A, "Skip turn anim"}, {B_Y, "Speed"}, {B_R, "Fast"}, {B_START, "Auto"}, {B_SELECT, "Cinematics"}}); }
     }
     void draw() override {
-        double t0 = SDL_GetPerformanceCounter(); drawWorld(); drawHud(); if (showResult) drawResult(); { float ms = (float)((SDL_GetPerformanceCounter() - t0) * 1000.0 / SDL_GetPerformanceFrequency()); perfDraw = perfDraw * 0.95f + 0.05f * ms; g_perf.add(1, ms); } }
+        double t0 = SDL_GetPerformanceCounter(); g_enemyTint = enc.nightmare ? 1.f : 0.f; drawWorld(); g_enemyTint = 0; drawHud(); if (showResult) drawResult(); { float ms = (float)((SDL_GetPerformanceCounter() - t0) * 1000.0 / SDL_GetPerformanceFrequency()); perfDraw = perfDraw * 0.95f + 0.05f * ms; g_perf.add(1, ms); } }
     void drawResult() {
         gfx.rect(0, 0, SCR_W, SCR_H, C(0, 0, 0, 150)); bool win = b.heroWin; float w = 780, h = win ? 400 : 560, x = (SCR_W - w) / 2, y = win ? 120 : 60; ui::panel(x, y, w, h, win ? ui::cGold : ui::cBad);
         ui::bigText(win ? "VICTORY" : (b.timedOut ? "TIME UP" : "DEFEAT"), SCR_W / 2.f, y + 14, 60, win ? ui::cGold : ui::cBad); float yy = y + 90;

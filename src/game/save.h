@@ -27,7 +27,7 @@ struct SaveData {
     std::map<std::string, std::vector<int>> pity; std::deque<HistEntry> history;
     int towerFloor = 1, towerBest = 0, arenaBest = 0; i64 arenaKills = 0; std::vector<std::string> arenaTeam;
     std::map<std::string, int> arts;   // owned artifacts: id -> level (1-5)
-    std::vector<int> huntTier; std::set<std::string> trialsDone; int dungeonDone[3] = {0, 0, 0};
+    std::vector<int> huntTier; std::set<std::string> trialsDone; int dungeonDone[8] = {0, 0, 0, 0, 0, 0, 0, 0};
     int dayKeyV = 0, loginStreak = 0, lastLoginDay = 0, loginClaimedDay = 0;
     std::map<std::string, int> daily; std::set<std::string> dailyClaimed;
     std::map<std::string, i64> stats; std::set<std::string> achClaimed; std::map<std::string, int> perks;

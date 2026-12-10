@@ -253,8 +253,8 @@ for e in enemies: by_role.setdefault((e["region"]), []).append(e)
 # Difficulty knots: [stage, enemy-strength multiplier]; linear interpolation. Stages 0-159 (Act I) tuned with `balance curve`;
 # 160-399 (Act II Nightmare Tide, Act III Outer Reaches) tuned against the max-power ceiling (`balance ceiling`).
 STAGE_KNOTS = [[0, 1.06], [8, 1.26], [16, 1.56], [24, 1.92], [32, 2.19], [40, 2.32], [48, 2.35], [56, 2.29], [64, 2.08], [72, 1.79], [80, 1.64], [88, 1.75], [96, 1.92], [104, 2.07], [112, 2.15], [120, 2.21], [128, 2.44], [136, 2.71], [144, 2.69], [152, 2.39], [159, 2.04]]
-EXT_KNOTS = [[s, round(2.04 * (1.0 + 0.020 * (s - 159)), 3)] for s in range(167, 400, 8)] + [[399, round(2.04 * (1.0 + 0.020 * 240), 3)]]
-STAGE_KNOTS = STAGE_KNOTS + [k for k in EXT_KNOTS if k[0] > 159]
+EXT_KNOTS = [[167, 2.587], [175, 3.280], [183, 4.159], [191, 5.274], [199, 6.688], [207, 7.373], [215, 7.967], [223, 8.609], [231, 9.303], [239, 10.095], [247, 11.279], [255, 12.603], [263, 14.083], [271, 15.608], [279, 16.337], [287, 17.100], [295, 17.898], [303, 18.960], [311, 21.848], [319, 25.176], [327, 29.011], [335, 33.097], [343, 35.205], [351, 37.405], [359, 39.439], [367, 41.889], [375, 46.823], [383, 54.490], [391, 67.820], [399, 84.411]]
+STAGE_KNOTS = STAGE_KNOTS + EXT_KNOTS   # fitted with `balance fitext`: a Mythic team (no gear) at prestige tier t tops out at the chosen stage
 GUARD_MODS = ["", "mortal", "glass", "armored", "slow", "purge", "ward", "haste", "dread", "narrow"]   # one per kingdom guardian
 NM_GUARD_MODS = ["dread", "purge", "haste", "ward", "narrow", "mortal", "glass", "slow", "armored", "purge"]   # Nightmare Tide guardians
 NM_ELITE_MODS = ["", "mortal", "armored", "haste", "purge", "glass"]
@@ -402,9 +402,11 @@ for f in FACTIONS:
     for lv in range(1, 11):
         trials.append(dict(id=f"ft_{f['id']}_{lv}", faction=f["id"], lv=lv, name=f"{f['short']} Trial {lv}",
             need=3 if lv < 6 else 4, rewards=dict(ess=3 + lv * 2, gold=1500 * lv, stones=lv // 2)))
-dungeons = [dict(id="forge_embers",name="Forge of Embers",desc="Enhancement ore and gold.",levels=30,reward="ore"),
- dict(id="vault_relics",name="Vault of Relics",desc="Rare equipment drops.",levels=30,reward="equip"),
- dict(id="armory_ages",name="Armory of Ages",desc="High-tier gear and equipment tokens.",levels=30,reward="mixed")]
+dungeons = [dict(id="forge_embers",name="Forge of Embers",desc="Enhancement ore and gold.",levels=60,reward="ore"),
+ dict(id="vault_relics",name="Vault of Relics",desc="Rare equipment drops.",levels=60,reward="equip"),
+ dict(id="armory_ages",name="Armory of Ages",desc="High-tier gear and equipment tokens.",levels=60,reward="mixed"),
+ dict(id="crystal_sanctum",name="Crystal Sanctum",desc="Awakening crystals and ascension stones.",levels=60,reward="crystals"),
+ dict(id="essence_wells",name="Essence Wells",desc="Faction essence for ascension, plus experience.",levels=60,reward="essence")]
 daily_tasks = [dict(id="d_win",desc="Win 5 campaign battles",stat="battles_won",n=5,reward=dict(gold=20000,exp=8000)),
  dict(id="d_win2",desc="Win 10 battles of any kind",stat="battles_won",n=10,reward=dict(gems=60)),
  dict(id="d_lvl",desc="Level up heroes 5 times",stat="level_ups",n=5,reward=dict(exp=15000,gold=15000)),

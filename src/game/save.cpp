@@ -41,7 +41,7 @@ std::string toJson(const SaveData& s) {
     json pity = json::object(); for (auto& p : s.pity) pity[p.first] = p.second; d["pity"] = pity;
     json hist = json::array(); for (auto& h : s.history) hist.push_back({h.pool, h.kind, h.id, h.rarity, h.dupe ? 1 : 0, h.ts}); d["hist"] = hist;
     d["tower"] = {s.towerFloor, s.towerBest}; d["arena"] = {s.arenaBest, s.arenaKills}; d["arenaTeam"] = s.arenaTeam; d["huntTier"] = s.huntTier; d["arts"] = s.arts;
-    d["trials"] = s.trialsDone; d["dungeon"] = std::vector<int>(s.dungeonDone, s.dungeonDone + 3);
+    d["trials"] = s.trialsDone; d["dungeon"] = std::vector<int>(s.dungeonDone, s.dungeonDone + 8);
     d["day"] = {s.dayKeyV, s.loginStreak, s.lastLoginDay, s.loginClaimedDay}; d["daily"] = modsJ(s.daily); d["dailyClaimed"] = s.dailyClaimed;
     json st = json::object(); for (auto& p : s.stats) st[p.first] = p.second; d["stats"] = st; d["ach"] = s.achClaimed; d["perks"] = modsJ(s.perks); d["flags"] = s.flags;
     d["set"] = {s.set.music, s.set.sfx, s.set.speed, s.set.autoConvert, s.set.showFps, s.set.skipFx, s.set.autoSkip, s.set.swapAB, s.set.autoNext, s.set.manualBattle, s.set.animSkip};
@@ -77,7 +77,7 @@ bool fromJson(const std::string& text, SaveData& s, std::string& err) {
         s.towerFloor = d["tower"][0]; s.towerBest = d["tower"][1]; s.arenaBest = d["arena"][0]; s.arenaKills = d["arena"][1]; s.arenaTeam = d["arenaTeam"].get<std::vector<std::string>>(); for (auto& id : s.arenaTeam) id = mapId(id);
         if (d.contains("arts")) for (auto it = d["arts"].begin(); it != d["arts"].end(); ++it) if (DB.artIdx.count(it.key())) s.arts[it.key()] = clampv(it.value().get<int>(), 1, 5);
         s.huntTier = d["huntTier"].get<std::vector<int>>(); s.huntTier.resize(DB.hunts.size(), 1); s.trialsDone = d["trials"].get<std::set<std::string>>();
-        for (int i = 0; i < 3; i++) s.dungeonDone[i] = d["dungeon"][i];
+        for (int i = 0; i < 8 && i < (int)d["dungeon"].size(); i++) s.dungeonDone[i] = d["dungeon"][i];
         s.dayKeyV = d["day"][0]; s.loginStreak = d["day"][1]; s.lastLoginDay = d["day"][2]; s.loginClaimedDay = d["day"][3];
         for (auto it = d["daily"].begin(); it != d["daily"].end(); ++it) s.daily[it.key()] = it.value(); s.dailyClaimed = d["dailyClaimed"].get<std::set<std::string>>();
         for (auto it = d["stats"].begin(); it != d["stats"].end(); ++it) s.stats[it.key()] = it.value(); s.achClaimed = d["ach"].get<std::set<std::string>>();

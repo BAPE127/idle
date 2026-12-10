@@ -1,9 +1,11 @@
 // Balance probe: win rate / duration of the active team at given levels vs campaign stages.
 #include "game/encounter.h"
-int econ(); int curve(); int calib(double K); int bosses(double K); int bossdbg(int stage, double ratio);
+int econ(); int curve(); int ceiling(); int fitExt(); int calib(double K); int bosses(double K); int bossdbg(int stage, double ratio);
 int main(int argc, char** argv) {
     if (argc > 1 && std::string(argv[1]) == "econ") return econ();
     if (argc > 1 && std::string(argv[1]) == "curve") return curve();
+    if (argc > 1 && std::string(argv[1]) == "ceiling") return ceiling();
+    if (argc > 1 && std::string(argv[1]) == "fitext") return fitExt();
     if (argc > 3 && std::string(argv[1]) == "bossdbg") return bossdbg(atoi(argv[2]), atof(argv[3]));
     if (argc > 1 && std::string(argv[1]) == "bosses") return bosses(argc > 2 ? atof(argv[2]) : 1.0);
     if (argc > 1 && std::string(argv[1]) == "calib") return calib(argc > 2 ? atof(argv[2]) : 1.0);
@@ -93,4 +95,36 @@ int curve() {
         knots.push_back(exp(ls / n)); double target = 1 + (mx - 1) * pow(c / 159.0, pw); printf("%4d: level %6.1f (target %5.0f)  diff now %.2f -> %.2f\n", c + 1, ll / n, target, DB.bal.diffAt(c), knots.back()); }
     printf("STAGE_DIFF = ["); for (size_t i = 0; i < knots.size(); i++) printf("%s%.2f", i ? ", " : "", knots[i]); puts("]");
     return 0;
+}
+
+// ceiling: the furthest campaign stage a fixed Mythic team (GUA, CLR, MAG, RNG, WAR) beats at each prestige tier -- asc 12, awakened x3, level at cap, no gear/artifacts/perks (conservative).
+// env CEIL_RAR picks the hero rarity (default 5), CEIL_ASC the ascension (default 12), CEIL_N seeds per stage (default 8, need N-1).
+static void setMaxTeam(int tier, int rar, int asc) {
+    int want[5] = {1, 5, 4, 3, 0}; int chosen[5]; for (int k = 0; k < 5; k++) { chosen[k] = -1; for (auto& h : DB.heroes) if (h.rarity == rar && h.c == want[k]) { bool used = false; for (int j = 0; j < k; j++) if (chosen[j] == h.idx) used = true; if (!used) { chosen[k] = h.idx; break; } } }
+    for (int k = 0; k < 5; k++) { if (chosen[k] < 0) { for (auto& h : DB.heroes) if (h.rarity == rar) { bool used = false; for (int j = 0; j < k; j++) if (chosen[j] == h.idx) used = true; if (!used) { chosen[k] = h.idx; break; } } }
+        HeroState& hs = G.heroes[chosen[k]]; hs.owned = true; hs.asc = asc; hs.awaken = asc >= 12 ? 3 : 0; hs.prestige = tier; hs.level = R::levelCap(hs, DB.heroes[chosen[k]]); G.teams[0].slot[k] = chosen[k]; }
+}
+int ceiling() {
+    std::string err; if (!DB.load("data", err)) { puts(err.c_str()); return 1; } G.init(); const char* t = getenv("CEIL_RAR"); int rar = t ? atoi(t) : 5; const char* ta = getenv("CEIL_ASC"); int asc = ta ? atoi(ta) : 12; const char* tn = getenv("CEIL_N"); int N = tn ? atoi(tn) : 8;
+    int total = (int)DB.stages.size(); printf("tier  hero lv  team power   furthest stage beaten (%d/%d seeds)   (stage %d = start of Act II, %d = Act III)\n", N - 1, N, 161, 321);
+    for (int tier : {0, 1, 2, 3, 4, 5, 6, 8, 10}) { setMaxTeam(tier, rar, asc); int lo = 0, hi = total - 1, best = -1;
+        while (lo <= hi) { int mid = (lo + hi) / 2; if (beats(mid, N, N - 1)) { best = mid; lo = mid + 1; } else hi = mid - 1; }
+        printf("%4d  %6d  %10.0f   %d\n", tier, G.heroes[G.teams[0].slot[0]].level, R::teamPower(G.teams[0]), best + 1); fflush(stdout); }
+    return 0;
+}
+
+// fitext: sets the Act II/III difficulty knots so the fixed Mythic team at each prestige tier tops out at a chosen stage.
+// Prints EXT anchors and a ready-to-paste STAGE_KNOTS tail. env FIT_SAFETY (default 0.93) shrinks the found factor so the bare team wins comfortably.
+int fitExt() {
+    std::string err; if (!DB.load("data", err)) { puts(err.c_str()); return 1; } G.init(); const char* tsf = getenv("FIT_SAFETY"); double safety = tsf ? atof(tsf) : 0.93;
+    struct A { int tier, target; } anchors[] = {{0, 200}, {1, 240}, {2, 275}, {3, 305}, {4, 335}, {5, 355}, {6, 370}, {8, 380}, {10, 398}};
+    auto pickNormal = [&](int s0) { for (int d = 0; d < 16; d++) for (int sgn : {1, -1}) { int s = s0 + sgn * d; if (s > 0 && s < (int)DB.stages.size() && DB.stages[s].type == "normal" && DB.stages[s].mod.empty() && DB.stages[s].n > 8) return s; } return s0; };
+    std::vector<std::pair<double, double>> orig = DB.bal.knots; std::vector<std::pair<int, double>> res;
+    for (auto& a : anchors) { setMaxTeam(a.tier, 5, 12); int s = pickNormal(a.target - 1); double lo = 0.02, hi = 40; for (int it = 0; it < 14; it++) { double mid = sqrt(lo * hi); DB.bal.knots = orig; for (auto& k : DB.bal.knots) k.second *= mid; if (beats(s, 8, 7)) lo = mid; else hi = mid; }
+        DB.bal.knots = orig; double d0 = DB.bal.diffAt(s), f = lo * safety, dn = d0 * f; res.push_back({s, dn}); printf("tier %2d  stage %3d  old diff %7.2f  factor %6.3f -> new diff %7.2f\n", a.tier, s + 1, d0, f, dn); fflush(stdout); }
+    // log-linear interpolation between anchors (159 keeps its Act I value), then extrapolate past the last anchor
+    std::vector<std::pair<int, double>> pts; pts.push_back({159, orig.back().second > 0 ? 2.04 : 2.04}); for (auto& r : res) pts.push_back(r);
+    for (size_t i = 1; i < pts.size(); i++) if (pts[i].second < pts[i - 1].second * 1.02) pts[i].second = pts[i - 1].second * 1.02;   // keep it monotone
+    printf("EXT_KNOTS = ["); bool first = true; for (int st = 167; st < 400; st += 8) { int sp = std::min(st, 399); size_t j = 1; while (j + 1 < pts.size() && pts[j].first < sp) j++; double x0 = pts[j - 1].first, x1 = pts[j].first, y0 = log(pts[j - 1].second), y1 = log(pts[j].second); double v = exp(y0 + (y1 - y0) * (sp - x0) / std::max(1.0, x1 - x0)); printf("%s[%d, %.3f]", first ? "" : ", ", sp, v); first = false; }
+    puts("]"); return 0;
 }
