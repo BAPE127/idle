@@ -20,3 +20,10 @@
 * Balance is simulation-tuned only.
 * **Artifacts, healer roles and battle modifiers** (`docs/ARTIFACTS.md`): the 43 artifacts are hand-designed but their numbers were never balance-simulated individually; the modifier-carrying guardians are simulation-tuned only (Zahar-Kesh and Nightveil are the hardest); artifact passives use the generic passive animation (a text popup), not individual effects.
 * Old saves keep working: owned artifacts and equipped artifacts are new save fields that default to empty. The previous gear slot named "Artifact" is now called "Trinket".
+
+## Summon presentation
+
+The summon sequence (charge-up orb that shows the rarity colours of a 10-pull, unfolding card with
+rarity banner, particles, hit-stop on Epic and above, and a flying-in results grid) is all
+procedural 2D drawing and sound reuse -- no new art or audio files. Frame rate on the TrimUI has not been
+measured; the particle count is capped at 240.
