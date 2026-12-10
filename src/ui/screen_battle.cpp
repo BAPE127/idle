@@ -293,7 +293,7 @@ struct BattleScreen : Screen {
             if (!u.summoned) { ui::bar(bx, by + 10, bw, 4, clampv((float)(u.tm / 100.0), 0.f, 1.f), C(255, 255, 255, 200), C(0, 0, 0, 120)); if (u.side == 0) ui::bar(bx, by + 16, bw, 4, (float)(u.energy / 100.0), u.energy >= 100 ? C(255, 220, 70) : C(90, 150, 255)); } }
         // status icons (one per kind, with remaining turns)
         float iy = y - (u.boss ? 330.f : 176.f) * s * (u.summoned ? 0.45f : 1.f), ix = x - (u.boss ? 60.f : 40.f); int shownN = 0; bool seen[EF_COUNT] = {false};
-        for (auto& e : u.fx) { if (seen[e.kind] || shownN >= 6) continue; seen[e.kind] = true; shownN++; Col c = effCol(e.kind); gfx.rrect(ix, iy, 24, 17, 3, alpha(c, 235)); gfx.text(EFF_CODE[e.kind], ix + 12, iy - 1, 13, C(10, 10, 20), AL_CENTER); gfx.text(strf("%d", e.turns), ix + 22, iy + 8, 11, C(255, 255, 255), AL_RIGHT); ix += 26; }
+        for (auto& e : u.fx) { if (seen[e.kind] || shownN >= 6) continue; seen[e.kind] = true; shownN++; Col c = effCol(e.kind); gfx.rrect(ix, iy, 24, 17, 3, alpha(c, 235)); gfx.text(EFF_CODE[e.kind], ix + 2, iy + 0, 12, C(10, 10, 20)); gfx.text(strf("%d", e.turns), ix + 23, iy + 3, 11, C(255, 255, 255), AL_RIGHT); ix += 26; }
         if (telegraphing(u)) { float pr = 0.5f + 0.5f * sinf(app.time * 14); gfx.text("!", x, iy - 40, 46 + 6 * pr, C(255, 70, 50), AL_CENTER); }
         if (!u.summoned) drawElemIcon(u.elem, x - bw / 2 - 10, by + 4, 8);
     }
