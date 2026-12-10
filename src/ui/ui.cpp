@@ -126,11 +126,14 @@ struct RewardPopup : Screen {
     std::string title; R::Reward rw; std::vector<std::string> extra; std::function<void()> cb; bool overlay() const override { return true; }
     void enter() override { Audio::play(SFX_WIN); }
     void update(float) override { if (age > 0.25f && (input.pressed(B_A) || input.pressed(B_B))) { Audio::play(SFX_OK); done = true; if (cb) cb(); } }
-    void draw() override {
-        gfx.rect(0, 0, SCR_W, SCR_H, C(0, 0, 0, 170)); int rows = (int)rw.res.size() + (rw.items.empty() ? 0 : 1) + (int)extra.size(); float w = 640, h = 150 + rows * 36, x = (SCR_W - w) / 2, y = (SCR_H - h) / 2;
-        ui::panel(x, y, w, h); ui::bigText(title, SCR_W / 2.f, y + 14, 38, ui::cGold); float yy = y + 76; for (auto& l : extra) { gfx.text(l, SCR_W / 2.f, yy, 22, ui::cGood, AL_CENTER); yy += 36; }
-        for (auto& p : rw.res) { int c = curByName(p.first); if (c < 0) continue; ui::curIcon(c, x + 120, yy + 14, 28); gfx.text(CUR_NAMES[c], x + 150, yy, 22, ui::cText); gfx.text("+" + fmtNum((double)p.second), x + w - 100, yy, 22, ui::cGold, AL_RIGHT); yy += 36; }
-        if (!rw.items.empty()) { int best = 0; for (int i : rw.items) best = std::max(best, DB.items[i].r); gfx.text(strf("%d equipment drop%s", (int)rw.items.size(), rw.items.size() > 1 ? "s" : ""), x + 150, yy, 22, ui::rar(best)); yy += 36; }
+    void draw() override {   // long lists (idle collects pay up to ~20 kinds) flow into two columns so the popup always fits
+        gfx.rect(0, 0, SCR_W, SCR_H, C(0, 0, 0, 170)); struct E { int c; std::string v; int item; Col col; }; std::vector<E> es;
+        for (auto& p : rw.res) { int c = curByName(p.first); if (c >= 0) es.push_back({c, "+" + fmtNum((double)p.second), 0, ui::cGold}); }
+        if (!rw.items.empty()) { int best = 0; for (int i : rw.items) best = std::max(best, DB.items[i].r); es.push_back({-1, strf("%d equipment drop%s", (int)rw.items.size(), rw.items.size() > 1 ? "s" : ""), 1, ui::rar(best)}); }
+        int cols = es.size() > 7 ? 2 : 1, per = ((int)es.size() + cols - 1) / cols; float rowH = es.size() > 7 ? 32.f : 36.f, w = cols == 2 ? 940.f : 640.f, h = 100 + extra.size() * 34 + per * rowH + 60, x = (SCR_W - w) / 2, y = std::max(8.f, (SCR_H - h) / 2);
+        ui::panel(x, y, w, h); ui::bigText(title, SCR_W / 2.f, y + 14, 38, ui::cGold); float yy = y + 70; for (auto& l : extra) { gfx.text(l, SCR_W / 2.f, yy, 22, ui::cGood, AL_CENTER); yy += 34; }
+        float colW = (w - 60) / cols; for (size_t k = 0; k < es.size(); k++) { int cc = (int)k / per, rr = (int)k % per; float cx = x + 30 + cc * colW, ry = yy + rr * rowH; auto& e = es[k];
+            if (e.c >= 0) { ui::curIcon(e.c, cx + 20, ry + 13, 26); gfx.text(CUR_NAMES[e.c], cx + 46, ry, 21, ui::cText); gfx.text(e.v, cx + colW - 24, ry, 21, e.col, AL_RIGHT); } else gfx.text(e.v, cx + 46, ry, 21, e.col); }
         ui::glyph(B_A, SCR_W / 2.f - 50, y + h - 26, 12); gfx.text("Collect", SCR_W / 2.f - 30, y + h - 37, 21, ui::cText);
     }
 };
