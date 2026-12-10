@@ -27,3 +27,9 @@ save/quit/relaunch -> offline reward after suspend. Env switches: `ED_PERF=1` (f
   lines than the battle command panel (770 px, size 14, 4 lines) or inspect panel (3 lines) allows.
 - Dev env vars: `ED_OWNALL` (all heroes/artifacts), `ED_DEVLV` (team level 300), `ED_DEVART` (equip
   artifacts). Script tokens are comma separated: `W30,A,Sshot`.
+
+## Balance tool modes for the 400-stage campaign
+
+`./build/balance ceiling` prints the furthest stage a fixed Mythic team (no gear, no artifacts) beats at each prestige tier;
+`fitext` re-fits the Act II/III difficulty knots to the target ceilings; `guardtiers` lists the prestige tier needed to beat
+each guardian versus the stages just before it. All are simulation only; none replaces play-testing.
