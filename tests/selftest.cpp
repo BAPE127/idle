@@ -14,7 +14,7 @@ int main(int argc, char** argv) {
     SECTION("content counts");
     int weapons = 0, armor = 0; for (auto& i : DB.items) (i.slot <= SL_OFF ? weapons : armor)++;
     printf("  heroes=%zu enemies=%zu bosses=%d weapons=%d armor/acc=%d stages=%zu pools=%zu\n", DB.heroes.size(), DB.enemies.size() - 15, 15, weapons, armor, DB.stages.size(), DB.pools.size());
-    CHECK(DB.heroes.size() >= 100, "need 100 heroes"); CHECK(weapons >= 100 && armor >= 100, "items"); CHECK(DB.stages.size() == 160, "stages");
+    CHECK(DB.heroes.size() >= 100, "need 100 heroes"); CHECK(weapons >= 100 && armor >= 100, "items"); CHECK(DB.stages.size() == 400 && DB.chapters.size() == 25, "stages");
     int bosses = 0; for (auto& e : DB.enemies) bosses += e.boss; CHECK(bosses >= 15 && DB.enemies.size() - bosses >= 50, "enemy/boss counts");
     std::set<std::string> names; for (auto& h : DB.heroes) { CHECK(names.insert(h.name).second, "dup name %s", h.name.c_str()); for (int i = 0; i < 4; i++) CHECK(!h.abil[i].fx.empty() && !h.abil[i].name.empty() && h.abil[i].desc.size() > 10, "kit %s ability %d", h.id.c_str(), i); CHECK(!h.sig.fx.empty() && h.sig.trig != TR_NONE && h.sig.desc.size() > 10, "passive %s", h.id.c_str()); CHECK(h.abil[3].cost == 100 && h.abil[0].cd == 0 && h.abil[1].cd > 0 && h.abil[2].cd > 0, "cost/cooldown shape %s", h.id.c_str()); CHECK(h.lore.size() > 20 && h.story.size() > 100, "lore %s", h.id.c_str()); }
 
@@ -122,7 +122,10 @@ int main(int argc, char** argv) {
       std::string js = toJson(G); SaveData L; std::string er; CHECK(fromJson(js, L, er) && L.arts["art_aegis"] == 5 && L.heroes[solh[1]].art == "art_aegis", "artifact save roundtrip: %s", er.c_str()); }
 
     SECTION("modifiers and team check");
-    { G.init(); int nmod = 0; for (auto& st : DB.stages) if (!st.mod.empty()) nmod++; printf("  %d stages carry a modifier, %zu hunts\n", nmod, DB.huntMods.size()); CHECK(nmod == 9 && DB.huntMods.size() == DB.hunts.size(), "modifier counts");
+    { G.init(); int nmod = 0; for (int i = 0; i < 160; i++) if (!DB.stages[i].mod.empty()) nmod++; printf("  %d stages carry a modifier, %zu hunts\n", nmod, DB.huntMods.size()); CHECK(nmod == 9 && DB.huntMods.size() == DB.hunts.size(), "modifier counts");
+      { int kinds[3] = {0, 0, 0}; for (auto& st : DB.stages) { kinds[st.kind]++; CHECK(st.chapter == st.s / STAGES_PER_REGION, "stage chapter index"); } CHECK(kinds[0] == 160 && kinds[1] == 160 && kinds[2] == 80, "stage kinds");
+        for (int k : {160, 175, 399}) { Encounter ec = E::campaign(k, G.teams[0]); CHECK(ec.valid, "late stage encounter valid"); for (auto& u : ec.setup.units) if (u.side == 1) CHECK(std::isfinite(u.st.hp) && u.st.hp > 0 && u.st.hp < 1e15, "enemy hp sane"); }
+        CHECK(DB.bal.stageMul(399) > DB.bal.stageMul(160) && DB.bal.stageMul(160) > DB.bal.stageMul(159) * 0.9, "difficulty monotone past act I"); CHECK(R::gemsCollected() <= DB.bal.kingdoms, "gems capped"); }
       Encounter e1 = E::campaign(31, G.teams[0]); CHECK(e1.modName == "Mortal Wounds" && e1.setup.healMul < 1, "Elderwild guardian = Mortal Wounds");
       Encounter e9 = E::campaign(159, G.teams[0]); int heroes = 0; for (auto& u : e9.setup.units) if (u.side == 0) heroes++; CHECK(e9.modName == "Narrow Pass" && heroes == 4, "Narrow Pass leaves 4 heroes (%d)", heroes);
       Encounter e6 = E::campaign(111 + 16, G.teams[0]); (void)e6; Encounter ew = E::campaign(95, G.teams[0]); Battle bw; bw.init(ew.setup); CHECK(ew.modName == "Dispel Pulse", "Tidehollow guardian = Dispel Pulse");

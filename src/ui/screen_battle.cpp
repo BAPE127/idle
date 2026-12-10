@@ -298,7 +298,7 @@ struct BattleScreen : Screen {
         if (!u.summoned) drawElemIcon(u.elem, x - bw / 2 - 10, by + 4, 8);
     }
     void drawWorld() {
-        int reg = clampv(enc.region, 0, 9); float sx = shake > 0 ? (float)(rand() % 9 - 4) * shake * 4 : 0, sy = shake > 0 ? (float)(rand() % 9 - 4) * shake * 3 : 0;
+        int reg = clampv(enc.region, 0, (int)DB.regions.size() - 1); float sx = shake > 0 ? (float)(rand() % 9 - 4) * shake * 4 : 0, sy = shake > 0 ? (float)(rand() % 9 - 4) * shake * 3 : 0;
         float z = cz + punch; float lim = SCR_W / 2.f / z; float ccx = clampv(cx, lim, SCR_W - lim), ccy = clampv(cy, SCR_H / 2.f / z, SCR_H - SCR_H / 2.f / z); gfx.camera(ccx, ccy, z, sx, sy);
         drawBattlefield(app.time, reg, cine.on ? 0.6f : 0.f); gfx.camera(ccx, ccy, z, sx, sy);
         // telegraph: danger zone on the hero side

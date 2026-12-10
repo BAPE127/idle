@@ -16,14 +16,14 @@ struct Gems : Screen {
     int sel = 0;
     void update(float) override {
         if (input.pressed(B_B)) { Audio::play(SFX_BACK); done = true; return; }
-        int n = (int)DB.regions.size(); int o = sel;
+        int n = DB.bal.kingdoms; int o = sel;
         if (input.rep(B_RIGHT)) sel = (sel + 1) % n; if (input.rep(B_LEFT)) sel = (sel + n - 1) % n;
         if (input.rep(B_DOWN)) sel = (sel + 5) % n; if (input.rep(B_UP)) sel = (sel + n - 5) % n;
         if (o != sel) Audio::play(SFX_MOVE, 0.7f);
     }
     void draw() override {
-        ui::background(app.time, sel, 0.35f); int have = R::gemsCollected(); ui::header("Genesis Gems", strf("%d / %d recovered", have, (int)DB.regions.size())); ui::resBar();
-        for (int i = 0; i < (int)DB.regions.size(); i++) {
+        ui::background(app.time, sel, 0.35f); int have = R::gemsCollected(); ui::header("Genesis Gems", strf("%d / %d recovered", have, DB.bal.kingdoms)); ui::resBar();
+        for (int i = 0; i < DB.bal.kingdoms; i++) {
             const RegionDef& r = DB.regions[i]; bool lit = i < have, s = i == sel; float x = 54 + (i % 5) * 238, y = 96 + (i / 5) * 150, w = 222, h = 138; Col ac = fromArr(r.accent);
             ui::panel(x, y, w, h, s ? ui::cGold : (lit ? ac : ui::cLine), s ? 240 : 200);
             drawGem(x + 34, y + 48, 20, ac, lit, app.time); gfx.text(lit ? r.gem : "???", x + 66, y + 10, 14, lit ? ui::cGold : ui::cDim);

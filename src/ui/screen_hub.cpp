@@ -45,7 +45,7 @@ struct Hub : Screen {
             gfx.rrect(x + 4, y + 6 + lift, w, h, 14, C(0, 0, 0, 100)); gfx.rrect(x, y + lift, w, h, 14, s ? C(50, 38, 80, 245) : C(22, 20, 44, 235)); gfx.grad(x + 3, y + 3 + lift, w - 6, h * 0.55f, s ? C(120, 90, 200, 120) : C(70, 60, 120, 60), C(0, 0, 0, 0)); gfx.rrectLine(x, y + lift, w, h, 14, s ? ui::cGold : ui::cLine, s ? 4 : 2);
             tileIcon(i, x + w / 2, y + 100 + lift, t); gfx.textShadow(TILE_NAMES[i], x + w / 2, y + 168 + lift, 26, s ? ui::cGold : ui::cText, AL_CENTER); gfx.text(TILE_SUB[i], x + w / 2, y + 200 + lift, 16, ui::cDim, AL_CENTER);
             bool dot = (i == 5 && (G.idleSec > 600 || G.loginClaimedDay != G.dayKeyV)) || (i == 3 && (G.cur[C_SCROLL_STD] > 0 || G.cur[C_SCROLL_ADV] > 0)) || (i == 2 && G.cur[C_TOK_EQUIP] > 0); if (dot) { gfx.circle(x + w - 16, y + 18 + lift, 9, C(255, 70, 70)); gfx.circle(x + w - 16, y + 18 + lift, 5, C(255, 150, 150)); } }
-        gfx.text(strf("Stage %d / %d   Gems %d / %d   Heroes %d / %d   Tower %d", std::min(G.cleared + 1, 160), 160, R::gemsCollected(), (int)DB.regions.size(), (int)std::count_if(G.heroes.begin(), G.heroes.end(), [](const HeroState& h) { return h.owned; }), (int)DB.heroes.size(), G.towerBest), 640, 112, 20, ui::cDim);
+        gfx.text(strf("Stage %d / %d   Gems %d / %d   Heroes %d / %d   Tower %d", std::min(G.cleared + 1, (int)DB.stages.size()), (int)DB.stages.size(), R::gemsCollected(), DB.bal.kingdoms, (int)std::count_if(G.heroes.begin(), G.heroes.end(), [](const HeroState& h) { return h.owned; }), (int)DB.heroes.size(), G.towerBest), 640, 112, 20, ui::cDim);
         ui::hints({{B_A, "Open"}, {B_Y, "Collect"}, {B_X, "Daily"}, {B_SELECT, "Team"}, {B_START, "Menu"}});
     }
 };

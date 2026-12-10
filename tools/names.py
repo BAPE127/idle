@@ -21,5 +21,9 @@ for i, k in enumerate(lore.KINGDOMS):
     REGIONS.append(dict(id=k["id"], name=k["region"], sky=k["sky"], ground=k["ground"], accent=k["accent"], faction=k["id"], lore=k["region_lore"], boss=boss,
                         gem=k["gem"], gem_lore=k["gem_lore"], gem_bonus=k["gem_bonus"], kingdom=k["name"]))
 
-ENEMIES = lore.ENEMIES
-BOSSES = lore.BOSSES
+import outer
+ENEMIES = lore.ENEMIES + "\n" + outer.ENEMIES
+BOSSES = lore.BOSSES + "\n" + outer.BOSSES
+KINGDOMS_N = len(lore.KINGDOMS)
+for _r in outer.REALMS:
+    REGIONS.append(dict(id=_r["id"], name=_r["name"], sky=_r["sky"], ground=_r["ground"], accent=_r["accent"], faction=_r["faction"], lore=_r["lore"], boss=_r["boss"], gem="", gem_lore="", gem_bonus={}, kingdom=_r["name"]))

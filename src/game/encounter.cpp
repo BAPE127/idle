@@ -13,10 +13,10 @@ UnitInit heroUnit(int hi, int slot, const Mods& tm) {
     u.ultMult = hs.awaken > 0 ? (float)DB.bal.awUlt[hs.awaken - 1] : 1.f; u.tier = 3; u.melee = d.melee; return u;
 }
 UnitInit enemyUnit(const EnemyDef& d, int slot, double s, float mult, int tier, bool elite, int side, bool curve) {
-    UnitInit u; double S = exp(DB.bal.stageK * s) * (curve ? DB.bal.diffAt(s) : 1.0); /* curve: campaign difficulty ramp (balance.json stage_diff); hunts are tuned separately */ u.side = side; u.slot = slot; u.ed = &d; u.name = d.name; u.cls = d.c; u.elem = d.elem; u.rarity = d.boss ? 5 : (elite ? 3 : 1);
-    u.st.hp = d.base.hp * S * mult; u.st.atk = d.base.atk * pow(S, 0.92) * sqrt(mult); u.st.def = d.base.def * pow(S, 0.9) * sqrt(mult); u.st.spd = d.base.spd * (1 + 0.003 * s);
-    if (d.boss) { u.st.hp *= DB.bal.bossHp; u.st.atk *= DB.bal.bossAtk; u.st.def *= DB.bal.bossDef; } u.crit = d.crit; u.cdmg = 1.5; for (auto& a : d.abil) u.abil.push_back(&a); if (d.boss) u.sig = &d.sig; u.tier = d.boss ? 3 : tier; u.elite = elite || mult > 1.5f; u.boss = d.boss; u.melee = d.melee; u.level = 1 + (int)(s * 0.9);
-    u.acc = d.acc + 2.0 * s * 0.5; u.res = d.res + s * 0.9; u.rot = d.rot; u.weak = d.weak; u.revive = d.revive; u.phases = &d.phases;
+    UnitInit u; double S = curve ? DB.bal.stageMul(s) : exp(DB.bal.stageK * s), ss = DB.bal.statStage(s); /* curve: campaign difficulty ramp (balance.json stage_knots); hunts are tuned separately */ u.side = side; u.slot = slot; u.ed = &d; u.name = d.name; u.cls = d.c; u.elem = d.elem; u.rarity = d.boss ? 5 : (elite ? 3 : 1);
+    u.st.hp = d.base.hp * S * mult; u.st.atk = d.base.atk * pow(S, 0.92) * sqrt(mult); u.st.def = d.base.def * pow(S, 0.9) * sqrt(mult); u.st.spd = d.base.spd * (1 + 0.003 * ss);
+    if (d.boss) { u.st.hp *= DB.bal.bossHp; u.st.atk *= DB.bal.bossAtk; u.st.def *= DB.bal.bossDef; } u.crit = d.crit; u.cdmg = 1.5; for (auto& a : d.abil) u.abil.push_back(&a); if (d.boss) u.sig = &d.sig; u.tier = d.boss ? 3 : tier; u.elite = elite || mult > 1.5f; u.boss = d.boss; u.melee = d.melee; u.level = 1 + (int)(ss * 0.9);
+    u.acc = d.acc + 2.0 * ss * 0.5; u.res = d.res + ss * 0.9; u.rot = d.rot; u.weak = d.weak; u.revive = d.revive; u.phases = &d.phases;
     return u;
 }
 void addHeroes(BattleSetup& s, const TeamSave& t, int facRestrict, const std::vector<double>* carry) {
@@ -119,12 +119,15 @@ Outcome finish(const Encounter& e, const Battle& b) {
     if (o.win) G.bump("battles_won");
     switch (e.kind) {
     case EK_CAMPAIGN: {
-        const StageDef& st = DB.stages[e.id]; double m = exp(DB.bal.idleGrowth * st.s);
+        const StageDef& st = DB.stages[e.id]; double m = exp(DB.bal.idleGrowth * DB.bal.rewardStage(st.s));
         if (!o.win) { o.lines.push_back("Defeat. Strengthen your heroes and try again."); break; }
         R_(o)["gold"] = (i64)(DB.bal.idleGold * m * 9 * st.gold); R_(o)["exp"] = (i64)(DB.bal.idleExp * m * 7 * st.exp);
         if (st.type != "normal") R_(o)["ore"] += 10 + st.region * 6; if (rng.chance(0.12)) R_(o)["scroll_std"] += 1; if (st.type == "boss" || st.type == "final" || st.type == "mini") R_(o)["crystals"] += 1;
-        if (rng.chance(st.type == "normal" ? 0.08 : 0.35)) o.rw.items.push_back(rollItem(rng, std::min(4, st.region / 2 + (st.type != "normal"))));
-        if (e.id == G.cleared) { G.cleared++; o.firstClear = true; R_(o)["gems"] += st.firstGems * 2; if (st.n == STAGES_PER_REGION) { o.gem = st.region; o.lines.push_back("Genesis Gem recovered: " + DB.regions[st.region].gem + "!"); if (st.region + 1 == (int)DB.regions.size()) o.lines.push_back("All ten Genesis Gems are yours. The Worldheart beats again, and the Pantheon sings."); } R_(o)["gold"] += (i64)(DB.bal.idleGold * m * 20); o.lines.push_back("First clear bonus!"); G.bump("stages_cleared_runs", 0); }
+        if (rng.chance(st.type == "normal" ? 0.08 : 0.35)) o.rw.items.push_back(rollItem(rng, std::min(4 + st.kind, st.region / 2 + (st.type != "normal") + (st.kind >= 1))));
+        if (e.id == G.cleared) { G.cleared++; o.firstClear = true; R_(o)["gems"] += st.firstGems * 2; if (st.n == STAGES_PER_REGION && st.kind == 0) { o.gem = st.region; o.lines.push_back("Genesis Gem recovered: " + DB.regions[st.region].gem + "!"); if (st.region + 1 == DB.bal.kingdoms) o.lines.push_back("All ten Genesis Gems are yours. The Worldheart beats again, and the Pantheon sings. Yet the Hollow Tide is only receding, and something beyond the world has noticed you."); }
+            else if (st.n == STAGES_PER_REGION && st.kind == 1) o.lines.push_back("The Nightmare Tide recedes from " + DB.chapters[st.chapter].shortName + ". The gem's light holds, for now.");
+            else if (st.n == STAGES_PER_REGION) o.lines.push_back(st.s == 399 ? "Nihilos falls. The last god ends nothing, and for the first time the whole Pantheon is quiet and whole." : "The realm's guardian falls, and the way deeper opens.");
+            R_(o)["gold"] += (i64)(DB.bal.idleGold * m * 20); o.lines.push_back("First clear bonus!"); G.bump("stages_cleared_runs", 0); }
         G.stats["stages_cleared"] = G.cleared; break; }
     case EK_TOWER: {
         if (!o.win) { o.lines.push_back(strf("Floor %d holds. Regroup and return.", e.level)); break; }

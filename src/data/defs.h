@@ -64,8 +64,9 @@ struct ItemDef {
     Mods stats, fx;
 };
 struct EntRef { int enemy; int slot; float mult; };
-struct StageDef { std::string id, name, type, mod; int s = 0, region = 0, n = 0, tier = 0; std::vector<EntRef> ent; float gold = 1, exp = 1; int firstGems = 0; };
+struct StageDef { std::string id, name, type, mod; int s = 0, region = 0, n = 0, tier = 0, chapter = 0, kind = 0; std::vector<EntRef> ent; float gold = 1, exp = 1; int firstGems = 0; };
 constexpr int STAGES_PER_REGION = 16;
+struct ChapterDef { std::string id, name, shortName, lore, boss; int act = 1, kind = 0, region = 0; bool gem = false; };   // kind 0 kingdom, 1 Nightmare Tide, 2 Outer Reaches; every chapter has STAGES_PER_REGION stages
 struct RegionDef { std::string id, name, lore, faction, boss, kingdom, gem, gemLore; uint8_t sky[3], ground[3], accent[3]; int bossIdx = 0; Mods gemMods; };
 struct FactionDef { std::string id, name, shortName, blurb, strength, weakness; uint8_t color[3], color2[3]; std::vector<Mods> bonus; };
 struct Synergy { std::string id, name, desc; std::vector<int> need; Mods mods; };
@@ -87,14 +88,18 @@ struct Balance {
     double lvExpA = 30, lvExpB = 1.4, lvGoldA = 12, lvGoldB = 1.4, stepStat = 0.10;
     int enhMax = 15; double enhOreA = 6, enhOreB = 1.35, enhGoldA = 150, enhGoldB = 1.3, enhPer = 0.08;
     double idleCapH = 12, idleGold = 60, idleExp = 35, idleOre = 6, idleStone = 1.4, idleEss = 1.2, idleScroll = 0.5, idleItem = 0.9, idleGrowth = 0.032;
-    std::vector<double> stageDiff;   // enemy strength multiplier at stages 0,8,..,152,159 (smooths the difficulty curve)
-    double diffAt(double s) const { if (stageDiff.size() < 2) return 1.0; double pos = s >= 152 ? 19 + (s - 152) / 7.0 : s / 8.0; int i = clampv((int)pos, 0, (int)stageDiff.size() - 2); double f = clampv(pos - i, 0.0, 1.0); return stageDiff[i] * (1 - f) + stageDiff[i + 1] * f; }
+    std::vector<std::pair<double, double>> knots;   // (stage, enemy strength multiplier); linear interpolation, flat outside
+    int kingdoms = 10;                              // Genesis Gem kingdoms; DB.regions also holds the Outer Reaches realms after them
+    double diffAt(double s) const { if (knots.empty()) return 1.0; if (s <= knots.front().first) return knots.front().second; for (size_t i = 1; i < knots.size(); i++) if (s <= knots[i].first) { double f = (s - knots[i - 1].first) / std::max(1e-9, knots[i].first - knots[i - 1].first); return knots[i - 1].second * (1 - f) + knots[i].second * f; } return knots.back().second; }
+    double stageMul(double s) const { return exp(stageK * std::min(s, 159.0)) * diffAt(s); }   // enemy strength: exponential for Act I, knot curve beyond
+    double statStage(double s) const { return s <= 159 ? s : 159 + (s - 159) * 0.35; }          // enemy speed/level/accuracy/resist growth is flattened after Act I too
+    double rewardStage(double s) const { return s <= 159 ? s : 159 + (s - 159) * 0.25; }        // reward/idle growth is flattened after Act I so late income stays sane
     double stageK = 0.03, critDmg = 1.5, enPerHit = 12, enPerHurt = 6, battleTime = 40, bossHp = 1, bossAtk = 1, bossAtkCap = 0.2, bossDef = 1;   // battleTime: round cap; bossHp/bossAtk scale every boss (tuned for turn-based pacing)
     std::vector<std::string> elements; bool elemAdv[6][6]; double advMult = 1.25, disMult = 0.8;
 };
 struct Database {
     Balance bal;
-    std::vector<HeroDef> heroes; std::vector<EnemyDef> enemies; std::vector<ItemDef> items; std::vector<StageDef> stages; std::vector<RegionDef> regions; std::vector<ArtifactDef> artifacts;
+    std::vector<HeroDef> heroes; std::vector<EnemyDef> enemies; std::vector<ItemDef> items; std::vector<StageDef> stages; std::vector<RegionDef> regions; std::vector<ChapterDef> chapters; std::vector<ArtifactDef> artifacts;
     std::vector<FactionDef> factions; std::vector<Synergy> synergies; std::vector<FormationDef> formations; std::vector<PerkDef> perks; std::vector<PoolDef> pools;
     std::vector<TowerMod> towerMods, stageMods; std::vector<std::string> huntMods; std::vector<TrialDef> trials; std::vector<DungeonDef> dungeons; std::vector<DailyTask> dailyTasks; std::vector<AchDef> achs;
     std::vector<std::map<std::string, int>> loginRewards; std::vector<int> hunts;  // enemy idx

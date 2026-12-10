@@ -132,7 +132,7 @@ for i, row in enumerate(ENEMIES.split("\n")):
     enemies.append(dict(id=eid, name=nm, art=art, role=CLASSES[role], c=role, element=el, region=reg, shape=shape, color=REG_PAL[reg],
         base=dict(hp=st[0], atk=st[1], **{"def": st[2]}, spd=st[3]), crit=0.05, acc=CLS_ACCRES[role][0], res=CLS_ACCRES[role][1], melee=role in ("WAR","GUA","ASN"),
         abilities=abil))
-assert len(enemies) == 50 and all(any(e["region"] == r and e["c"] in ("WAR","GUA","ASN") for e in enemies) and sum(1 for e in enemies if e["region"] == r and e["c"] not in ("WAR","GUA","ASN")) >= 2 for r in range(10))
+assert len(enemies) == 75 and all(any(e["region"] == r and e["c"] in ("WAR","GUA","ASN") for e in enemies) and sum(1 for e in enemies if e["region"] == r and e["c"] not in ("WAR","GUA","ASN")) >= 2 for r in range(15))
 dump("enemies.json", enemies)
 
 bosses = []
@@ -141,11 +141,11 @@ for i, row in enumerate(BOSSES.split("\n")):
     bid, nm, el, role, reg, blurb, ph, art = row.split("|"); reg = int(reg)
     abil, passive_ab, rot, phases, weak = kits.make_boss_kit(role, i, el, 1.3, ph)
     st = BOSS_STATS[role]
-    bosses.append(dict(id=bid, name=nm, art=art, role=CLASSES[role], c=role, element=el, region=reg, hunt=(i >= 10), blurb=blurb,
-        shape=["humanoid","golem","floating","humanoid","golem","floating","golem","winged","winged","tentacle","serpent","winged","golem","serpent","floating"][i],
+    bosses.append(dict(id=bid, name=nm, art=art, role=CLASSES[role], c=role, element=el, region=reg, hunt=(10 <= i < 15), blurb=blurb,
+        shape=["humanoid","golem","floating","humanoid","golem","floating","golem","winged","winged","tentacle","serpent","winged","golem","serpent","floating","humanoid","serpent","humanoid","floating","humanoid"][i],
         color=REG_PAL[reg], base=dict(hp=st[0], atk=st[1], **{"def": st[2]}, spd=st[3]), crit=0.08, acc=CLS_ACCRES[role][0] + 25, res=CLS_ACCRES[role][1] + 40,
         melee=role in ("WAR","GUA","ASN"), abilities=abil, passive_ab=passive_ab, rot=rot, phases=phases, weak=weak, revive=1 if ph == "revive" else 0))
-assert len(bosses) == 15
+assert len(bosses) == 20
 dump("bosses.json", bosses)
 
 # ------------------------------------------------------------ items
@@ -250,23 +250,42 @@ dump("items.json", items)
 FLAV = LORE.FLAV
 by_role = {}
 for e in enemies: by_role.setdefault((e["region"]), []).append(e)
-STAGE_DIFF = [1.06, 1.26, 1.56, 1.92, 2.19, 2.32, 2.35, 2.29, 2.08, 1.79, 1.64, 1.75, 1.92, 2.07, 2.15, 2.21, 2.44, 2.71, 2.69, 2.39, 2.04]   # enemy strength multiplier at stages 0,8,..,152,159 (tuned with `balance curve`)
+# Difficulty knots: [stage, enemy-strength multiplier]; linear interpolation. Stages 0-159 (Act I) tuned with `balance curve`;
+# 160-399 (Act II Nightmare Tide, Act III Outer Reaches) tuned against the max-power ceiling (`balance ceiling`).
+STAGE_KNOTS = [[0, 1.06], [8, 1.26], [16, 1.56], [24, 1.92], [32, 2.19], [40, 2.32], [48, 2.35], [56, 2.29], [64, 2.08], [72, 1.79], [80, 1.64], [88, 1.75], [96, 1.92], [104, 2.07], [112, 2.15], [120, 2.21], [128, 2.44], [136, 2.71], [144, 2.69], [152, 2.39], [159, 2.04]]
+EXT_KNOTS = [[s, round(2.04 * (1.0 + 0.020 * (s - 159)), 3)] for s in range(167, 400, 8)] + [[399, round(2.04 * (1.0 + 0.020 * 240), 3)]]
+STAGE_KNOTS = STAGE_KNOTS + [k for k in EXT_KNOTS if k[0] > 159]
 GUARD_MODS = ["", "mortal", "glass", "armored", "slow", "purge", "ward", "haste", "dread", "narrow"]   # one per kingdom guardian
+NM_GUARD_MODS = ["dread", "purge", "haste", "ward", "narrow", "mortal", "glass", "slow", "armored", "purge"]   # Nightmare Tide guardians
+NM_ELITE_MODS = ["", "mortal", "armored", "haste", "purge", "glass"]
+OUTER_GUARD_MODS = ["purge", "dread", "haste", "ward", "narrow"]
+OUTER_ELITE_MODS = ["mortal", "armored", "haste", "purge", "glass", "dread", "slow", "ward"]
 HUNT_MODS = ["mortal", "purge", "dread", "ward", "narrow"]
+import outer as OUTER
+NK = len(LORE.KINGDOMS)
+NIGHTMARE_LORE = "The Hollow Tide has come back for %s, and it came back angry. Everything you freed here has been taken again, and the things that took it are stronger than the first time. The gem you carry hums when you walk these roads. It remembers being stolen."
+chapters = []
+for r in range(NK): chapters.append(dict(id=REGIONS[r]["id"], act=1, kind=0, region=r, name=REGIONS[r]["name"], short=FACTIONS[r]["short"], lore=REGIONS[r]["lore"], boss=REGIONS[r]["boss"], gem=True))
+for r in range(NK): chapters.append(dict(id=REGIONS[r]["id"] + "_nm", act=2, kind=1, region=r, name=FACTIONS[r]["short"] + ": Nightmare Tide", short=FACTIONS[r]["short"], lore=NIGHTMARE_LORE % FACTIONS[r]["short"], boss=REGIONS[r]["boss"], gem=False))
+for r in range(NK, len(REGIONS)): chapters.append(dict(id=REGIONS[r]["id"], act=3, kind=2, region=r, name=REGIONS[r]["name"], short=OUTER.REALMS[r - NK]["short"], lore=REGIONS[r]["lore"], boss=REGIONS[r]["boss"], gem=False))
+assert len(chapters) == 25
+dump("chapters.json", chapters)
 stages = []
-for r in range(10):
+for c, ch in enumerate(chapters):
+    r = ch["region"]; kind = ch["kind"]
     pool = by_role[r]; front = [e for e in pool if e["c"] in ("WAR","GUA","ASN")]; back = [e for e in pool if e["c"] not in ("WAR","GUA","ASN")]
-    rnd = random.Random(1000 + r)
+    rnd = random.Random(1000 + c * 7 + (500 if kind else 0))
+    flav = FLAV[r] if kind < 2 else OUTER.FLAV[r - NK]
     for n in range(1, 17):
-        s = r * 16 + n - 1
+        s = c * 16 + n - 1
         typ = "normal"
         if n % 4 == 0: typ = "elite"
         if n in (6, 14): typ = "mini"
-        if n == 16: typ = "final" if r == 9 else "boss"
+        if n == 16: typ = "final" if (kind == 0 and r == NK - 1) or s == 399 else "boss"
         cnt = 3 if n <= 3 else (4 if n <= 7 else 5)
         ent = []
         if typ in ("boss", "final"):
-            ent.append([REGIONS[r]["boss"], 1, 1.0])
+            ent.append([ch["boss"], 1, 1.0])
             ent.append([rnd.choice(front)["id"], 0, 1.0]); ent.append([rnd.choice(back)["id"], 2, 1.0]); ent.append([rnd.choice(back)["id"], 3, 1.0])
         else:
             nf = 2 if cnt >= 4 else 1
@@ -278,9 +297,14 @@ for r in range(10):
                 for e in ent: e[2] = 1.25
             if typ == "mini":
                 ent[0][2] = 2.2; ent[0][0] = rnd.choice(front)["id"]
-        stages.append(dict(id=f"s{s+1:03d}", s=s, region=r, n=n, name=f"{r+1}-{n} {FLAV[r][(n-1) % 8]}" if n <= 8 else f"{r+1}-{n} {FLAV[r][(n-1) % 8]} II",
-            type=typ, mod=(GUARD_MODS[r] if n == 16 else ""), tier=min(3, s // 40 + (1 if n >= 10 else 0)), ent=ent, reward=dict(gold=1.0 + 0.1 * n, exp=1.0, first_gems=20 if typ in ("boss","mini","final") else 5)))
-assert len(stages) == 160
+        if kind == 0: mod = GUARD_MODS[r] if n == 16 else ""
+        elif kind == 1: mod = NM_GUARD_MODS[r] if n == 16 else (NM_ELITE_MODS[(r + n) % len(NM_ELITE_MODS)] if typ in ("elite", "mini") else "")
+        else: mod = OUTER_GUARD_MODS[r - NK] if n == 16 else (OUTER_ELITE_MODS[(r * 3 + n) % len(OUTER_ELITE_MODS)] if typ in ("elite", "mini") else "")
+        nm = f"{flav[(n - 1) % 8]}" + (" II" if n > 8 else "")
+        label = f"{c + 1}-{n} {nm}"
+        stages.append(dict(id=f"s{s+1:03d}", s=s, chapter=c, kind=kind, region=r, n=n, name=label,
+            type=typ, mod=mod, tier=min(3, s // 40 + (1 if n >= 10 else 0)), ent=ent, reward=dict(gold=1.0 + 0.1 * n, exp=1.0, first_gems=(20 if typ in ("boss","mini","final") else 5) * (1 + kind))))
+assert len(stages) == 400
 dump("stages.json", stages)
 dump("regions.json", REGIONS)
 
@@ -337,7 +361,7 @@ balance = dict(
  level=dict(exp=[30,1.4], gold=[12,1.4], step_stat=0.10),
  enhance=dict(max=15, ore=[6,1.35], gold=[150,1.3], per_level=0.08),
  idle=dict(base_cap_h=12, gold_per_min=50, exp_per_min=95, ore_per_hr=6, stone_per_hr=1.4, ess_per_hr=1.2, scroll_per_hr=0.5, item_per_hr=0.9, growth=0.032),
- stage_k=0.03, stage_diff=STAGE_DIFF, crit_dmg=1.5, energy=dict(max=100, per_hit=11, per_hurt=6), battle_time=40, boss_hp=0.4, boss_atk=1.0, boss_def=0.5, boss_atk_cap=0.08)
+ stage_k=0.03, stage_knots=STAGE_KNOTS, kingdoms=NK, crit_dmg=1.5, energy=dict(max=100, per_hit=11, per_hurt=6), battle_time=40, boss_hp=0.4, boss_atk=1.0, boss_def=0.5, boss_atk_cap=0.08)
 balance["prestige"].pop("points"); balance["prestige"]["points_base"] = 10
 import artifacts as _art
 dump("artifacts.json", _art.A)
@@ -397,9 +421,9 @@ login_rewards = [dict(gold=20000),dict(scroll_std=2),dict(exp=30000),dict(gems=1
 ach = []
 def A_(id, name, stat, tiers, reward):
     for i, t in enumerate(tiers):
-        ach.append(dict(id=f"{id}_{i+1}", name=f"{name} {['I','II','III','IV','V'][i]}", desc=f"{name}: reach {t:,}", stat=stat, n=t, reward={k: v * (2 ** i) for k, v in reward.items()}))
+        ach.append(dict(id=f"{id}_{i+1}", name=f"{name} {['I','II','III','IV','V','VI','VII'][i]}", desc=f"{name}: reach {t:,}", stat=stat, n=t, reward={k: v * (2 ** min(i, 4)) for k, v in reward.items()}))
 A_("win","Veteran of Battles","battles_won",[10,100,500,2000],dict(gems=40,gold=10000))
-A_("stg","Campaign Pioneer","stages_cleared",[10,40,80,160],dict(gems=60,stones=3))
+A_("stg","Campaign Pioneer","stages_cleared",[10,40,80,160,240,320,400],dict(gems=60,stones=3))
 A_("sum","Summoner","hero_pulls",[10,50,200,600],dict(gems=50,scroll_std=3))
 A_("heroes","Collector","heroes_owned",[10,30,60,100],dict(gems=80,sigil=2))
 A_("eq","Armory","equip_owned",[20,60,120,200],dict(gems=50,ore=100))

@@ -1,7 +1,7 @@
 #include "rules.h"
 namespace R {
 
-double stageScale(int s) { return exp(DB.bal.stageK * s) * DB.bal.diffAt(s); }
+double stageScale(int s) { return DB.bal.stageMul(s); }
 double power(const Stats& s) { return s.atk * 3.5 + s.def * 2.5 + s.hp * 0.25 + s.spd * 5.0; }
 int levelCap(const HeroState& h, const HeroDef& d) { return DB.bal.levelCap[d.rarity] + h.asc * DB.bal.capPerRank + h.prestige * DB.bal.prCapBonus; }
 double expCost(int l) { return DB.bal.lvExpA * pow((double)l, DB.bal.lvExpB); }
@@ -58,7 +58,7 @@ TeamBonus teamBonus(const TeamSave& t) {
     return out;
 }
 
-int gemsCollected() { return clampv(G.cleared / STAGES_PER_REGION, 0, (int)DB.regions.size()); }
+int gemsCollected() { return clampv(std::min(G.cleared, DB.bal.kingdoms * STAGES_PER_REGION) / STAGES_PER_REGION, 0, DB.bal.kingdoms); }
 
 Calc heroCalc(int hi, const Mods* extra) {
     const HeroDef& d = DB.heroes[hi]; const HeroState& h = G.heroes[hi]; Calc c;
@@ -173,9 +173,9 @@ int convertDuplicates() {   // keep the best copy of each def (plus any equipped
 // ----------------------------------------------------------- idle
 double idleCapSec() { return (DB.bal.idleCapH + 2.0 * G.perk("idle_cap")) * 3600.0; }
 IdleRate idleRate() {
-    int s = std::max(0, G.cleared - 1); double m = exp(DB.bal.idleGrowth * s), sm = sqrt(m); IdleRate r;
+    int s = std::max(0, G.cleared - 1); double rs = DB.bal.rewardStage(s); double m = exp(DB.bal.idleGrowth * rs), sm = sqrt(m); IdleRate r;
     r.goldMin = DB.bal.idleGold * m * (1 + 0.10 * G.perk("gold_up")); r.expMin = DB.bal.idleExp * m * (1 + 0.10 * G.perk("exp_up"));
-    r.oreHr = DB.bal.idleOre * sm; r.stoneHr = DB.bal.idleStone * (1 + s * 0.02); r.essHr = DB.bal.idleEss * (1 + s * 0.02); r.scrollHr = DB.bal.idleScroll; r.itemHr = DB.bal.idleItem + s * 0.004; return r;
+    r.oreHr = DB.bal.idleOre * sm; r.stoneHr = DB.bal.idleStone * (1 + rs * 0.02); r.essHr = DB.bal.idleEss * (1 + rs * 0.02); r.scrollHr = DB.bal.idleScroll; r.itemHr = DB.bal.idleItem + rs * 0.004; return r;
 }
 void idleAdvance(double sec) { G.idleSec = std::min(idleCapSec(), G.idleSec + std::max(0.0, sec)); }
 int rollItem(Rng& rng, int rarity, int facFilter) {
@@ -187,7 +187,7 @@ int rollItem(Rng& rng, int rarity, int facFilter) {
     return 0;
 }
 Reward idleCollect(Rng& rng, double sec) {
-    Reward rw; IdleRate r = idleRate(); double mins = sec / 60.0, hrs = sec / 3600.0; int reg = clampv(std::max(0, G.cleared - 1) / STAGES_PER_REGION, 0, (int)DB.regions.size() - 1);
+    Reward rw; IdleRate r = idleRate(); double mins = sec / 60.0, hrs = sec / 3600.0; int reg = clampv(std::max(0, G.cleared - 1) / STAGES_PER_REGION, 0, DB.bal.kingdoms - 1);
     rw.res["gold"] = (i64)(r.goldMin * mins); rw.res["exp"] = (i64)(r.expMin * mins); rw.res["ore"] = (i64)(r.oreHr * hrs); rw.res["stones"] = (i64)(r.stoneHr * hrs);
     int ess = (int)(r.essHr * hrs + rng.uni()); for (int i = 0; i < ess; i++) rw.res[CUR_KEYS[C_ESS0 + rng.range(NUM_ESS)]] += 1 + reg / 2;
     rw.res["scroll_std"] = (i64)(r.scrollHr * hrs + rng.uni());

@@ -73,7 +73,7 @@ bool Database::load(const std::string& dir, std::string& err) {
         const json& E = B["enhance"]; x.enhMax = E["max"]; x.enhOreA = E["ore"][0]; x.enhOreB = E["ore"][1]; x.enhGoldA = E["gold"][0]; x.enhGoldB = E["gold"][1]; x.enhPer = E["per_level"];
         const json& I = B["idle"]; x.idleCapH = I["base_cap_h"]; x.idleGold = I["gold_per_min"]; x.idleExp = I["exp_per_min"]; x.idleOre = I["ore_per_hr"]; x.idleStone = I["stone_per_hr"];
         x.idleEss = I["ess_per_hr"]; x.idleScroll = I["scroll_per_hr"]; x.idleItem = I["item_per_hr"]; x.idleGrowth = I["growth"];
-        if (B.contains("stage_diff")) x.stageDiff = B["stage_diff"].get<std::vector<double>>(); x.stageK = B["stage_k"]; x.critDmg = B["crit_dmg"]; x.enPerHit = B["energy"]["per_hit"]; x.enPerHurt = B["energy"]["per_hurt"]; x.battleTime = B["battle_time"]; if (B.contains("boss_hp")) x.bossHp = B["boss_hp"]; if (B.contains("boss_atk")) x.bossAtk = B["boss_atk"]; if (B.contains("boss_def")) x.bossDef = B["boss_def"]; if (B.contains("boss_atk_cap")) x.bossAtkCap = B["boss_atk_cap"];
+        if (B.contains("stage_knots")) for (auto& k : B["stage_knots"]) x.knots.push_back({k[0].get<double>(), k[1].get<double>()}); x.kingdoms = B.value("kingdoms", 10); x.stageK = B["stage_k"]; x.critDmg = B["crit_dmg"]; x.enPerHit = B["energy"]["per_hit"]; x.enPerHurt = B["energy"]["per_hurt"]; x.battleTime = B["battle_time"]; if (B.contains("boss_hp")) x.bossHp = B["boss_hp"]; if (B.contains("boss_atk")) x.bossAtk = B["boss_atk"]; if (B.contains("boss_def")) x.bossDef = B["boss_def"]; if (B.contains("boss_atk_cap")) x.bossAtkCap = B["boss_atk_cap"];
         const json& EL = b["elements"]; for (auto& n : EL["names"]) x.elements.push_back(n);
         memset(x.elemAdv, 0, sizeof x.elemAdv); for (int i = 0; i < 6; i++) for (auto& t : EL["adv"][x.elements[i]]) x.elemAdv[i][elemIdx(t.get<std::string>())] = true;
         x.advMult = EL["adv_mult"]; x.disMult = EL["dis_mult"];
@@ -124,10 +124,11 @@ bool Database::load(const std::string& dir, std::string& err) {
             d.idx = (int)items.size(); itemIdx[d.id] = d.idx; items.push_back(d);
         }
         for (auto& s : readJ(dir + "/stages.json")) {
-            StageDef d; d.id = s["id"]; d.name = s["name"]; d.type = s["type"]; d.s = s["s"]; d.region = s["region"]; d.n = s["n"]; d.tier = s["tier"];
+            StageDef d; d.id = s["id"]; d.name = s["name"]; d.type = s["type"]; d.s = s["s"]; d.region = s["region"]; d.n = s["n"]; d.tier = s["tier"]; d.chapter = s["chapter"]; d.kind = s["kind"];
             for (auto& e : s["ent"]) d.ent.push_back({enemyIdx.at(e[0].get<std::string>()), e[1].get<int>(), e[2].get<float>()});
             d.mod = s.value("mod", std::string()); d.gold = s["reward"]["gold"]; d.exp = s["reward"]["exp"]; d.firstGems = s["reward"]["first_gems"]; stages.push_back(d);
         }
+        for (auto& c : readJ(dir + "/chapters.json")) { ChapterDef d; d.id = c["id"]; d.name = c["name"]; d.shortName = c["short"]; d.lore = c["lore"]; d.boss = c["boss"]; d.act = c["act"]; d.kind = c["kind"]; d.region = c["region"]; d.gem = c["gem"]; chapters.push_back(d); }
         json m = readJ(dir + "/modes.json");
         for (auto& t : m["tower_mods"]) towerMods.push_back({t["id"], t["name"], t["desc"]});
         for (auto& t : m["stage_mods"]) stageMods.push_back({t["id"], t["name"], t["desc"]}); huntMods = m["hunt_mods"].get<std::vector<std::string>>();
