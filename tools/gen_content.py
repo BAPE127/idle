@@ -376,7 +376,7 @@ pools = [
  pool("h_adv","hero","Advanced Summon","Better odds. 10-pull guarantees Epic or better.","scroll_adv",1,10,[0,25,45,22,6.5,1.3,0.2],3,[dict(r=4,n=40)]),
  pool("h_fac","hero","Faction Summon","Choose a faction. Only that faction's heroes appear.","sigil",1,10,[20,30,27,15,6,1.7,0.3],2,[dict(r=4,n=50)],"faction"),
  pool("h_prem","hero","Premium Summon","The finest odds. Uses Aether Gems.","gems",300,2700,[0,5,35,38,17,4.2,0.8],3,[dict(r=4,n=20),dict(r=5,n=80)]),
- pool("h_lim","hero","Limited-Time Summon","Pick a featured Legendary+ hero (new banners unlock as you progress). 50% of that rarity are the featured hero.","gems",300,2700,[0,25.5,35,28,8,3,0.5],3,[dict(r=4,n=15),dict(feat=1,n=60)],"limited"),
+ pool("h_lim","hero","Featured Summon","Pick a featured Legendary+ hero (new banners unlock as you progress). 50% of that rarity are the featured hero.","gems",300,2700,[0,25.5,35,28,8,3,0.5],3,[dict(r=4,n=15),dict(feat=1,n=60)],"limited"),
  pool("e_std","equip","Standard Forge","Common gear from the forge.","tok_equip",1,10,[40,33,18,7,1.6,0.35,0.05],2,[dict(r=3,n=30)]),
  pool("e_adv","equip","Advanced Forge","Better gear. 10-pull guarantees Epic.","tok_equip_adv",1,10,[0,25,45,22,6.5,1.3,0.2],3,[dict(r=4,n=40)]),
  pool("e_leg","equip","Legendary Forge","Costs Aether Gems. 10-pull guarantees Legendary.","gems",200,1800,[0,0,20,45,26,7,2],4,[dict(r=5,n=30)]),
