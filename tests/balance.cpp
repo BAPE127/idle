@@ -1,11 +1,12 @@
 // Balance probe: win rate / duration of the active team at given levels vs campaign stages.
 #include "game/encounter.h"
-int econ(); int curve(); int ceiling(); int fitExt(); int calib(double K); int bosses(double K); int bossdbg(int stage, double ratio);
+int econ(); int curve(); int ceiling(); int fitExt(); int guardTiers(); int calib(double K); int bosses(double K); int bossdbg(int stage, double ratio);
 int main(int argc, char** argv) {
     if (argc > 1 && std::string(argv[1]) == "econ") return econ();
     if (argc > 1 && std::string(argv[1]) == "curve") return curve();
     if (argc > 1 && std::string(argv[1]) == "ceiling") return ceiling();
     if (argc > 1 && std::string(argv[1]) == "fitext") return fitExt();
+    if (argc > 1 && std::string(argv[1]) == "guardtiers") return guardTiers();
     if (argc > 3 && std::string(argv[1]) == "bossdbg") return bossdbg(atoi(argv[2]), atof(argv[3]));
     if (argc > 1 && std::string(argv[1]) == "bosses") return bosses(argc > 2 ? atof(argv[2]) : 1.0);
     if (argc > 1 && std::string(argv[1]) == "calib") return calib(argc > 2 ? atof(argv[2]) : 1.0);
@@ -127,4 +128,13 @@ int fitExt() {
     for (size_t i = 1; i < pts.size(); i++) if (pts[i].second < pts[i - 1].second * 1.02) pts[i].second = pts[i - 1].second * 1.02;   // keep it monotone
     printf("EXT_KNOTS = ["); bool first = true; for (int st = 167; st < 400; st += 8) { int sp = std::min(st, 399); size_t j = 1; while (j + 1 < pts.size() && pts[j].first < sp) j++; double x0 = pts[j - 1].first, x1 = pts[j].first, y0 = log(pts[j - 1].second), y1 = log(pts[j].second); double v = exp(y0 + (y1 - y0) * (sp - x0) / std::max(1.0, x1 - x0)); printf("%s[%d, %.3f]", first ? "" : ", ", sp, v); first = false; }
     puts("]"); return 0;
+}
+
+// guardtiers: for every chapter guardian after Act I (and the stage 3 before it), the lowest prestige tier of the fixed Mythic team that beats it (7/8 seeds); shows whether guardians are walls.
+int guardTiers() {
+    std::string err; if (!DB.load("data", err)) { puts(err.c_str()); return 1; } G.init(); const int tiers[] = {0, 1, 2, 3, 4, 5, 6, 8, 10, 12};
+    auto minTier = [&](int s) { for (int t : tiers) { setMaxTeam(t, 5, 12); if (beats(s, 8, 7)) return t; } return 99; };
+    printf("chapter  guardian-stage  mod        min tier (3 stages earlier)  ->  guardian\n");
+    for (int c = 10; c < 25; c++) { int g = c * 16 + 15; printf("%5d    %4d            %-8s   %3d                          %3d\n", c + 1, g + 1, DB.stages[g].mod.c_str(), minTier(g - 3), minTier(g)); fflush(stdout); }
+    return 0;
 }

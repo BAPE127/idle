@@ -126,6 +126,12 @@ int main(int argc, char** argv) {
       { int kinds[3] = {0, 0, 0}; for (auto& st : DB.stages) { kinds[st.kind]++; CHECK(st.chapter == st.s / STAGES_PER_REGION, "stage chapter index"); } CHECK(kinds[0] == 160 && kinds[1] == 160 && kinds[2] == 80, "stage kinds");
         for (int k : {160, 175, 399}) { Encounter ec = E::campaign(k, G.teams[0]); CHECK(ec.valid, "late stage encounter valid"); for (auto& u : ec.setup.units) if (u.side == 1) CHECK(std::isfinite(u.st.hp) && u.st.hp > 0 && u.st.hp < 1e15, "enemy hp sane"); }
         CHECK(DB.bal.stageMul(399) > DB.bal.stageMul(160) && DB.bal.stageMul(160) > DB.bal.stageMul(159) * 0.9, "difficulty monotone past act I"); CHECK(R::gemsCollected() <= DB.bal.kingdoms, "gems capped"); }
+      { G.init(); G.cleared = 159; auto win = [&](int si) { Encounter e = E::campaign(si, G.teams[0]); Battle b; b.init(e.setup); b.heroWin = true; b.over = true; return E::finish(e, b); };
+        Outcome o = win(159); CHECK(o.gem == 9 && G.cleared == 160 && R::gemsCollected() == 10, "stage 160 awards the 10th gem");
+        o = win(160); CHECK(o.gem == -1 && G.cleared == 161 && R::gemsCollected() == 10, "Nightmare guardian-free stage keeps 10 gems");
+        o = win(175); CHECK(o.gem == -1 && G.cleared == 161, "out-of-order stage does not advance");   // stage 175 is a Nightmare guardian; cleared is still 161
+        G.cleared = 175; o = win(175); CHECK(o.gem == -1 && G.cleared == 176 && R::gemsCollected() == 10, "Nightmare guardian awards no gem");
+        G.cleared = 399; o = win(399); CHECK(G.cleared == 400 && o.gem == -1, "final stage clears the campaign"); G.init(); }
       Encounter e1 = E::campaign(31, G.teams[0]); CHECK(e1.modName == "Mortal Wounds" && e1.setup.healMul < 1, "Elderwild guardian = Mortal Wounds");
       Encounter e9 = E::campaign(159, G.teams[0]); int heroes = 0; for (auto& u : e9.setup.units) if (u.side == 0) heroes++; CHECK(e9.modName == "Narrow Pass" && heroes == 4, "Narrow Pass leaves 4 heroes (%d)", heroes);
       Encounter e6 = E::campaign(111 + 16, G.teams[0]); (void)e6; Encounter ew = E::campaign(95, G.teams[0]); Battle bw; bw.init(ew.setup); CHECK(ew.modName == "Dispel Pulse", "Tidehollow guardian = Dispel Pulse");

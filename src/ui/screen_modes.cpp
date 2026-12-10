@@ -31,7 +31,7 @@ struct Idle : Screen {
 };
 // ------------------------------------------------------------ modes menu
 struct Modes : Screen {
-    int sel = 0; const char* nm[6] = {"Tower of Eternity", "Endless Arena", "Boss Hunts", "Faction Trials", "Equipment Dungeons", "Daily Challenges"};
+    int sel = 0; const char* nm[6] = {"Tower of Eternity", "Endless Arena", "Boss Hunts", "Faction Trials", "Dungeons", "Daily Challenges"};
     void enter() override { Audio::music(MUS_MENU); }
     void update(float) override {
         if (input.pressed(B_B)) { Audio::play(SFX_BACK); done = true; return; } sel = ui::nav(sel, 6, 3);
