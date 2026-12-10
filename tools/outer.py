@@ -43,9 +43,9 @@ eclipse_sniper|Eclipse Sniper|RNG|light|14|hooded marksman with a long rifle mad
 
 # id|name|element|role|region|blurb|phase|art
 BOSSES = """boss_archivist|Archivist Null, the Unwritten|light|CTL|10|The librarian who erased the first draft of the world and kept the eraser.|reflect|tall faceless librarian in white and black robes with a halo of floating pages and a huge quill
-boss_starleviathan|Thalassa-Void, Leviathan of Lost Stars|water|SUM|11|A whale the size of a night sky, carrying every star that ever fell.|tide|a giant humpback whale, side view, full body, deep blue skin covered in glowing white stars, glowing eyes
+boss_starleviathan|Thalassa-Void, Leviathan of Lost Stars|water|SUM|11|A whale the size of a night sky, carrying every star that ever fell.|tide|a huge whale swimming in space, head and tail visible, whole body in frame, deep blue skin covered in glowing white stars, glowing eyes, no ground
 boss_primeflame|Pyrathon, the First Flame|fire|WAR|12|The spark every fire was borrowed from. It would like its fire back.|enrage|towering humanoid of pure white-gold flame wearing a crown of black iron with a blazing greatsword
-boss_reflectedqueen|The Reflected Queen|dark|MAG|13|She has your face, your voice and a better throne. She wants the last one too.|revive|regal queen in a gown of silver mirror shards with a cracked crown and two reflections behind her
+boss_reflectedqueen|The Reflected Queen|dark|MAG|13|She has your face, your voice and a better throne. She wants the last one too.|revive|regal queen standing in a gown of silver mirror shards with a cracked crown, full body, plain background, no floor
 boss_unmaker|Nihilos, the Unmaker|dark|WAR|14|The last god, who was only ever meant to end things gently.|adds|colossal faceless god in black and crimson armor with a halo of ending stars and a huge dark greatsword"""
 
 FLAV = [
