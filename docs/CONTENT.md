@@ -26,3 +26,12 @@ for awakening crystals/ascension stones and Essence Wells for faction essence).
   stage 230, tier 2 about 300, tier 4 about 345 and tier 8 about 390; only a prestige-10 team clears the final boss
   with these (gear, artifacts and gems come on top). So the long loop is: push, prestige, rebuild, push further.
 * These figures come from simulation only. Real play time has not been measured.
+
+## World map
+
+`Campaign` on the hub now opens the World Map (`src/ui/screen_world.cpp`): ten kingdoms on one continent and the five Outer
+Reaches realms as floating islands. The sea and land are painted once into a texture; clouds, ships, birds, caravans on the roads
+and each landmark's own animation (smoke, lava, lightning, gears, aurora, bats, whirlpool...) are drawn live. Kingdoms show a
+Nightmare Tide haze while their Act II chapter is uncleansed. D-pad moves between locations, A travels to the chapter's stage map,
+Y switches a kingdom between Act I and Act II. The chapter stage maps reuse the same landmark as their backdrop.
+All of it is procedural drawing (no new art files); it has not been timed on a TrimUI.
