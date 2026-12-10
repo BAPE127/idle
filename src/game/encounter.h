@@ -9,7 +9,7 @@ struct Encounter {
 struct Outcome { bool win = false; R::Reward rw; std::vector<std::string> lines; double damage = 0; int stars = 0; bool firstClear = false; int gem = -1; };
 namespace E {
 UnitInit heroUnit(int heroIdx, int slot, const Mods& teamMods);
-UnitInit enemyUnit(const EnemyDef& d, int slot, double s, float mult, int tier, bool elite, int side = 1);
+UnitInit enemyUnit(const EnemyDef& d, int slot, double s, float mult, int tier, bool elite, int side = 1, bool curve = true);
 void addHeroes(BattleSetup& s, const TeamSave& t, int facRestrict = -1, const std::vector<double>* carry = nullptr);
 Encounter campaign(int stage, const TeamSave& t);
 Encounter tower(int floor, const TeamSave& t);

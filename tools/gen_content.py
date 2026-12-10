@@ -250,6 +250,7 @@ dump("items.json", items)
 FLAV = LORE.FLAV
 by_role = {}
 for e in enemies: by_role.setdefault((e["region"]), []).append(e)
+STAGE_DIFF = [1.06, 1.26, 1.56, 1.92, 2.19, 2.32, 2.35, 2.29, 2.08, 1.79, 1.64, 1.75, 1.92, 2.07, 2.15, 2.21, 2.44, 2.71, 2.69, 2.39, 2.04]   # enemy strength multiplier at stages 0,8,..,152,159 (tuned with `balance curve`)
 GUARD_MODS = ["", "mortal", "glass", "armored", "slow", "purge", "ward", "haste", "dread", "narrow"]   # one per kingdom guardian
 HUNT_MODS = ["mortal", "purge", "dread", "ward", "narrow"]
 stages = []
@@ -336,7 +337,7 @@ balance = dict(
  level=dict(exp=[30,1.4], gold=[12,1.4], step_stat=0.10),
  enhance=dict(max=15, ore=[6,1.35], gold=[150,1.3], per_level=0.08),
  idle=dict(base_cap_h=12, gold_per_min=50, exp_per_min=95, ore_per_hr=6, stone_per_hr=1.4, ess_per_hr=1.2, scroll_per_hr=0.5, item_per_hr=0.9, growth=0.032),
- stage_k=0.03, crit_dmg=1.5, energy=dict(max=100, per_hit=11, per_hurt=6), battle_time=40, boss_hp=0.4, boss_atk=1.0, boss_def=0.5, boss_atk_cap=0.08)
+ stage_k=0.03, stage_diff=STAGE_DIFF, crit_dmg=1.5, energy=dict(max=100, per_hit=11, per_hurt=6), battle_time=40, boss_hp=0.4, boss_atk=1.0, boss_def=0.5, boss_atk_cap=0.08)
 balance["prestige"].pop("points"); balance["prestige"]["points_base"] = 10
 import artifacts as _art
 dump("artifacts.json", _art.A)

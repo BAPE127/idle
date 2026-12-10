@@ -1,7 +1,7 @@
 #include "rules.h"
 namespace R {
 
-double stageScale(int s) { return exp(DB.bal.stageK * s); }
+double stageScale(int s) { return exp(DB.bal.stageK * s) * DB.bal.diffAt(s); }
 double power(const Stats& s) { return s.atk * 3.5 + s.def * 2.5 + s.hp * 0.25 + s.spd * 5.0; }
 int levelCap(const HeroState& h, const HeroDef& d) { return DB.bal.levelCap[d.rarity] + h.asc * DB.bal.capPerRank + h.prestige * DB.bal.prCapBonus; }
 double expCost(int l) { return DB.bal.lvExpA * pow((double)l, DB.bal.lvExpB); }

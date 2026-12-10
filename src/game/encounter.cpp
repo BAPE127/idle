@@ -12,8 +12,8 @@ UnitInit heroUnit(int hi, int slot, const Mods& tm) {
     if (!hs.art.empty() && G.arts.count(hs.art)) { const ArtifactDef& a = DB.artifacts[DB.artIdx[hs.art]]; if (a.hasPas) { u.art = Art::scaled(a, G.arts[hs.art]); u.hasArt = true; } }
     u.ultMult = hs.awaken > 0 ? (float)DB.bal.awUlt[hs.awaken - 1] : 1.f; u.tier = 3; u.melee = d.melee; return u;
 }
-UnitInit enemyUnit(const EnemyDef& d, int slot, double s, float mult, int tier, bool elite, int side) {
-    UnitInit u; double S = exp(DB.bal.stageK * s); u.side = side; u.slot = slot; u.ed = &d; u.name = d.name; u.cls = d.c; u.elem = d.elem; u.rarity = d.boss ? 5 : (elite ? 3 : 1);
+UnitInit enemyUnit(const EnemyDef& d, int slot, double s, float mult, int tier, bool elite, int side, bool curve) {
+    UnitInit u; double S = exp(DB.bal.stageK * s) * (curve ? DB.bal.diffAt(s) : 1.0); /* curve: campaign difficulty ramp (balance.json stage_diff); hunts are tuned separately */ u.side = side; u.slot = slot; u.ed = &d; u.name = d.name; u.cls = d.c; u.elem = d.elem; u.rarity = d.boss ? 5 : (elite ? 3 : 1);
     u.st.hp = d.base.hp * S * mult; u.st.atk = d.base.atk * pow(S, 0.92) * sqrt(mult); u.st.def = d.base.def * pow(S, 0.9) * sqrt(mult); u.st.spd = d.base.spd * (1 + 0.003 * s);
     if (d.boss) { u.st.hp *= DB.bal.bossHp; u.st.atk *= DB.bal.bossAtk; u.st.def *= DB.bal.bossDef; } u.crit = d.crit; u.cdmg = 1.5; for (auto& a : d.abil) u.abil.push_back(&a); if (d.boss) u.sig = &d.sig; u.tier = d.boss ? 3 : tier; u.elite = elite || mult > 1.5f; u.boss = d.boss; u.melee = d.melee; u.level = 1 + (int)(s * 0.9);
     u.acc = d.acc + 2.0 * s * 0.5; u.res = d.res + s * 0.9; u.rot = d.rot; u.weak = d.weak; u.revive = d.revive; u.phases = &d.phases;
@@ -76,7 +76,7 @@ Encounter hunt(int hi, const TeamSave& t) {
     Encounter e; e.kind = EK_HUNT; e.id = hi; const EnemyDef& b = DB.enemies[DB.hunts[hi]]; int tier = G.huntTier[hi]; e.level = tier; e.region = b.region;
     e.title = b.name; e.subtitle = strf("Hunt Tier %d - %s", tier, b.blurb.c_str()); double sEq = 14 + b.region * 10 + (tier - 1) * 6;
     BattleSetup& s = e.setup; s.seed = 777 + hi * 13 + tier; s.timeLimit = 40; addHeroes(s, t);
-    s.units.push_back(enemyUnit(b, 1, sEq, (0.5f + 0.12f * (tier - 1)) * (8000.0f / std::max(1.0f, (float)b.base.hp)), 3, false)); if (hi < (int)DB.huntMods.size()) applyMod(DB.huntMods[hi], e); finalize(e, t, 0.9); return e;
+    s.units.push_back(enemyUnit(b, 1, sEq, (0.5f + 0.12f * (tier - 1)) * (8000.0f / std::max(1.0f, (float)b.base.hp)), 3, false, 1, false)); if (hi < (int)DB.huntMods.size()) applyMod(DB.huntMods[hi], e); finalize(e, t, 0.9); return e;
 }
 TeamSave bestFactionTeam(int fac) {
     std::vector<std::pair<double, int>> c; for (size_t i = 0; i < DB.heroes.size(); i++) if (G.heroes[i].owned && DB.heroes[i].fac == fac) c.push_back({R::heroCalc((int)i).power, (int)i});

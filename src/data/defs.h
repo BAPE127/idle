@@ -87,6 +87,8 @@ struct Balance {
     double lvExpA = 30, lvExpB = 1.4, lvGoldA = 12, lvGoldB = 1.4, stepStat = 0.10;
     int enhMax = 15; double enhOreA = 6, enhOreB = 1.35, enhGoldA = 150, enhGoldB = 1.3, enhPer = 0.08;
     double idleCapH = 12, idleGold = 60, idleExp = 35, idleOre = 6, idleStone = 1.4, idleEss = 1.2, idleScroll = 0.5, idleItem = 0.9, idleGrowth = 0.032;
+    std::vector<double> stageDiff;   // enemy strength multiplier at stages 0,8,..,152,159 (smooths the difficulty curve)
+    double diffAt(double s) const { if (stageDiff.size() < 2) return 1.0; double pos = s >= 152 ? 19 + (s - 152) / 7.0 : s / 8.0; int i = clampv((int)pos, 0, (int)stageDiff.size() - 2); double f = clampv(pos - i, 0.0, 1.0); return stageDiff[i] * (1 - f) + stageDiff[i + 1] * f; }
     double stageK = 0.03, critDmg = 1.5, enPerHit = 12, enPerHurt = 6, battleTime = 40, bossHp = 1, bossAtk = 1, bossAtkCap = 0.2, bossDef = 1;   // battleTime: round cap; bossHp/bossAtk scale every boss (tuned for turn-based pacing)
     std::vector<std::string> elements; bool elemAdv[6][6]; double advMult = 1.25, disMult = 0.8;
 };

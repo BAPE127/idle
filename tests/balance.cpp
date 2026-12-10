@@ -1,8 +1,9 @@
 // Balance probe: win rate / duration of the active team at given levels vs campaign stages.
 #include "game/encounter.h"
-int econ(); int calib(double K); int bosses(double K); int bossdbg(int stage, double ratio);
+int econ(); int curve(); int calib(double K); int bosses(double K); int bossdbg(int stage, double ratio);
 int main(int argc, char** argv) {
     if (argc > 1 && std::string(argv[1]) == "econ") return econ();
+    if (argc > 1 && std::string(argv[1]) == "curve") return curve();
     if (argc > 3 && std::string(argv[1]) == "bossdbg") return bossdbg(atoi(argv[2]), atof(argv[3]));
     if (argc > 1 && std::string(argv[1]) == "bosses") return bosses(argc > 2 ? atof(argv[2]) : 1.0);
     if (argc > 1 && std::string(argv[1]) == "calib") return calib(argc > 2 ? atof(argv[2]) : 1.0);
@@ -74,3 +75,22 @@ int bossdbg(int stage, double ratio) {
     int guard = 0; while (!b.over && guard++ < 4000) { b.step(); if (b.time >= b.S.timeLimit) break; int r = (int)b.time; if (r != lastR) { lastR = r; printf("r%2d:", r); for (auto& u : b.units) printf(" %s%.0f%%%s", u.alive ? "" : "x", 100 * u.hp / u.maxHp, u.shield > 0 ? "s" : ""); puts(""); } }
     for (auto& u : b.units) printf("%-26s turns %3d dealt %8.0f taken %8.0f healed %8.0f ults %d\n", u.name.c_str(), u.turns, u.dmgDealt, u.dmgTaken, u.healDone, u.ultsCast);
     for (size_t i = 0; i < b.log.size() && i < 0; i++) puts(b.log[i].c_str()); return 0; }
+
+// curve: the hero level the starter team needs to beat each stage (>=90% of 12 seeds) -- the difficulty curve a player feels.
+static void setLv(int L) { for (int i = 0; i < 5; i++) { HeroState& h = G.heroes[G.teams[0].slot[i]]; h.level = L; h.asc = std::min(12, std::max(0, (L - 50) / 10)); } }
+static bool beats(int s, int N, int need) { int w = 0; for (int k = 0; k < N; k++) { Encounter e = E::campaign(s, G.teams[0]); e.setup.seed += k * 131; Battle b; b.init(e.setup); b.runToEnd(); w += b.heroWin; if (w >= need) return true; if (k + 1 - w > N - need) return false; } return w >= need; }
+int curve() {
+    std::string err; if (!DB.load("data", err)) { puts(err.c_str()); return 1; } G.init();
+    const char* t = getenv("CURVE_POW"); double pw = t ? atof(t) : 1.6; const char* tm = getenv("CURVE_MAX"); double mx = tm ? atof(tm) : 260; const char* td = getenv("CURVE_DAMP"); double damp = td ? atof(td) : 0.9;
+    std::vector<double> need(160), dS(160), lvl(160);
+    for (int s = 0; s < 160; s++) { int lo = 1, hi = 600; setLv(hi); double dOld = DB.bal.diffAt(s);
+        if (!beats(s, 10, 9)) { lvl[s] = 600; dS[s] = dOld * 0.8; continue; }
+        while (lo < hi) { int mid = (lo + hi) / 2; setLv(mid); if (beats(s, 10, 9)) hi = mid; else lo = mid + 1; }
+        double target = 1 + (mx - 1) * pow(s / 159.0, pw); setLv(lo); double pNeed = 0; { Encounter e = E::campaign(s, G.teams[0]); pNeed = e.teamPower; } setLv((int)std::max(1.0, target)); double pT = 0; { Encounter e = E::campaign(s, G.teams[0]); pT = e.teamPower; }
+        lvl[s] = lo; dS[s] = dOld * pow(pT / std::max(1.0, pNeed), damp); }
+    printf("stage: needed level (target)  every 8th, avg over window\n");
+    std::vector<double> knots; for (int k = 0; k < 21; k++) { int c = k < 20 ? k * 8 : 159; int a = std::max(0, c - 4), b = std::min(159, c + 4); if (k == 20) a = 155; double ls = 0, ll = 0; int n = 0; for (int s = a; s <= b; s++) { ls += log(dS[s]); ll += lvl[s]; n++; }
+        knots.push_back(exp(ls / n)); double target = 1 + (mx - 1) * pow(c / 159.0, pw); printf("%4d: level %6.1f (target %5.0f)  diff now %.2f -> %.2f\n", c + 1, ll / n, target, DB.bal.diffAt(c), knots.back()); }
+    printf("STAGE_DIFF = ["); for (size_t i = 0; i < knots.size(); i++) printf("%s%.2f", i ? ", " : "", knots[i]); puts("]");
+    return 0;
+}
