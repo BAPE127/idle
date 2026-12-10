@@ -1,10 +1,11 @@
 #include "ui.h"
 namespace {
 struct Campaign : Screen {
+    int startChapter = -1;
     int region = 0, sel = 0;   // region = chapter index (0-9 kingdoms, 10-19 Nightmare Tide, 20-24 Outer Reaches)
     static int nChap() { return (int)DB.chapters.size(); }
     const ChapterDef& chap() const { return DB.chapters[region]; }
-    void enter() override { region = clampv(std::max(0, G.cleared) / STAGES_PER_REGION, 0, nChap() - 1); if (G.cleared >= (int)DB.stages.size()) region = nChap() - 1; sel = clampv(G.cleared - region * STAGES_PER_REGION, 0, STAGES_PER_REGION - 1); Audio::music(MUS_MENU); introCheck(); }
+    void enter() override { region = clampv(std::max(0, G.cleared) / STAGES_PER_REGION, 0, nChap() - 1); if (G.cleared >= (int)DB.stages.size()) region = nChap() - 1; if (startChapter >= 0) region = clampv(startChapter, 0, nChap() - 1); sel = clampv(G.cleared - region * STAGES_PER_REGION, 0, STAGES_PER_REGION - 1); Audio::music(MUS_MENU); introCheck(); }
     void introCheck() { std::string f = strf("seen_region_%d", region); if (!G.flags.count(f)) { G.flags.insert(f); showLore(); } }
     void showLore() { struct Lore : Screen { int r; bool overlay() const override { return true; } void update(float) override { if (age > 0.2f && (input.pressed(B_A) || input.pressed(B_B))) { Audio::play(SFX_OK); done = true; } }
         void draw() override { gfx.rect(0, 0, SCR_W, SCR_H, C(0, 0, 0, 190)); float w = 900, h = 420, x = (SCR_W - w) / 2, y = (SCR_H - h) / 2; const ChapterDef& ch = DB.chapters[r]; const RegionDef& d = DB.regions[ch.region]; Col ac = fromArr(d.accent); if (ch.kind == 1) ac = lerpC(ac, C(210, 40, 90), 0.5f); ui::panel(x, y, w, h, ac); ui::bigText(gfx.fit(ch.name, 44, w - 80), SCR_W / 2.f, y + 20, gfx.fitSize(ch.name, 44, w - 80), ac); gfx.wrap(ch.lore, x + 50, y + 90, w - 100, 24, ui::cText, 32, 5); if (ch.kind == 0) gfx.wrap(strf("%s - %s", d.gem.c_str(), d.gemLore.c_str()), x + 50, y + 232, w - 100, 20, ui::cGold, 28, 3); gfx.text(strf("Guardian: %s", DB.enemies[d.bossIdx].name.c_str()), SCR_W / 2.f, y + h - 80, 24, ui::cBad, AL_CENTER); gfx.text("Press A", SCR_W / 2.f, y + h - 40, 20, ui::cDim, AL_CENTER); } };
@@ -27,6 +28,7 @@ struct Campaign : Screen {
     void nodePos(int i, float& x, float& y) { x = 90 + i * 72.f; y = 270 + sinf(i * 0.62f) * 70 + (i % 2) * 10; }
     void draw() override {
         const ChapterDef& ch = chap(); g_enemyTint = ch.kind == 1 ? 1.f : 0.f; ui::background(app.time, ch.region); const RegionDef& rd = DB.regions[ch.region]; if (ch.kind == 1) gfx.rect(0, 0, SCR_W, SCR_H, C(70, 0, 36, 80));
+        { int lk = ch.region; float fx = lk >= 10 ? 0.f : 0.f; (void)fx; drawLandmark(lk, 640, lk >= 10 ? 330.f : 392.f, lk >= 10 ? 1.9f : 1.75f, app.time); gfx.rect(0, 64, SCR_W, 336, C(8, 8, 24, 100)); if (ch.kind == 1) gfx.rect(0, 64, SCR_W, 336, C(110, 0, 60, 50)); }
         std::string sub = ch.kind == 0 ? strf("Act I  -  %d / %d  -  %s %s", region + 1, DB.bal.kingdoms, rd.gem.c_str(), G.cleared >= (region + 1) * STAGES_PER_REGION ? "(recovered)" : "(guarded)") : (ch.kind == 1 ? strf("Act II  -  %d / %d", region - DB.bal.kingdoms + 1, DB.bal.kingdoms) : strf("Act III  -  Realm %d / %d", region - 2 * DB.bal.kingdoms + 1, nChap() - 2 * DB.bal.kingdoms));
         ui::header(ch.name, sub); ui::resBar();
         Col acc = fromArr(rd.accent); if (ch.kind == 1) acc = lerpC(acc, C(210, 40, 90), 0.5f); for (int i = 0; i < STAGES_PER_REGION - 1; i++) { float x0, y0, x1, y1; nodePos(i, x0, y0); nodePos(i + 1, x1, y1); bool done = region * STAGES_PER_REGION + i < G.cleared; gfx.line(x0, y0, x1, y1, done ? alpha(acc, 220) : C(60, 60, 80, 200), 6); }
@@ -50,4 +52,4 @@ struct Campaign : Screen {
     }
 };
 }
-Screen* makeCampaign() { return new Campaign; }
+Screen* makeCampaign(int chapter) { auto* c = new Campaign; c->startChapter = chapter; return c; }

@@ -1,7 +1,7 @@
 #include "ui.h"
 #include "battlefield.h"
 namespace {
-const char* TILE_NAMES[6] = {"Campaign", "Heroes", "Equipment", "Summoning", "Game Modes", "Rewards"};
+const char* TILE_NAMES[6] = {"World Map", "Heroes", "Equipment", "Summoning", "Game Modes", "Rewards"};
 const char* TILE_SUB[6] = {"Fight the war", "Your roster", "Gear up", "Call new allies", "Tower & more", "Idle & daily"};
 void tileIcon(int i, float cx, float cy, float t) {
     switch (i) {
@@ -19,7 +19,7 @@ struct Hub : Screen {
     void resume() override { Audio::music(MUS_MENU); }
     void open(int i) {
         Audio::play(SFX_OK);
-        switch (i) { case 0: app.push(makeCampaign()); break; case 1: app.push(makeHeroes()); break; case 2: app.push(makeEquipment()); break; case 3: app.push(makeSummon(false)); break; case 4: app.push(makeModes()); break; default: app.push(makeIdle()); }
+        switch (i) { case 0: app.push(makeWorld()); break; case 1: app.push(makeHeroes()); break; case 2: app.push(makeEquipment()); break; case 3: app.push(makeSummon(false)); break; case 4: app.push(makeModes()); break; default: app.push(makeIdle()); }
     }
     void update(float dt) override {
         sel = ui::nav(sel, 6, 3); if (input.pressed(B_A)) open(sel);

@@ -57,7 +57,7 @@ Screen* makeConfirm(const std::string& title, const std::string& body, std::func
 Screen* makeMessage(const std::string& title, const std::vector<std::string>& lines, Col accent = Col{240, 200, 80, 255});
 Screen* makeRewardPopup(const std::string& title, const R::Reward& rw, const std::vector<std::string>& extra = {}, std::function<void()> done = nullptr);
 // ---- game screens (factories)
-Screen* makeHub(); Screen* makeCampaign(); Screen* makeHeroes(int pickSlot = -1, std::function<void(int)> onPick = nullptr); Screen* makeHeroDetail(std::vector<int> list, int idx, int tab = 0);
+Screen* makeHub(); Screen* makeCampaign(int chapter = -1); Screen* makeWorld(); void drawLandmark(int k, float x, float y, float s, float t); Screen* makeHeroes(int pickSlot = -1, std::function<void(int)> onPick = nullptr); Screen* makeHeroDetail(std::vector<int> list, int idx, int tab = 0);
 Screen* makeEquipment(); Screen* makeSummon(bool equip); Screen* makeIdle(bool welcome = false); Screen* makeModes(); Screen* makeTower(); Screen* makeArena(); Screen* makeBossHunt(); Screen* makeTrials();
 Screen* makeDungeon(); Screen* makeDaily(int tab = 0); Screen* makeProfile(); Screen* makeStats(); Screen* makeSettings(); Screen* makeTeam(); Screen* makePerks(); Screen* makeAchievements();
 Screen* makeBattle(const Encounter& e, std::function<void(const Outcome&)> done, bool arenaChain = false);
