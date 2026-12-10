@@ -161,7 +161,7 @@ int main(int argc, char** argv) {
 
     SECTION("all modes build valid encounters");
     { G.init(); for (size_t i = 0; i < DB.hunts.size(); i++) { Encounter e = E::hunt((int)i, G.teams[0]); CHECK(e.setup.units.size() >= 5, "hunt"); }
-      for (int f : {1, 10, 50, 200}) { Encounter e = E::tower(f, G.teams[0]); CHECK(e.valid, "tower"); } for (int d = 0; d < 3; d++) { Encounter e = E::dungeon(d, 10, G.teams[0]); CHECK(e.valid, "dungeon"); }
+      for (int f : {1, 10, 50, 200}) { Encounter e = E::tower(f, G.teams[0]); CHECK(e.valid, "tower"); } for (int d = 0; d < (int)DB.dungeons.size(); d++) { Encounter e = E::dungeon(d, 10, G.teams[0]); CHECK(e.valid, "dungeon"); for (int lv : {1, 30, 59}) { Outcome o = E::sweepDungeon(d, lv); CHECK(o.win && !o.rw.res.empty(), "dungeon sweep reward"); } }
       Encounter a = E::arena(7, G.teams[0], nullptr); CHECK(a.valid, "arena"); Encounter t = E::trial(0); printf("  trial valid=%d (%s)\n", t.valid, t.whyInvalid.c_str()); }
     printf("\n%s (%d failures)\n", fails ? "SELFTEST FAILED" : "SELFTEST PASSED", fails); return fails ? 1 : 0;
 }
