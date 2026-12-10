@@ -34,7 +34,7 @@ struct Gems : Screen {
         bool lit = sel < have; gfx.textShadow(lit ? r.gem : "Unknown Gem", px + 24, py + 14, 32, ui::cGold); gfx.text(strf("%s   -   guarded by %s", r.kingdom.c_str(), DB.enemies[r.bossIdx].name.c_str()), px + 24, py + 56, 20, ui::cDim);
         gfx.wrap(lit ? r.gemLore : r.lore, px + 24, py + 92, pw - 48, 21, ui::cText, 28, 3);
         std::string total; { Mods m; for (int g = 0; g < have; g++) m.add(DB.regions[g].gemMods); auto ml = ui::modLines(m, 6); for (size_t k = 0; k < ml.size(); k++) total += (k ? ",  " : "") + ml[k]; }
-        gfx.text(have ? "Total bonus: " + total : "Defeat each kingdom's guardian to recover its gem.", px + 24, py + ph - 40, 18, ui::cGood);
+        { std::string tb_ = have ? "Total bonus: " + total : "Defeat each kingdom's guardian to recover its gem."; gfx.text(tb_, px + 24, py + ph - 40, gfx.fitSize(tb_, 18, pw - 48), ui::cGood); }
         ui::hints({{B_UP, "Select"}, {B_B, "Back"}});
     }
 };

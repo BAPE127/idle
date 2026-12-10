@@ -35,7 +35,7 @@ struct Hub : Screen {
         int fi = 0, bi = 0; for (int i = 0; i < 5; i++) { int h = tm.slot[i]; if (h < 0) continue; bool fr = i < front; float x = fr ? 450 - fi * 8 : 190 + bi * 100; float y = fr ? gy - 30 + fi * 36 : gy - 40 + (bi % 2) * 30; if (fr) { x = 420; fi++; y = gy - 40 + (fi - 1) * 60; } else { bi++; x = 130 + (bi - 1) * 95; y = gy - 50 + ((bi - 1) % 2) * 36; }
             Pose p; p.t = t + i; drawHero(DB.heroes[h], x + 40, y + 20, 1.05f, p, G.heroes[h].awaken); }
         // active team label
-        gfx.rrect(60, 500, 520, 36, 8, C(10, 10, 24, 190)); gfx.text(strf("%s   Power %s", tm.name.c_str(), fmtNum(R::teamPower(tm)).c_str()), 76, 506, 21, ui::cText); auto tb = R::teamBonus(tm); std::string lab; for (auto& l : tb.labels) lab += l + "  "; gfx.text(lab, 72, 540, 17, ui::cGood);
+        gfx.rrect(60, 500, 520, 36, 8, C(10, 10, 24, 190)); gfx.text(strf("%s   Power %s", tm.name.c_str(), fmtNum(R::teamPower(tm)).c_str()), 76, 506, 21, ui::cText); auto tb = R::teamBonus(tm); std::string lab; for (auto& l : tb.labels) lab += l + "  "; gfx.text(lab, 72, 540, gfx.fitSize(lab, 17, 500), ui::cGood);
         // idle panel
         R::IdleRate r = R::idleRate(); double sec = G.idleSec, cap = R::idleCapSec(); ui::panel(60, 570, 520, 100, ui::cGold, 200);
         gfx.text("Idle Rewards", 78, 578, 22, ui::cGold); gfx.text(strf("%s / %s", fmtTime((i64)sec).c_str(), fmtTime((i64)cap).c_str()), 560, 580, 19, ui::cDim, AL_RIGHT); ui::bar(78, 610, 484, 12, (float)(sec / cap), sec >= cap ? C(255, 120, 80) : C(240, 200, 80));
@@ -45,7 +45,7 @@ struct Hub : Screen {
             gfx.rrect(x + 4, y + 6 + lift, w, h, 14, C(0, 0, 0, 100)); gfx.rrect(x, y + lift, w, h, 14, s ? C(50, 38, 80, 245) : C(22, 20, 44, 235)); gfx.grad(x + 3, y + 3 + lift, w - 6, h * 0.55f, s ? C(120, 90, 200, 120) : C(70, 60, 120, 60), C(0, 0, 0, 0)); gfx.rrectLine(x, y + lift, w, h, 14, s ? ui::cGold : ui::cLine, s ? 4 : 2);
             tileIcon(i, x + w / 2, y + 100 + lift, t); gfx.textShadow(TILE_NAMES[i], x + w / 2, y + 168 + lift, 26, s ? ui::cGold : ui::cText, AL_CENTER); gfx.text(TILE_SUB[i], x + w / 2, y + 200 + lift, 16, ui::cDim, AL_CENTER);
             bool dot = (i == 5 && (G.idleSec > 600 || G.loginClaimedDay != G.dayKeyV)) || (i == 3 && (G.cur[C_SCROLL_STD] > 0 || G.cur[C_SCROLL_ADV] > 0)) || (i == 2 && G.cur[C_TOK_EQUIP] > 0); if (dot) { gfx.circle(x + w - 16, y + 18 + lift, 9, C(255, 70, 70)); gfx.circle(x + w - 16, y + 18 + lift, 5, C(255, 150, 150)); } }
-        gfx.text(strf("Stage %d / %d   Gems %d / %d   Heroes %d / %d   Tower %d", std::min(G.cleared + 1, (int)DB.stages.size()), (int)DB.stages.size(), R::gemsCollected(), DB.bal.kingdoms, (int)std::count_if(G.heroes.begin(), G.heroes.end(), [](const HeroState& h) { return h.owned; }), (int)DB.heroes.size(), G.towerBest), 640, 112, 20, ui::cDim);
+        { std::string hs_ = strf("Stage %d / %d   Gems %d / %d   Heroes %d / %d   Tower %d", std::min(G.cleared + 1, (int)DB.stages.size()), (int)DB.stages.size(), R::gemsCollected(), DB.bal.kingdoms, (int)std::count_if(G.heroes.begin(), G.heroes.end(), [](const HeroState& h) { return h.owned; }), (int)DB.heroes.size(), G.towerBest); gfx.text(hs_, 640, 112, gfx.fitSize(hs_, 20, 590), ui::cDim); }
         ui::hints({{B_A, "Open"}, {B_Y, "Collect"}, {B_X, "Daily"}, {B_SELECT, "Team"}, {B_START, "Menu"}});
     }
 };
