@@ -124,7 +124,7 @@ Outcome finish(const Encounter& e, const Battle& b) {
         const StageDef& st = DB.stages[e.id]; double m = exp(DB.bal.idleGrowth * DB.bal.rewardStage(st.s));
         if (!o.win) { o.lines.push_back("Defeat. Strengthen your heroes and try again."); break; }
         R_(o)["gold"] = (i64)(DB.bal.idleGold * m * 9 * st.gold); R_(o)["exp"] = (i64)(DB.bal.idleExp * m * 7 * st.exp);
-        { double rsd = DB.bal.rewardStage(st.s); R_(o)["soul"] += (i64)((st.type == "boss" || st.type == "final") ? 30 + rsd * 0.5 : (st.type == "mini" ? 10 + rsd * 0.2 : 1 + rsd * 0.06)); } if (st.type != "normal") R_(o)["ore"] += 10 + st.region * 6; if (rng.chance(0.12)) R_(o)["scroll_std"] += 1; if (st.type == "boss" || st.type == "final") R_(o)["crystals"] += 3 + (int)(DB.bal.rewardStage(st.s) / 30); else if (st.type == "mini") R_(o)["crystals"] += 1 + (int)(DB.bal.rewardStage(st.s) / 60);
+        { double rsd = DB.bal.rewardStage(st.s); R_(o)["soul"] += (i64)((st.type == "boss" || st.type == "final") ? 10 + rsd * 0.15 : (st.type == "mini" ? 3 + rsd * 0.06 : (rng.chance(0.4) ? 1 : 0) + rsd * 0.015)); } if (st.type != "normal") R_(o)["ore"] += 10 + st.region * 6; if (rng.chance(0.12)) R_(o)["scroll_std"] += 1; if (st.type == "boss" || st.type == "final") R_(o)["crystals"] += 3 + (int)(DB.bal.rewardStage(st.s) / 30); else if (st.type == "mini") R_(o)["crystals"] += 1 + (int)(DB.bal.rewardStage(st.s) / 60);
         if (rng.chance(st.type == "normal" ? 0.08 : 0.35)) o.rw.items.push_back(rollItem(rng, std::min(4 + st.kind, st.region / 2 + (st.type != "normal") + (st.kind >= 1))));
         if (e.id == G.cleared) { G.cleared++; o.firstClear = true; R_(o)["gems"] += st.firstGems * 2; if (st.n == STAGES_PER_REGION && st.kind == 0) { o.gem = st.region; o.lines.push_back("Genesis Gem recovered: " + DB.regions[st.region].gem + "!"); if (st.region + 1 == DB.bal.kingdoms) o.lines.push_back("All ten Genesis Gems are yours. The Worldheart beats again, and the Pantheon sings. Yet the Hollow Tide is only receding, and something beyond the world has noticed you."); }
             else if (st.n == STAGES_PER_REGION && st.kind == 1) o.lines.push_back("The Nightmare Tide recedes from " + DB.chapters[st.chapter].shortName + ". The gem's light holds, for now.");
@@ -134,7 +134,7 @@ Outcome finish(const Encounter& e, const Battle& b) {
     case EK_TOWER: {
         if (!o.win) { o.lines.push_back(strf("Floor %d holds. Regroup and return.", e.level)); break; }
         double m = exp(DB.bal.idleGrowth * (8 + e.level * 0.55)); R_(o)["gold"] = (i64)(DB.bal.idleGold * m * 8); R_(o)["exp"] = (i64)(DB.bal.idleExp * m * 5); R_(o)["ore"] += 5 + e.level / 4;
-        R_(o)["soul"] += 2 + e.level / 5; if (e.level % 5 == 0) { R_(o)["gems"] += 25 + e.level / 2; R_(o)["stones"] += 1 + e.level / 25; }
+        R_(o)["soul"] += 1 + e.level / 8; if (e.level % 5 == 0) { R_(o)["gems"] += 25 + e.level / 2; R_(o)["stones"] += 1 + e.level / 25; }
         if (e.level % 10 == 0) { R_(o)["crystals"] += 2; R_(o)["sigil"] += 1; }
         if (e.level == G.towerFloor) { G.towerFloor++; G.towerBest = std::max(G.towerBest, e.level); o.firstClear = true; G.bump("tower_wins"); } else G.bump("tower_wins", 0);
         break; }
@@ -147,7 +147,7 @@ Outcome finish(const Encounter& e, const Battle& b) {
         const EnemyDef& bd = DB.enemies[DB.hunts[e.id]]; double bossHp = 0, bossTaken = 0; for (auto& u : b.units) if (u.side == 1 && u.boss) { bossHp += u.maxHp; bossTaken += u.alive ? u.maxHp - u.hp : u.maxHp; } double frac = bossHp > 0 ? clampv(bossTaken / bossHp, 0.0, 1.0) : 0;
         if (o.win) frac = 1.0; double m = exp(DB.bal.idleGrowth * (14 + bd.region * 10 + (e.level - 1) * 6)); G.bump("boss_fights");
         R_(o)["gold"] = (i64)(DB.bal.idleGold * m * 12 * (0.3 + frac)); R_(o)["exp"] = (i64)(DB.bal.idleExp * m * 8 * (0.3 + frac)); R_(o)["ore"] += (i64)(20 * frac) + 5;
-        R_(o)["soul"] += (i64)((10 + 4 * e.level + bd.region * 2) * frac); if (frac >= 0.5) R_(o)["stones"] += 2 + bd.region / 2; if (frac >= 0.75) R_(o)["crystals"] += 1 + e.level / 3;
+        R_(o)["soul"] += (i64)((4 + 1.5 * e.level + bd.region) * frac); if (frac >= 0.5) R_(o)["stones"] += 2 + bd.region / 2; if (frac >= 0.75) R_(o)["crystals"] += 1 + e.level / 3;
         if (o.win) { R_(o)["sigil"] += 1; R_(o)["gems"] += 40 + e.level * 10; G.huntTier[e.id]++; G.bump("boss_kills"); o.firstClear = true; o.lines.push_back(strf("%s slain! Tier %d unlocked.", bd.name.c_str(), G.huntTier[e.id])); o.rw.items.push_back(rollItem(rng, std::min(6, 2 + e.level / 3))); }
         else o.lines.push_back(strf("Dealt %.0f%% of the boss's health.", frac * 100)); o.stars = (int)(frac * 100); break; }
     case EK_TRIAL: {

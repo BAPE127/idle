@@ -176,7 +176,7 @@ double idleCapSec() { return (DB.bal.idleCapH + 2.0 * G.perk("idle_cap")) * 3600
 IdleRate idleRate() {
     int s = std::max(0, G.cleared - 1); double rs = DB.bal.rewardStage(s); double m = exp(DB.bal.idleGrowth * rs), sm = sqrt(m); IdleRate r;
     r.goldMin = DB.bal.idleGold * m * (1 + 0.10 * G.perk("gold_up")); r.expMin = DB.bal.idleExp * m * (1 + 0.10 * G.perk("exp_up"));
-    r.oreHr = DB.bal.idleOre * sm; r.stoneHr = DB.bal.idleStone * (1 + rs * 0.02); r.essHr = DB.bal.idleEss * (1 + rs * 0.02); r.soulHr = DB.bal.idleSoul + rs * 0.3; r.scrollHr = DB.bal.idleScroll; r.itemHr = DB.bal.idleItem + rs * 0.004; return r;
+    r.oreHr = DB.bal.idleOre * sm; r.stoneHr = DB.bal.idleStone * (1 + rs * 0.02); r.essHr = DB.bal.idleEss * (1 + rs * 0.02); r.soulHr = DB.bal.idleSoul + rs * 0.08; r.scrollHr = DB.bal.idleScroll; r.itemHr = DB.bal.idleItem + rs * 0.004; return r;
 }
 void idleAdvance(double sec) { G.idleSec = std::min(idleCapSec(), G.idleSec + std::max(0.0, sec)); }
 int rollItem(Rng& rng, int rarity, int facFilter) {
