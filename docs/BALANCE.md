@@ -22,3 +22,6 @@ Results (simulation only, starter team, no artifacts, never played by a human): 
 about 76 / 99 / 100 / 100% at 0.8 / 1.0 / 1.3 / 1.8x recommended power; hunts 1-4 at tier 1 are
 winnable, hunt 5 needs far more power. The economy bot (no ascension) reaches stage 47 at hour 10
 and stage 61 at hour 21, then walls without ascension.
+
+## Soul Dust
+Universal currency that covers missing hero shards 1:1 when paying ascension/awakening costs (hero shards are spent first). Sources: idle (`soul_per_hr`), summon duplicates, campaign, tower, hunts.

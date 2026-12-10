@@ -31,7 +31,7 @@ int econ() {
         R::idleAdvance(3600); R::Reward rw = R::idleCollect(rng, G.idleSec); G.idleSec = 0; R::grant(rw.res); hours += 1;
         for (bool any = true; any;) { any = false; for (int i = 0; i < 5; i++) { int h = G.teams[0].slot[i]; if (h < 0) continue; if (R::levelUp(h, 999) > 0) any = true; if (R::canAscend(h) && R::ascend(h)) any = true; if (R::canAwaken(h) && R::awaken(h)) any = true; } }
         int tries = 0; while (tries++ < 8 && G.cleared < (int)DB.stages.size()) { Encounter e = E::campaign(G.cleared, G.teams[0]); Battle b; b.init(e.setup); b.runToEnd(); if (!b.heroWin) break; E::finish(e, b); hours += 0.01; }
-        if ((int)hours / 25 > lastReport) { lastReport = (int)hours / 25; int h0 = G.teams[0].slot[0]; printf("hour %5.0f: stage %3d  lv %3d asc %2d awk %d  shards(h0) %d soul %lld\n", hours, G.cleared, G.heroes[h0].level, G.heroes[h0].asc, G.heroes[h0].awaken, G.heroes[h0].shards, (long long)G.cur[C_COUNT > 23 ? 23 : 0]); fflush(stdout); }
+        if ((int)hours / 25 > lastReport) { lastReport = (int)hours / 25; int h0 = G.teams[0].slot[0]; printf("hour %5.0f: stage %3d  lv %3d asc %2d awk %d  shards(h0) %d soul %lld stones %lld ess0 %lld crys %lld\n", hours, G.cleared, G.heroes[h0].level, G.heroes[h0].asc, G.heroes[h0].awaken, G.heroes[h0].shards, (long long)G.cur[C_SOUL], (long long)G.cur[C_STONES], (long long)G.cur[C_ESS0 + DB.heroes[G.teams[0].slot[0]].fac], (long long)G.cur[C_CRYSTALS]); fflush(stdout); }
     }
     printf("END hour %.0f stage %d\n", hours, G.cleared); return 0;
 }
