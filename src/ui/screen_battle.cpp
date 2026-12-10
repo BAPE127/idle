@@ -9,6 +9,7 @@ struct Part { float x, y, vx, vy, life, max, size; Col c; int kind; };
 struct Num { float x, y, vy, life; std::string s; Col c; float size; };
 struct Proj { float x0, y0, x1, y1, t, dur; Col c; int kind; };
 struct RingFx { float x, y, r0, r1, life, max, th; Col c; bool ground; };
+struct ArtFx { float x, y, t, life; Col c; };   // artifact trigger: a relic gem rises from the wearer in its rarity colour
 struct Dly { float t; Ev e; };
 struct Sched { float t; Ev e; };
 struct Cine { bool on = false; int stage = 0; float k = 0, t = 0; int src = -1; UltStyle st; std::vector<Ev> held; bool released = false; V2 cs{0, 0}, fo{0, 0}, sp{80, 40}; std::string name; bool melee = false, support = false; float dur[US_COUNT]; };
@@ -19,7 +20,7 @@ const char* EFF_CODE[EF_COUNT] = {"A+","D+","S+","C+","K+","X+","Rg","Hl","Im","
 struct BattleScreen : Screen {
     Encounter enc; std::function<void(const Outcome&)> doneCb; Battle b; float endT = 0, shake = 0, flash = 0, stopT = 0; Col flashC = C(255, 255, 255);
     bool finished = false, showResult = false, chain = false, bossFight = false, autoMode = false, animSkip = false; Outcome out; int speed = 1; std::vector<std::string> tips;
-    std::vector<Part> parts; std::vector<Num> nums; std::vector<Proj> projs; std::vector<RingFx> rings; std::vector<Dly> dly; std::vector<Sched> sched; float sceneT = 0, sceneEnd = 0; bool sceneActive = false;
+    std::vector<Part> parts; std::vector<ArtFx> artfx; std::vector<Num> nums; std::vector<Proj> projs; std::vector<RingFx> rings; std::vector<Dly> dly; std::vector<Sched> sched; float sceneT = 0, sceneEnd = 0; bool sceneActive = false;
     std::vector<float> vx, vy, vs, uFlash, uHit, uKb, uAtk, uCast, uWarnCool, uDeath, dispHp; std::vector<char> vAlive; bool skipping = false, sawWarn = false; Mode inspectBack = M_ABIL; std::vector<int> uAtkTgt, actKind; std::vector<char> uAtkMelee, uDash;
     std::string banner, bannerSub, phaseSay; float bannerT = 0, phaseT = 0; Col bannerC = C(255, 255, 255); int bannerHero = -1;
     // camera
@@ -32,7 +33,7 @@ struct BattleScreen : Screen {
     void enter() override {
         b.record = true; b.init(enc.setup); speed = clampv(G.set.speed, 1, 3); autoMode = !G.set.manualBattle; animSkip = G.set.animSkip != 0; b.autoHeroes = autoMode; if (g_devUlt) { cmdSel = 3; for (auto& u : b.units) if (u.side == 0) u.energy = 100; }
         bossFight = enc.kind == EK_HUNT; for (auto& u : enc.setup.units) if (u.boss) bossFight = true;
-        Audio::music(bossFight ? MUS_BOSS : MUS_BATTLE); layout(); ensureSize(); b.events.clear();
+        Audio::music(bossFight ? MUS_BOSS : MUS_BATTLE); layout(); ensureSize();
         for (auto& u : b.units) { dispHp[u.id] = (float)u.hp; vAlive[u.id] = u.summoned ? 0 : 1; }
         banner = enc.title; bannerSub = enc.subtitle; bannerT = 1.4f; bannerC = ui::cGold; bannerHero = -1;
     }
@@ -105,7 +106,10 @@ struct BattleScreen : Screen {
             for (int i = 0; i < 5 && parts.size() < 260; i++) parts.push_back({x + (float)(rand() % 50 - 25), y + 50, 0, -60, 0.9f, 0.9f, 4, C(150, 255, 170), 1}); Audio::play(SFX_HEAL, 0.3f); break; }
         case EV_SHIELD: if (e.dst < 0) break; pos(e.dst, x, y); num(x, y, "Shield", C(120, 190, 255), 20); ring(x, y + 40, 20, 62, 0.5f, C(130, 200, 255), 4); Audio::play(SFX_SHIELD, 0.3f); break;
         case EV_MISS: if (e.dst < 0) break; pos(e.dst, x, y); num(x, y, "Miss", C(200, 200, 220), 20); uKb[e.dst] = (b.units[e.dst].side == 0 ? 1.f : -1.f) * 18.f; break;
-        case EV_TEXT: if (e.dst < 0 || e.aux == 4) { if (e.dst >= 0 && e.aux == 4) { pos(e.dst, x, y); num(x, y - 70, e.text, C(200, 170, 255), 15); } break; } pos(e.dst, x, y); num(x, y - 20, e.text, C(255, 240, 150), 22); break;
+        case EV_TEXT: if (e.aux == 6 && e.dst >= 0 && e.dst < (int)n) { pos(e.dst, x, y); Col rc = ui::rar(clampv((int)e.val, 0, 6)); if (artfx.size() < 8) artfx.push_back({vx[e.dst], vy[e.dst] - 40, 0.f, 1.05f, rc});
+            ring(vx[e.dst], vy[e.dst] + 4, 10, 80, 0.55f, rc, 5, true); ring(x, y + 20, 6, 52, 0.45f, C(255, 240, 190), 3); burst(x, y + 20, rc, 12, 150, 3, 1); burst(x, y + 30, C(255, 245, 200), 6, 90, 2, 1);
+            num(x, y - 96, e.text, lerpC(rc, C(255, 255, 255), 0.35f), 17); Audio::play(SFX_COIN, 0.25f); break; }
+        if (e.dst < 0 || e.aux == 4) { if (e.dst >= 0 && e.aux == 4) { pos(e.dst, x, y); num(x, y - 70, e.text, C(200, 170, 255), 15); } break; } pos(e.dst, x, y); num(x, y - 20, e.text, C(255, 240, 150), 22); break;
         case EV_EFFECT: { if (e.dst < 0 || e.dst >= (int)n) break; pos(e.dst, x, y); int k = clampv(e.aux, 0, EF_COUNT - 1); Col c = effCol(k); num(x, y - 30, (effIsBuff(k) ? "+" : "") + std::string(EFF_LABEL[k]), c, 17);
             if (effIsBuff(k)) ring(vx[e.dst], vy[e.dst] + 4, 10, 40, 0.4f, c, 2, true); else burst(x, y, c, 6, 90, 3); if (effIsCC(k)) Audio::play(SFX_BLUNT, 0.3f); break; }
         case EV_RESIST: { if (e.dst < 0 || e.dst >= (int)n) break; pos(e.dst, x, y); num(x, y - 30, e.text.empty() ? "Resisted" : e.text, C(190, 195, 215), 17); break; }
@@ -123,7 +127,7 @@ struct BattleScreen : Screen {
     float gapAfter(const Ev& e, const Ev* nx) {
         switch (e.t) { case EV_TURN: return 0.12f; case EV_ACT: return e.crit ? 0.f : (b.units[e.src].melee && e.aux > 0 ? 0.32f : 0.26f);
             case EV_HIT: if (e.aux == 1) return 0.22f; if (nx && nx->t == EV_HIT && nx->dst == e.dst) return 0.14f; return 0.09f;
-            case EV_HEAL: case EV_SHIELD: case EV_MISS: case EV_RESIST: case EV_TEXT: return 0.1f; case EV_EFFECT: case EV_TM: return 0.05f; case EV_DEATH: return 0.3f; case EV_PHASE: return 0.9f; case EV_WARN: return 0.8f; case EV_REVIVE: case EV_SUMMON: return 0.3f; default: return 0.f; } }
+            case EV_TEXT: return e.aux == 6 ? 0.36f : 0.1f; case EV_HEAL: case EV_SHIELD: case EV_MISS: case EV_RESIST: return 0.1f; case EV_EFFECT: case EV_TM: return 0.05f; case EV_DEATH: return 0.3f; case EV_PHASE: return 0.9f; case EV_WARN: return 0.8f; case EV_REVIVE: case EV_SUMMON: return 0.3f; default: return 0.f; } }
     void loadScene() {
         std::vector<Ev> evs; evs.swap(b.events); ensureSize(); sched.clear(); sceneT = 0; float t = 0;
         for (size_t i = 0; i < evs.size(); i++) { Ev& e = evs[i]; const Ev* nx = i + 1 < evs.size() ? &evs[i + 1] : nullptr; sched.push_back({animSkip ? 0.f : t, e}); if (!animSkip) t += gapAfter(e, nx); }
@@ -247,6 +251,7 @@ struct BattleScreen : Screen {
         if (b.over && !sceneActive && !cine.on) { endT += dt; if (endT > 1.3f) finish(); }
         // presentation-only updates (always real time)
         for (auto& p : parts) { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.kind == 0) p.vy += 300 * dt; } parts.erase(std::remove_if(parts.begin(), parts.end(), [](const Part& p) { return p.life <= 0; }), parts.end());
+        for (auto& a : artfx) a.t += dt; artfx.erase(std::remove_if(artfx.begin(), artfx.end(), [](const ArtFx& a) { return a.t >= a.life; }), artfx.end());
         for (auto& n : nums) { n.life -= dt; n.y += n.vy * dt; n.vy *= 0.95f; } nums.erase(std::remove_if(nums.begin(), nums.end(), [](const Num& n) { return n.life <= 0; }), nums.end());
         for (auto& p : rings) p.life -= dt; rings.erase(std::remove_if(rings.begin(), rings.end(), [](const RingFx& r) { return r.life <= 0; }), rings.end());
         for (auto& p : projs) p.t += dt * speed; projs.erase(std::remove_if(projs.begin(), projs.end(), [](const Proj& p) { return p.t >= p.dur; }), projs.end());
@@ -309,6 +314,10 @@ struct BattleScreen : Screen {
             else { for (int j = 4; j >= 1; j--) gfx.circle(x - cosf(ang) * j * 9, y - sinf(ang) * j * 9, 8 - j, alpha(p.c, 90 - j * 15)); gfx.circle(x, y, 9, alpha(p.c, 170)); gfx.circle(x, y, 5, C(255, 255, 255, 240)); } }
         for (auto& r : rings) if (!r.ground) { float k = 1 - r.life / r.max, rr = r.r0 + (r.r1 - r.r0) * k; gfx.ring(r.x, r.y, rr, r.th * (1 - k) + 1, alpha(r.c, (int)(240 * (1 - k)))); }
         for (auto& p : parts) { float a = clampv(p.life / p.max, 0.f, 1.f); if (p.kind == 2) gfx.line(p.x, p.y, p.x - p.vx * 0.04f, p.y - p.vy * 0.04f, alpha(p.c, 255), 2 + p.size * 0.5f); else gfx.circle(p.x, p.y, p.size * (0.5f + a * 0.5f), alpha(p.c, (int)(230 * a))); }
+        for (auto& f : artfx) { float k = f.t / f.life, rise = 1 - (1 - k) * (1 - k), cy = f.y - 80 * rise, sc = k < 0.25f ? 0.4f + 2.4f * k : 1.0f, al = k > 0.7f ? 1 - (k - 0.7f) / 0.3f : 1.f, r = 15 * sc;
+            gfx.circle(f.x, cy, r * 2.2f, alpha(f.c, (int)(55 * al))); gfx.star(f.x, cy, r * 1.9f, alpha(C(255, 245, 210), (int)(190 * al)), 4);
+            Col dk = shade(f.c, 0.5f), hi = lerpC(f.c, C(255, 255, 255), 0.65f); float top[8] = {f.x - r * 0.7f, cy - r * 0.35f, f.x - r * 0.35f, cy - r, f.x + r * 0.35f, cy - r, f.x + r * 0.7f, cy - r * 0.35f};
+            gfx.poly(top, 4, alpha(f.c, (int)(255 * al))); gfx.tri(f.x - r * 0.7f, cy - r * 0.35f, f.x + r * 0.7f, cy - r * 0.35f, f.x, cy + r, alpha(dk, (int)(255 * al))); gfx.tri(f.x - r * 0.35f, cy - r, f.x, cy - r * 0.35f, f.x - r * 0.7f, cy - r * 0.35f, alpha(hi, (int)(255 * al))); }
         for (auto& n : nums) { float a = clampv(n.life * 2, 0.f, 1.f); float pop = 1 + 0.35f * clampv((n.life - 0.8f) * 8, 0.f, 1.f); gfx.text(n.s, n.x + 2, n.y + 2, n.size * pop, C(0, 0, 0, (int)(190 * a)), AL_CENTER); gfx.text(n.s, n.x, n.y, n.size * pop, alpha(n.c, (int)(255 * a)), AL_CENTER); }
         gfx.cameraOff();
     }

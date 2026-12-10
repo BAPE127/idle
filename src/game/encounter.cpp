@@ -9,7 +9,7 @@ UnitInit heroUnit(int hi, int slot, const Mods& tm) {
     u.side = 0; u.slot = slot; u.heroIdx = hi; u.hd = &d; u.name = d.name; u.cls = d.c; u.elem = d.elem; u.rarity = d.rarity; u.level = hs.level;
     u.st = c.st; u.crit = c.crit; u.cdmg = c.cdmg; u.acc = c.acc; u.res = c.res; u.mods = c.mods;
     for (int i = 0; i < 4; i++) u.abil.push_back(&d.abil[i]); u.sig = &d.sig;
-    if (!hs.art.empty() && G.arts.count(hs.art)) { const ArtifactDef& a = DB.artifacts[DB.artIdx[hs.art]]; if (a.hasPas) { u.art = Art::scaled(a, G.arts[hs.art]); u.hasArt = true; } }
+    if (!hs.art.empty() && G.arts.count(hs.art)) { const ArtifactDef& a = DB.artifacts[DB.artIdx[hs.art]]; if (a.hasPas) { u.art = Art::scaled(a, G.arts[hs.art]); u.hasArt = true; u.artRar = a.rarity; } }
     u.ultMult = hs.awaken > 0 ? (float)DB.bal.awUlt[hs.awaken - 1] : 1.f; u.tier = 3; u.melee = d.melee; return u;
 }
 UnitInit enemyUnit(const EnemyDef& d, int slot, double s, float mult, int tier, bool elite, int side, bool curve) {

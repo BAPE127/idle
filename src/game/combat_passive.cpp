@@ -20,16 +20,16 @@ void Battle::setupPassives() {
     }
     for (auto& u : units) if (u.alive) firePassive(u, TR_START, nullptr);
 }
-void Battle::runPassive(Unit& o, const PassiveAb& p, Unit* other) {
+void Battle::runPassive(Unit& o, const PassiveAb& p, Unit* other, bool artifact) {
     if (p.pr < 1 && !rng.chance(p.pr)) return;
-    passiveDepth++; emit(EV_TEXT, o.id, o.id, 0, false, 4, p.name);
+    passiveDepth++; if (artifact) emit(EV_TEXT, o.id, o.id, (float)o.artRar, false, 6, p.name); else emit(EV_TEXT, o.id, o.id, 0, false, 4, p.name);   // aux 6 = artifact trigger (own animation)
     std::vector<Fx> fxs; for (auto& f : p.fx) { if (f.tg == T_T && !other) continue; fxs.push_back(f); }
     Ctx c; c.noCounter = true; applyFx(o, fxs, other ? other->id : -1, c); passiveDepth--;
 }
 void Battle::firePassive(Unit& o, Trig t, Unit* other) {
     if (t == TR_DEATH || !o.alive || passiveDepth >= 2) return;
     if (o.sig && o.sigOn && o.sig->trig == t) runPassive(o, *o.sig, other);
-    if (o.alive && o.hasArt && o.artOn && o.art.trig == t) runPassive(o, o.art, other);
+    if (o.alive && o.hasArt && o.artOn && o.art.trig == t) runPassive(o, o.art, other, true);
 }
 bool Battle::fireDeathPassives(Unit& d) {   // once-per-battle "on death" effects (they may revive the unit)
     if (d.sig && d.sig->trig == TR_DEATH && d.sigOn && !d.deathUsed) { d.deathUsed = true; applyFx(d, d.sig->fx, d.id, Ctx()); if (d.hp > 0) return true; }
