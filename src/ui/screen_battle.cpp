@@ -344,9 +344,9 @@ struct BattleScreen : Screen {
             Col tc = ok ? ui::cText : C(120, 120, 140); gfx.text(idx == 4 ? "Defend" : fit(a->name, cw - 12, 16), x + 8, py + 11, 16, tc);
             std::string st = idx == 4 ? "Guard + energy" : (ok ? std::string(slot[idx]) + (a->cost > 0 ? " - READY" : (a->cd > 0 ? strf(" - CD %d", a->cd) : "")) : why); gfx.text(fit(st, cw - 12, 14), x + 8, py + 34, 14, ok ? (a && a->cost > 0 ? C(255, 220, 90) : ui::cDim) : C(255, 140, 120)); }
         // description of the highlighted ability
-        const Ability* a = cmdSel < 4 && cmdSel < (int)u.abil.size() ? u.abil[cmdSel] : nullptr; float dy = py + 66;
-        if (a) { gfx.text(a->name + "  [" + tmName(a->tm) + (a->cd ? strf(", cooldown %d", a->cd) : std::string()) + "]", cx0, dy, 16, ui::cGold); gfx.wrap(a->desc, cx0, dy + 20, 760, 15, ui::cText, 17, 3); }
-        else gfx.wrap("Skip the attack: take a defensive stance (damage taken reduced until your next turn) and gain a little energy.", cx0, dy + 20, 760, 15, ui::cText, 17, 3);
+        const Ability* a = cmdSel < 4 && cmdSel < (int)u.abil.size() ? u.abil[cmdSel] : nullptr; float dy = py + 58;
+        if (a) { gfx.text(a->name + "  [" + tmName(a->tm) + (a->cd ? strf(", cooldown %d", a->cd) : std::string()) + "]", cx0, dy, 16, ui::cGold); gfx.wrap(a->desc, cx0, dy + 19, 770, 14, ui::cText, 15, 4); }
+        else gfx.wrap("Skip the attack: take a defensive stance (damage taken reduced until your next turn) and gain a little energy.", cx0, dy + 19, 770, 14, ui::cText, 15, 4);
         // right column: target / preview
         float rx = 1100; gfx.rect(rx - 8, py + 8, 2, ph - 16, C(255, 255, 255, 40));
         if (mode == M_TARGET && tgtSel >= 0) { const Unit& t = b.units[tgtSel]; gfx.text(fit(t.name, 160, 17), rx, py + 10, 17, t.side == 0 ? C(120, 190, 255) : C(255, 140, 130)); drawElemIcon(t.elem, rx + 6, py + 40, 8); gfx.text(strf("%s  HP %d%%", ELEM_NAMES[t.elem], (int)(100 * t.hp / t.maxHp)), rx + 20, py + 32, 14, ui::cDim);
@@ -361,7 +361,7 @@ struct BattleScreen : Screen {
             if (p.rel != 0) gfx.tri(x + 20, my + (p.rel > 0 ? 10 : 2), x + 32, my + (p.rel > 0 ? 10 : 2), x + 26, my + (p.rel > 0 ? 0 : 12), p.rel > 0 ? C(120, 255, 140) : C(120, 150, 255)); }
         if (tgtSel >= 0 && !tgtList.empty()) { float x, y; pos(tgtSel, x, y); gfx.ring(vx[tgtSel], vy[tgtSel] + 2, 58 * vs[tgtSel] + 4 * sinf(app.time * 8), 3, ui::cGold); (void)x; (void)y; } }
     void drawInspect() {
-        if (mode != M_INSPECT || inspectId < 0) return; const Unit& u = b.units[inspectId]; float w = 640, h = u.hasArt ? 482 : 420, x = (SCR_W - w) / 2, y = 60; gfx.rect(0, 0, SCR_W, SCR_H, C(0, 0, 0, 150)); ui::panel(x, y, w, h, u.side == 0 ? C(120, 190, 255) : C(255, 130, 120));
+        if (mode != M_INSPECT || inspectId < 0) return; const Unit& u = b.units[inspectId]; float w = 640, h = u.hasArt ? 500 : 420, x = (SCR_W - w) / 2, y = 60; gfx.rect(0, 0, SCR_W, SCR_H, C(0, 0, 0, 150)); ui::panel(x, y, w, h, u.side == 0 ? C(120, 190, 255) : C(255, 130, 120));
         if (u.hd) drawPortrait(*u.hd, x + 16, y + 16, 110, 120, false, app.time); gfx.textShadow(u.name, x + 140, y + 14, 28, ui::cText); drawElemIcon(u.elem, x + 150, y + 62, 10); gfx.text(strf("%s  %s  Lv %d%s", ELEM_NAMES[u.elem], CLS_NAMES[clampv(u.cls, 0, 7)], u.level, u.boss ? "  BOSS" : ""), x + 168, y + 52, 17, ui::cDim);
         ui::bar(x + 140, y + 84, 240, 12, clampv((float)(u.hp / u.maxHp), 0.f, 1.f), u.side == 0 ? C(90, 220, 110) : C(230, 80, 80)); gfx.text(strf("%s / %s", fmtNum(u.hp).c_str(), fmtNum(u.maxHp).c_str()), x + 390, y + 80, 16, ui::cText);
         ui::bar(x + 140, y + 102, 240, 8, clampv((float)(u.tm / 100.0), 0.f, 1.f), C(255, 255, 255, 210)); gfx.text("Turn meter", x + 390, y + 98, 14, ui::cDim);
@@ -371,7 +371,7 @@ struct BattleScreen : Screen {
         if (u.fx.empty()) gfx.text("None", x + 20, ey, 15, ui::cDim); float ay = y + 290; if (u.shield > 0) gfx.text(strf("Shield %s", fmtNum(u.shield).c_str()), x + 440, y + 206, 15, C(130, 200, 255));
         for (int i = 0; i < (int)u.abil.size() && i < 5; i++) { if (!u.abil[i]) continue; std::string cd = u.cdLeft[i] > 0 ? strf(" (CD %d)", u.cdLeft[i]) : ""; gfx.text(fit(u.abil[i]->name + cd, 300, 15), x + 20 + (i % 2) * 310, ay + (i / 2) * 22, 15, u.cdLeft[i] > 0 ? ui::cDim : ui::cText); }
         if (u.sig && !u.sig->name.empty()) gfx.text("Passive: " + fit(u.sig->name, 240, 15), x + 20, ay + 70, 15, C(190, 160, 255)); if (u.sig) gfx.wrap(u.sig->desc, x + 20, ay + 90, w - 40, 14, ui::cDim, 16, 2);
-        if (u.hasArt) { gfx.text(std::string("Artifact: ") + fit(u.art.name, 260, 15) + (u.artOn ? "  (active)" : "  (inactive - team condition not met)"), x + 20, ay + 128, 15, u.artOn ? C(255, 210, 110) : ui::cBad); gfx.wrap(u.art.desc, x + 20, ay + 148, w - 40, 14, ui::cDim, 16, 2); } }
+        if (u.hasArt) { gfx.text(std::string("Artifact: ") + fit(u.art.name, 260, 15) + (u.artOn ? "  (active)" : "  (inactive - team condition not met)"), x + 20, ay + 128, 15, u.artOn ? C(255, 210, 110) : ui::cBad); gfx.wrap(u.art.desc, x + 20, ay + 148, w - 40, 14, ui::cDim, 16, 3); } }
     // ---- enemy roster (spec: enemy team, HP and status effects at the top of the screen)
     void drawEnemyRoster() {
         std::vector<int> ids; for (auto& u : b.units) if (u.side == 1 && vAlive[u.id] && !u.boss) ids.push_back(u.id); std::sort(ids.begin(), ids.end(), [&](int a, int c) { return b.units[a].slot < b.units[c].slot; }); if (ids.size() > 6) ids.resize(6);

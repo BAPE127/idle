@@ -26,3 +26,9 @@ Selftest covers artifact data, grants, equip/upgrade, team-conditional activatio
 
 ## Old saves
 `Art::syncProgress()` runs after every load and grants the artifacts earned by progress made before they existed (guardians beaten, hunt tiers, tower floors, trial 10s, dungeon level 6, Genesis Gems). It is idempotent and gives no duplicate ore.
+
+## Trigger animation
+
+When an artifact passive fires in battle, the hero shows a rising gem with a star glow and rings
+plus the artifact's name (about 1 s, one shared animation for all artifacts, tinted by rarity).
+Start-of-battle triggers now play too.

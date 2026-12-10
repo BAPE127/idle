@@ -17,3 +17,13 @@ arm64 game smoke run in the notes you were given with the package, if any; other
 **No test on real TrimUI hardware has been done**: display, GLES renderer, audio device, button mapping, thermals and real frame rate are unverified.
 Checklist for the first device run: boots -> hub visible -> every button works -> battle at 1x/3x frame rate -> ultimate cinematic -> summon reveal ->
 save/quit/relaunch -> offline reward after suspend. Env switches: `ED_PERF=1` (frame-cost stats on exit), `ED_LOWFX=1` (flat characters), `ED_SOFTWARE=1` (launcher).
+
+## Text-overlap and layout checks
+
+- `--textcheck` (with `S<name>` script screenshots) prints `OVERLAP`, `OFFSCREEN` and a per-shot issue
+  count. It cannot see text hidden under panel backdrops, and battle shots show transient false
+  positives (floating numbers vs status badges).
+- `ED_DESCCHECK=1 ./build/eternaldominion` prints every ability/artifact description that needs more
+  lines than the battle command panel (770 px, size 14, 4 lines) or inspect panel (3 lines) allows.
+- Dev env vars: `ED_OWNALL` (all heroes/artifacts), `ED_DEVLV` (team level 300), `ED_DEVART` (equip
+  artifacts). Script tokens are comma separated: `W30,A,Sshot`.

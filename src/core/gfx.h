@@ -37,6 +37,10 @@ public:
     void text(const std::string& s, float x, float y, float size, Col c, Align a = AL_LEFT);
     void textShadow(const std::string& s, float x, float y, float size, Col c, Align a = AL_LEFT);
     float textW(const std::string& s, float size);
+    std::string fit(const std::string& s, float size, float maxW) { if (textW(s, size) <= maxW) return s; std::string t = s; while (t.size() > 3 && textW(t + "...", size) > maxW) t.pop_back(); return t + "..."; }   // truncate with an ellipsis
+    float fitSize(const std::string& s, float size, float maxW) { float w = textW(s, size); return w > maxW && w > 0 ? size * maxW / w : size; }   // shrink a heading to fit a width
+    // developer text-layout check (--textcheck): records every text rect of the frame, reports overlaps and off-screen text
+    struct TRect { float x, y, w, h; int a; std::string s; int layer; }; int tlayer = 0; bool trecord = false; std::vector<TRect> trects; int textReport(const std::string& tag);
     int wrap(const std::string& s, float x, float y, float w, float size, Col c, float lh = 0, int maxLines = 99, bool draw = true);   // returns lines
     void clip(float x, float y, float w, float h); void unclip();
     bool saveShot(const std::string& path);

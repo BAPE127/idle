@@ -2,7 +2,7 @@
 #include "ui.h"
 namespace {
 void itemCard(const ItemInst& it, float x, float y, float w, bool showOwner) {
-    const ItemDef& d = DB.items[it.def]; Col rc = ui::rar(d.r); gfx.text(d.name, x, y, 26, rc); ui::rarityBadge(x, y + 34, d.r, 110); gfx.text(strf("%s  -  %s", SLOT_NAMES[d.slot], d.type.c_str()), x + 124, y + 36, 18, ui::cDim);
+    const ItemDef& d = DB.items[it.def]; Col rc = ui::rar(d.r); gfx.text(d.name, x, y, gfx.fitSize(d.name, 26, w), rc); ui::rarityBadge(x, y + 34, d.r, 110); gfx.text(strf("%s  -  %s", SLOT_NAMES[d.slot], d.type.c_str()), x + 124, y + 36, 18, ui::cDim);
     gfx.text(strf("Enhancement +%d / %d", it.lvl, R::enhanceMax(d)), x, y + 72, 20, ui::cText); if (it.lock) gfx.text("[LOCKED]", x + w, y + 72, 18, ui::cGold, AL_RIGHT);
     auto ml = ui::modLines(R::itemMods(it, false), 8); float yy = y + 104; for (auto& m : ml) { gfx.text(m, x, yy, 19, ui::cGood); yy += 24; }
     Mods fx = d.fx; auto fl = ui::modLines(fx, 4); if (!fl.empty()) { gfx.text("Special", x, yy + 4, 17, ui::cGold); yy += 28; for (auto& m : fl) { gfx.text(m, x, yy, 18, C(255, 220, 140)); yy += 24; } }
@@ -34,7 +34,7 @@ struct Equipment : Screen {
         ui::panel(18, 104, 560, 560, ui::cLine, 190); const int rows = 12; if (list.empty()) gfx.text("No equipment. Summon more at the Forge or win drops.", 40, 140, 20, ui::cDim);
         for (int r = 0; r < rows; r++) { int i = pg.top + r; if (i >= (int)list.size()) break; ItemInst* it = R::findItem(list[i]); if (!it) continue; const ItemDef& d = DB.items[it->def]; float y = 114 + r * 45; bool sel = i == pg.sel; Col rc = ui::rar(d.r);
             gfx.rrect(26, y, 544, 41, 7, sel ? C(70, 58, 24, 235) : C(22, 22, 40, 210)); gfx.rrect(26, y, 6, 41, 3, rc); if (sel) gfx.rrectLine(26, y, 544, 41, 7, ui::cGold, 2); drawItemIcon(d.slot, d.type, 54, y + 21, 30, rc);
-            gfx.text(d.name, 78, y + 2, 19, rc); gfx.text(strf("%s%s", it->lvl ? strf("+%d ", it->lvl).c_str() : "", SLOT_NAMES[d.slot]), 78, y + 22, 14, ui::cDim); if (it->lock) gfx.text("L", 520, y + 10, 18, ui::cGold); if (it->owner >= 0) gfx.text(DB.heroes[it->owner].name.substr(0, 10), 560, y + 10, 15, ui::cGood, AL_RIGHT); }
+            gfx.text(gfx.fit(d.name, 19, 385), 78, y + 2, 19, rc); gfx.text(strf("%s%s", it->lvl ? strf("+%d ", it->lvl).c_str() : "", SLOT_NAMES[d.slot]), 78, y + 22, 14, ui::cDim); if (it->lock) gfx.text("L", 520, y + 10, 18, ui::cGold); if (it->owner >= 0) gfx.text(DB.heroes[it->owner].name.substr(0, 10), 560, y + 10, 15, ui::cGood, AL_RIGHT); }
         if (!list.empty()) { ui::panel(590, 104, 672, 560, ui::cLine, 190); ItemInst* it = R::findItem(list[pg.sel]); if (it) { itemCard(*it, 612, 118, 620, true); R::Cost c = R::enhanceCost(*it); gfx.text(R::enhanceMax(DB.items[it->def]) > it->lvl ? "Enhance cost: " + ui::costLine(c, -1) : "Fully enhanced", 612, 612, 19, R::canPay(c, -1, -1) ? ui::cGood : ui::cBad); } }
         if (msgT > 0) { float w = gfx.textW(msg, 22) + 40; gfx.rrect(SCR_W / 2.f - w / 2, 640, w, 34, 8, C(10, 10, 24, 240)); gfx.text(msg, SCR_W / 2.f, 645, 22, msgC, AL_CENTER); }
         ui::hints({{B_A, "Enhance"}, {B_X, "Dismantle"}, {B_Y, "Lock"}, {B_L, "Slot"}, {B_R, "Slot"}, {B_SELECT, "Convert dupes"}, {B_START, "Forge"}, {B_B, "Back"}});
@@ -53,7 +53,7 @@ struct Picker : Screen {
         if (list.empty()) gfx.text("You have nothing compatible for this slot.", 90, 140, 22, ui::cDim);
         HeroState& hs = G.heroes[hero]; ItemInst* cur = hs.eq[slot] ? R::findItem(hs.eq[slot]) : nullptr; double curScore = cur ? R::itemScore(*cur, hero) : 0;
         for (int r = 0; r < 9; r++) { int i = pg.top + r; if (i >= (int)list.size()) break; ItemInst* it = R::findItem(list[i]); const ItemDef& d = DB.items[it->def]; float y = 124 + r * 58; bool sel = i == pg.sel; Col rc = ui::rar(d.r); gfx.rrect(80, y, 500, 52, 8, sel ? C(70, 58, 24, 240) : C(22, 22, 40, 220)); if (sel) gfx.rrectLine(80, y, 500, 52, 8, ui::cGold, 2); drawItemIcon(slot, d.type, 114, y + 26, 36, rc);
-            gfx.text(d.name + (it->lvl ? strf(" +%d", it->lvl) : ""), 146, y + 4, 20, rc); double sc = R::itemScore(*it, hero), dl = sc - curScore; gfx.text(it->owner >= 0 && it->owner != hero ? "worn by " + DB.heroes[it->owner].name : (hs.eq[slot] == it->uid ? "equipped" : ""), 146, y + 28, 14, ui::cDim);
+            gfx.text(gfx.fit(d.name + (it->lvl ? strf(" +%d", it->lvl) : ""), 20, 560), 146, y + 4, 20, rc); double sc = R::itemScore(*it, hero), dl = sc - curScore; gfx.text(it->owner >= 0 && it->owner != hero ? "worn by " + DB.heroes[it->owner].name : (hs.eq[slot] == it->uid ? "equipped" : ""), 146, y + 28, 14, ui::cDim);
             if (hs.eq[slot] != it->uid) gfx.text(strf("%+.0f", dl), 570, y + 14, 20, dl >= 0 ? ui::cGood : ui::cBad, AL_RIGHT); }
         if (!list.empty()) { ItemInst* it = R::findItem(list[pg.sel]); itemCard(*it, 620, 124, 560, true); }
         if (cur && !list.empty()) gfx.text("Current: " + DB.items[cur->def].name, 620, 560, 18, ui::cDim);

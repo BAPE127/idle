@@ -118,6 +118,7 @@ float Gfx::textW(const std::string& s, float size) { float w = 0, k = size / fsz
 void Gfx::text(const std::string& s, float x, float y, float size, Col c, Align a) {
     if (a == AL_CENTER) x -= textW(s, size) / 2; else if (a == AL_RIGHT) x -= textW(s, size);
     if (camOn) { x = (x - camX) * zoom + camCX; y = (y - camY) * zoom + camCY; size *= zoom; bool sv = camOn; camOn = false; a = AL_LEFT; text(s, x, y, size, c, a); camOn = sv; return; }
+    if (trecord && c.a > 60 && !s.empty()) trects.push_back({x, y, textW(s, size), size * 1.12f, c.a, s, tlayer});
     float k = size / fsz; SDL_SetTextureColorMod(font, c.r, c.g, c.b); SDL_SetTextureAlphaMod(font, c.a);
     for (unsigned char ch : s) { if (ch < 32 || ch >= 127) { if (ch == '\t') x += size; continue; } int i = ch - 32; SDL_Rect src{(i % cols) * cw, (i / cols) * this->ch, cw, this->ch}; SDL_FRect dst{x - 4 * k, y - 2 * k, cw * k, this->ch * k}; SDL_RenderCopyF(ren, font, &src, &dst); x += adv[i] * k; }
 }
@@ -134,4 +135,14 @@ void Gfx::unclip() { SDL_RenderSetClipRect(ren, nullptr); }
 bool Gfx::saveShot(const std::string& path) {
     SDL_Surface* s = SDL_CreateRGBSurfaceWithFormat(0, SCR_W, SCR_H, 32, SDL_PIXELFORMAT_ARGB8888); if (!s) return false;
     SDL_RenderReadPixels(ren, nullptr, SDL_PIXELFORMAT_ARGB8888, s->pixels, s->pitch); bool ok = SDL_SaveBMP(s, path.c_str()) == 0; SDL_FreeSurface(s); return ok;
+}
+
+int Gfx::textReport(const std::string& tag) {
+    int bad = 0; auto& v = trects;
+    for (size_t i = 0; i < v.size(); i++) { auto& a = v[i];
+        if (a.x < -1 || a.x + a.w > SCR_W + 1 || a.y + a.h > SCR_H + 1) { if (a.y > -40) { printf("  [%s] OFFSCREEN \"%s\" x=%.0f..%.0f y=%.0f\n", tag.c_str(), a.s.substr(0, 40).c_str(), a.x, a.x + a.w, a.y); bad++; } }
+        for (size_t j = i + 1; j < v.size(); j++) { auto& b = v[j]; if (a.layer != b.layer) continue; if (a.s == b.s && fabsf(a.x - b.x) < 5 && fabsf(a.y - b.y) < 5) continue;   // drop shadows
+            float ix = std::min(a.x + a.w, b.x + b.w) - std::max(a.x, b.x), iy = std::min(a.y + a.h, b.y + b.h) - std::max(a.y, b.y); if (ix <= 2 || iy <= 2) continue;
+            float inter = ix * iy, sm = std::min(a.w * a.h, b.w * b.h); if (sm > 0 && inter / sm > 0.2f && iy > 0.3f * std::min(a.h, b.h)) { printf("  [%s] OVERLAP \"%s\" x \"%s\" (%.0f%%) at %.0f,%.0f\n", tag.c_str(), a.s.substr(0, 34).c_str(), b.s.substr(0, 34).c_str(), 100 * inter / sm, a.x, a.y); bad++; } } }
+    return bad;
 }

@@ -19,7 +19,8 @@ void background(float t, int region, float dark) {
     if (dark > 0) gfx.rect(0, 0, SCR_W, SCR_H, C(0, 0, 0, (int)(255 * dark)));
 }
 void panel(float x, float y, float w, float h, Col accent, int a) { gfx.rrect(x + 3, y + 4, w, h, 12, C(0, 0, 0, 110)); gfx.rrect(x, y, w, h, 12, C(18, 18, 38, a)); gfx.rrectLine(x, y, w, h, 12, alpha(accent, 200), 2); gfx.rrect(x + 3, y + 3, w - 6, 5, 3, alpha(accent, 40)); }
-void header(const std::string& title, const std::string& sub) { gfx.grad(0, 0, SCR_W, 62, C(8, 8, 20, 245), C(18, 14, 36, 230)); gfx.rect(0, 62, SCR_W, 2, alpha(cGold, 180)); gfx.textShadow(title, 28, 12, 34, cGold); if (!sub.empty()) gfx.text(sub, 28 + gfx.textW(title, 34) + 18, 24, 20, cDim); }
+void header(const std::string& title, const std::string& sub) { gfx.grad(0, 0, SCR_W, 62, C(8, 8, 20, 245), C(18, 14, 36, 230)); gfx.rect(0, 62, SCR_W, 2, alpha(cGold, 180)); gfx.textShadow(title, 28, 12, 34, cGold); if (!sub.empty()) { float sx = 28 + gfx.textW(title, 34) + 18, room = 900 - sx, sz = 20; std::string t = sub;   // keep the subtitle clear of the currency bar (shrink, then truncate)
+        if (gfx.textW(t, sz) > room) sz = std::max(14.f, sz * room / gfx.textW(t, sz)); while (t.size() > 6 && gfx.textW(t, sz) > room) { t.resize(t.size() - 4); t += "..."; } gfx.text(t, sx, 24 + (20 - sz) / 2, sz, cDim); } }
 void glyph(Btn b, float x, float y, float r) {
     const char* nm[] = {"^", "v", "<", ">", "A", "B", "X", "Y", "L", "R", "ST", "SE", "L2", "R2"}; Col cs[] = {cDim, cDim, cDim, cDim, C(90, 200, 110), C(230, 90, 90), C(90, 150, 240), C(240, 200, 70), C(150, 150, 190), C(150, 150, 190), C(190, 190, 210), C(190, 190, 210), C(150, 150, 190), C(150, 150, 190)};
     if (b == B_L || b == B_R || b == B_START || b == B_SELECT || b == B_L2 || b == B_R2) { float w = r * 2.5f; gfx.rrect(x - w / 2, y - r * 0.8f, w, r * 1.6f, r * 0.7f, cs[b]); gfx.text(nm[b], x, y - r * 0.55f, r * 1.2f, C(20, 20, 30), AL_CENTER); }
@@ -105,8 +106,8 @@ void App::frame(float dt) {
     for (size_t i = 0; i < st.size();) { if (st[i]->done) { bool wasTop = i + 1 == st.size(); st.erase(st.begin() + i); if (wasTop && !st.empty()) st.back()->resume(); } else i++; }
     if (st.empty()) { running = false; return; }
     int first = (int)st.size() - 1; while (first > 0 && st[first]->overlay()) first--;
-    for (int i = first; i < (int)st.size(); i++) st[i]->draw();
-    ui::drawToasts(dt);
+    for (int i = first; i < (int)st.size(); i++) { gfx.tlayer = i; st[i]->draw(); }
+    gfx.tlayer = 99; ui::drawToasts(dt);
 }
 
 // ------------------------------------------------------------------ modals

@@ -13,7 +13,7 @@ int main(int argc, char** argv) {
     if (getenv("ED_HOME")) base = getenv("ED_HOME");
     for (int i = 1; i < argc; i++) { std::string a = argv[i]; auto nx = [&]() { return i + 1 < argc ? std::string(argv[++i]) : std::string(); };
         if (a == "--data") data = nx(); else if (a == "--save") saveDir = nx(); else if (a == "--windowed") windowed = true; else if (a == "--software") soft = true; else if (a == "--no-audio") noAudio = true;
-        else if (a == "--script") script = nx(); else if (a == "--shots") shotDir = nx(); else if (a == "--frames") maxFrames = atoi(nx().c_str()); else if (a == "-v") g_verbose = true; else if (a == "--ultdemo") g_devUlt = true; else if (a == "--open") openName = nx(); else if (a == "--cleared") g_devCleared = atoi(nx().c_str()); }
+        else if (a == "--textcheck") gfx.trecord = true; else if (a == "--script") script = nx(); else if (a == "--shots") shotDir = nx(); else if (a == "--frames") maxFrames = atoi(nx().c_str()); else if (a == "-v") g_verbose = true; else if (a == "--ultdemo") g_devUlt = true; else if (a == "--open") openName = nx(); else if (a == "--cleared") g_devCleared = atoi(nx().c_str()); }
     if (data.empty()) { for (std::string d : {base + "/data", base + "/../data", std::string("data")}) if (exists(d + "/balance.json")) { data = d; break; } }
     assets = data.empty() ? "assets" : data + "/../assets"; if (!exists(assets + "/font.bmp")) for (std::string d : {base + "/assets", std::string("assets")}) if (exists(d + "/font.bmp")) { assets = d; break; }
     if (saveDir.empty()) saveDir = getenv("ED_SAVE") ? getenv("ED_SAVE") : base + "/save";
@@ -27,7 +27,13 @@ int main(int argc, char** argv) {
     // offline progression: reliable even if the device clock was reset (negative deltas are ignored)
     i64 now = nowSec(), away = G.lastWall > 0 && now > G.lastWall ? now - G.lastWall : 0; if (G.lastWall > now) LOGF("clock moved backwards (%lld s); ignoring", (long long)(G.lastWall - now));
     int artSync = Art::syncProgress(); if (artSync > 0) LOGF("granted %d artifacts for earlier progress", artSync); double before = G.idleSec; R::idleAdvance((double)away); R::dailyRollover(); G.lastWall = now; double gained = G.idleSec - before; R::checkAchievements();
+    if (getenv("ED_OWNALL")) { for (int i = 0; i < 10; i++) G.flags.insert("seen_region_" + std::to_string(i)); for (auto& h : G.heroes) { h.owned = true; h.level = 40; } for (int i = 0; i < 40; i++) { std::string l; Art::grant(DB.artifacts[i].id, &l); } for (size_t i = 0; i < DB.items.size(); i += 5) R::addItem((int)i); for (size_t i = 0; i < DB.heroes.size() && i < 30; i++) R::autoEquip((int)i); G.cur[C_SCROLL_STD] = 200; G.cur[C_SCROLL_ADV] = 100; G.cur[C_TOK_EQUIP] = 100; G.cur[C_GEMS] = 100000; }
     if (getenv("ED_DEVART")) { for (int i = 0; i < 5; i++) { int h = G.teams[G.activeTeam].slot[i]; if (h < 0) continue; const char* ids[] = {"art_ember", "art_ward", "art_lonewolf", "art_pearl", "art_prism"}; G.arts[ids[i]] = 2; G.heroes[h].art = ids[i]; if (getenv("ED_DEVLV")) G.heroes[h].level = 300; } }
+    if (getenv("ED_DESCCHECK")) {   // developer: report descriptions that would be cut off by the fixed line limits of the UI
+        int bad = 0; auto chk = [&](const std::string& who, const std::string& d, float w, float sz, int maxL, const char* where) { int n = gfx.wrap(d, 0, 0, w, sz, C(255, 255, 255), sz * 1.2f, 99, false); if (n > maxL) { printf("%s: %s needs %d lines (limit %d): %s\n", where, who.c_str(), n, maxL, d.substr(0, 40).c_str()); bad++; } };
+        for (auto& h : DB.heroes) { for (int i = 0; i < 4; i++) chk(h.abil[i].name, h.abil[i].desc, 770, 14, 4, "command panel"); chk(h.sig.name, h.sig.desc, 600, 14, 2, "inspect passive"); }
+        for (auto& e : DB.enemies) for (auto& a : e.abil) chk(a.name, a.desc, 770, 14, 4, "command panel(enemy)");
+        for (auto& a : DB.artifacts) chk(a.name, a.hasPas ? a.pas.desc : a.desc, 600, 14, 3, "inspect artifact"); printf("%d description(s) over a limit\n", bad); return 0; }
     app.push(makeHub()); if (G.flags.count("new")) { G.flags.erase("new"); app.push(makeMessage("Welcome to Eternal Dominion", {"Summon heroes, build a team, and push the campaign.", "Your heroes keep earning while you are away.", "START opens the menu. SELECT edits your team."}, ui::cGold)); }
     if (!openName.empty()) {   // developer shortcut for screenshots/tests: --open <screen>
         G.flags.insert("seen_region_0"); while (app.st.size() > 1) app.st.pop_back();
@@ -48,7 +54,7 @@ int main(int argc, char** argv) {
         if (!script.empty()) { input.resetInject(); if (hold > 0) { input.inject(heldB, true); hold--; } else if (wait > 0) wait--; else if (si < steps.size()) { std::string s = steps[si++].tok; Btn b; if (btnFrom(s, b)) { heldB = b; hold = 3; wait = 4; input.inject(b, true); } else if (s[0] == 'W') wait = atoi(s.c_str() + 1); else if (s[0] == 'S') { /* screenshot after this frame is drawn */ steps[si - 1].n = 1; } }
         }
         { Uint64 f0 = SDL_GetPerformanceCounter(); input.poll(dt); gfx.begin(C(0, 0, 0)); app.frame(dt); gfx.end(); g_perf.add(2, (SDL_GetPerformanceCounter() - f0) * 1000.0 / SDL_GetPerformanceFrequency()); }
-        if (!script.empty() && si > 0 && steps[si - 1].n == 1 && steps[si - 1].tok[0] == 'S') { steps[si - 1].n = 2; gfx.begin(C(0, 0, 0)); app.frame(0.0001f); std::string f = shotDir + "/" + steps[si - 1].tok.substr(1) + ".bmp"; gfx.saveShot(f); gfx.end(); }
+        if (!script.empty() && si > 0 && steps[si - 1].n == 1 && steps[si - 1].tok[0] == 'S') { steps[si - 1].n = 2; gfx.begin(C(0, 0, 0)); gfx.trects.clear(); app.frame(0.0001f); if (gfx.trecord) { int nb = gfx.textReport(steps[si - 1].tok.substr(1)); printf("[%s] text check: %d issue(s)\n", steps[si - 1].tok.substr(1).c_str(), nb); } std::string f = shotDir + "/" + steps[si - 1].tok.substr(1) + ".bmp"; gfx.saveShot(f); gfx.end(); }
         if (input.screenshot) gfx.saveShot("shot_" + std::to_string(frame) + ".bmp");
         frame++; if (maxFrames > 0 && frame >= maxFrames) break; if (!script.empty() && si >= steps.size() && wait == 0 && hold == 0) break;
         if (script.empty() && !soft) { i64 spent = ticksMs() - t; if (spent < 8) SDL_Delay(8 - (Uint32)spent); } else if (script.empty()) { i64 spent = ticksMs() - t; if (spent < 16) SDL_Delay(16 - (Uint32)spent); }
