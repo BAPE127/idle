@@ -24,6 +24,7 @@ struct SaveData {
     std::vector<HeroState> heroes; std::vector<ItemInst> inv; int nextUid = 1;
     TeamSave teams[5]; int activeTeam = 0;
     int cleared = 0;                       // campaign stages cleared (stage index = cleared is next)
+    int bannerSel = 0;   // selected Limited-Time banner (index into Sm::bannerHero)
     std::map<std::string, std::vector<int>> pity; std::deque<HistEntry> history;
     int towerFloor = 1, towerBest = 0, arenaBest = 0; i64 arenaKills = 0; std::vector<std::string> arenaTeam;
     std::map<std::string, int> arts;   // owned artifacts: id -> level (1-5)

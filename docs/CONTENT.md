@@ -35,3 +35,6 @@ and each landmark's own animation (smoke, lava, lightning, gears, aurora, bats, 
 Nightmare Tide haze while their Act II chapter is uncleansed. D-pad moves between locations, A travels to the chapter's stage map,
 Y switches a kingdom between Act I and Act II. The chapter stage maps reuse the same landmark as their backdrop.
 All of it is procedural drawing (no new art files); it has not been timed on a TrimUI.
+
+## Featured banners (replaces the weekly rotation)
+The Limited-Time pool no longer rotates with the device clock (unreliable on an offline handheld). Each Legendary+ hero (rarity 4/5, interleaved) gets a permanent banner. Banner 1 is free; the rest unlock as the campaign is cleared (one every ~12 stages, the last at ~95% of the stages). The player picks any unlocked banner with LEFT/RIGHT on the Featured tab. Pity is kept per banner (`h_lim#<hero>`); old saves keep their other pools' pity, and Limited pity restarts per banner. Selection is saved (`bn`) and clamped to unlocked banners at use.

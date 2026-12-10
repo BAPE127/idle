@@ -176,5 +176,16 @@ int main(int argc, char** argv) {
         R::pay(c, -1, C_ESS0); CHECK(G.cur[C_ESS0] == 0 && G.cur[C_ESS0 + 1] == 0, "essence spend own then others 2:1 (%lld,%lld)", (long long)G.cur[C_ESS0], (long long)G.cur[C_ESS0 + 1]);
         G.cur[C_ESS0] = 0; G.cur[C_ESS0 + 1] = 5; c.ess = 4; CHECK(!R::canPay(c, -1, C_ESS0), "5 foreign essence = 2 usable"); G = saved;
     }
+    { // progress-unlocked featured banners (permanent, no weekly rotation)
+        SaveData saved = G; G.cleared = 0; G.bannerSel = 0;
+        CHECK(Sm::bannerCount() >= 20 && Sm::bannersUnlocked() == 1 && Sm::bannerUnlocked(0) && !Sm::bannerUnlocked(1), "banner 0 free, others locked (%d)", Sm::bannersUnlocked());
+        int h0 = Sm::featuredHero(); G.bannerSel = 99; CHECK(Sm::featuredHero() == h0, "selection clamps to unlocked banners");
+        G.cleared = (int)DB.stages.size(); CHECK(Sm::bannersUnlocked() == Sm::bannerCount(), "all banners unlock by the end of the campaign");
+        for (int k = 1; k < Sm::bannerCount(); k++) CHECK(Sm::bannerUnlockStage(k) >= Sm::bannerUnlockStage(k - 1), "unlock stages non-decreasing");
+        Sm::setBanner(3); int h3 = Sm::featuredHero(); CHECK(h3 != h0 && DB.heroes[h3].rarity >= 4, "banner hero is Legendary+");
+        int pi = -1; for (size_t i = 0; i < DB.pools.size(); i++) if (DB.pools[i].mode == "limited") pi = (int)i;
+        std::string k3 = Sm::pityKey(DB.pools[pi]); Sm::setBanner(4); CHECK(Sm::pityKey(DB.pools[pi]) != k3, "pity is kept per banner");
+        G = saved;
+    }
     printf("\n%s (%d failures)\n", fails ? "SELFTEST FAILED" : "SELFTEST PASSED", fails); return fails ? 1 : 0;
 }
