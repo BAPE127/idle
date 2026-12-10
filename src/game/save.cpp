@@ -7,9 +7,9 @@
 #include <fcntl.h>
 using nlohmann::json;
 SaveData G;
-const char* CUR_KEYS[C_COUNT] = {"gold","exp","gems","scroll_std","scroll_adv","sigil","tok_equip","tok_equip_adv","ore","stones","prestige","ess0","ess1","ess2","ess3","ess4","ess5","ess6","ess7","ess8","ess9","ess10","crystals"};
+const char* CUR_KEYS[C_COUNT] = {"gold","exp","gems","scroll_std","scroll_adv","sigil","tok_equip","tok_equip_adv","ore","stones","prestige","ess0","ess1","ess2","ess3","ess4","ess5","ess6","ess7","ess8","ess9","ess10","crystals","soul"};
 const char* CUR_NAMES[C_COUNT] = {"Gold","Hero EXP","Aether Orbs","Hero Scrolls","Advanced Scrolls","Faction Sigils","Forge Tokens","Adv. Forge Tokens","Enhancement Ore","Ascension Stones","Eternity Shards",
-  "Solhaven Essence","Elderwild Essence","Zaharan Essence","Cinderdeep Essence","Frostmarch Essence","Tidehollow Essence","Cogspire Essence","Stormcrest Essence","Nightveil Essence","Hollowdeep Essence","Pantheon Essence","Awakening Crystals"};
+  "Solhaven Essence","Elderwild Essence","Zaharan Essence","Cinderdeep Essence","Frostmarch Essence","Tidehollow Essence","Cogspire Essence","Stormcrest Essence","Nightveil Essence","Hollowdeep Essence","Pantheon Essence","Awakening Crystals","Soul Dust"};
 int curByName(const std::string& s) { for (int i = 0; i < C_COUNT; i++) if (s == CUR_KEYS[i]) return i; return -1; }
 
 void SaveData::init() {

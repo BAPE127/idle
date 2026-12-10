@@ -87,12 +87,12 @@ double teamPower(const TeamSave& t) {
 bool canPay(const Cost& c, int hero, int essCur) {
     if (G.cur[C_GOLD] < c.gold || G.cur[C_EXP] < c.exp || G.cur[C_STONES] < c.stones || G.cur[C_CRYSTALS] < c.crystals || G.cur[C_ORE] < c.ore) return false;
     if (c.ess > 0 && (essCur < 0 || G.cur[essCur] < c.ess)) return false;
-    if (c.shards > 0 && (hero < 0 || G.heroes[hero].shards < c.shards)) return false; return true;
+    if (c.shards > 0 && (hero < 0 || G.heroes[hero].shards + G.cur[C_SOUL] < c.shards)) return false; return true;   // Soul Dust stands in for missing hero shards 1:1
 }
 bool pay(const Cost& c, int hero, int essCur) {
     if (!canPay(c, hero, essCur)) return false;
     G.cur[C_GOLD] -= c.gold; G.cur[C_EXP] -= c.exp; G.cur[C_STONES] -= c.stones; G.cur[C_CRYSTALS] -= c.crystals; G.cur[C_ORE] -= c.ore;
-    if (c.ess > 0) G.cur[essCur] -= c.ess; if (c.shards > 0) G.heroes[hero].shards -= (int)c.shards; return true;
+    if (c.ess > 0) G.cur[essCur] -= c.ess; if (c.shards > 0) { int own = std::min((int)c.shards, G.heroes[hero].shards); G.heroes[hero].shards -= own; G.cur[C_SOUL] -= c.shards - own; } return true;
 }
 
 int levelUp(int hi, int maxLevels, std::string* msg) {
@@ -175,7 +175,7 @@ double idleCapSec() { return (DB.bal.idleCapH + 2.0 * G.perk("idle_cap")) * 3600
 IdleRate idleRate() {
     int s = std::max(0, G.cleared - 1); double rs = DB.bal.rewardStage(s); double m = exp(DB.bal.idleGrowth * rs), sm = sqrt(m); IdleRate r;
     r.goldMin = DB.bal.idleGold * m * (1 + 0.10 * G.perk("gold_up")); r.expMin = DB.bal.idleExp * m * (1 + 0.10 * G.perk("exp_up"));
-    r.oreHr = DB.bal.idleOre * sm; r.stoneHr = DB.bal.idleStone * (1 + rs * 0.02); r.essHr = DB.bal.idleEss * (1 + rs * 0.02); r.scrollHr = DB.bal.idleScroll; r.itemHr = DB.bal.idleItem + rs * 0.004; return r;
+    r.oreHr = DB.bal.idleOre * sm; r.stoneHr = DB.bal.idleStone * (1 + rs * 0.02); r.essHr = DB.bal.idleEss * (1 + rs * 0.02); r.soulHr = DB.bal.idleSoul + rs * 0.3; r.scrollHr = DB.bal.idleScroll; r.itemHr = DB.bal.idleItem + rs * 0.004; return r;
 }
 void idleAdvance(double sec) { G.idleSec = std::min(idleCapSec(), G.idleSec + std::max(0.0, sec)); }
 int rollItem(Rng& rng, int rarity, int facFilter) {
@@ -190,7 +190,7 @@ Reward idleCollect(Rng& rng, double sec) {
     Reward rw; IdleRate r = idleRate(); double mins = sec / 60.0, hrs = sec / 3600.0; int reg = clampv(std::max(0, G.cleared - 1) / STAGES_PER_REGION, 0, DB.bal.kingdoms - 1);
     rw.res["gold"] = (i64)(r.goldMin * mins); rw.res["exp"] = (i64)(r.expMin * mins); rw.res["ore"] = (i64)(r.oreHr * hrs); rw.res["stones"] = (i64)(r.stoneHr * hrs);
     int ess = (int)(r.essHr * hrs + rng.uni()); for (int i = 0; i < ess; i++) rw.res[CUR_KEYS[C_ESS0 + rng.range(NUM_ESS)]] += 1 + reg / 2;
-    rw.res["scroll_std"] = (i64)(r.scrollHr * hrs + rng.uni());
+    rw.res["scroll_std"] = (i64)(r.scrollHr * hrs + rng.uni()); rw.res["soul"] = (i64)(r.soulHr * hrs);
     int n = (int)(r.itemHr * hrs + rng.uni());
     for (int i = 0; i < n; i++) { double w[7], tot = 0; for (int k = 0; k < 7; k++) { w[k] = (40 - k * 5.0 > 1 ? std::max(0.2, 40 * pow(0.45, k)) : 1) * (1 + reg * 0.25 * k); tot += w[k]; }
         double p = rng.uni() * tot; int rr = 0; for (; rr < 6; rr++) { p -= w[rr]; if (p <= 0) break; } rw.items.push_back(rollItem(rng, std::min(rr, 4))); }

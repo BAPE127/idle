@@ -34,7 +34,7 @@ std::vector<Pull> pull(int pool, int n, int facIdx) {
             else { double tot = 0; for (double x : w) tot += x; double p = rng.uni() * tot; pick = c.back(); for (size_t k = 0; k < c.size(); k++) { p -= w[k]; if (p <= 0) { pick = c[k]; break; } } }
             pl.id = pick; HeroState& hs = G.heroes[pick];
             if (!hs.owned) { hs.owned = true; if (hs.level < 1) hs.level = 1; }
-            else { pl.dupe = true; int sh = (int)ceil(DB.bal.dupeShards[r] * (1 + 0.10 * G.perk("shard_up"))); hs.shards += sh; pl.shards = sh;
+            else { pl.dupe = true; int sh = (int)ceil(DB.bal.dupeShards[r] * (1 + 0.10 * G.perk("shard_up"))); hs.shards += sh; pl.shards = sh; G.cur[C_SOUL] += (sh + 1) / 2;
                    G.cur[C_ESS0 + DB.heroes[pick].fac] += r + 1; if (r >= 3) G.cur[C_STONES] += r - 2; else if (r >= 1) G.cur[C_STONES] += 1; }
             G.bump("hero_pulls");
         } else {

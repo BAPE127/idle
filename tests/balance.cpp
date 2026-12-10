@@ -24,19 +24,16 @@ int main(int argc, char** argv) {
 // econ bot (call with "econ"): hours vs stage reached, using only idle income + stage rewards.
 struct EconInit { EconInit() {} };
 int econ() {
-    std::string err; DB.load("data", err); G.init(); Rng rng(7); double hours = 0; int lastReport = 0;
-    for (int step = 0; step < 6000 && G.cleared < 160; step++) {
-        // 1 hour of idle (player collects roughly each session; cap 12h so one collect per hour is generous-but-realistic)
+    // Bot: collects idle income once per hour (cap 12h), spends everything on the active team (levels, ascension, awakening), and pushes the
+    // campaign whenever it can win. No gear/artifacts and no summoning, so it is a conservative lower bound on a real player's pace.
+    std::string err; DB.load("data", err); G.init(); Rng rng(7); double hours = 0; int lastReport = -1, maxH = getenv("ECON_HOURS") ? atoi(getenv("ECON_HOURS")) : 1500;
+    while (hours < maxH && G.cleared < (int)DB.stages.size()) {
         R::idleAdvance(3600); R::Reward rw = R::idleCollect(rng, G.idleSec); G.idleSec = 0; R::grant(rw.res); hours += 1;
-        // level team toward a rarity-agnostic cap that grows as the player ascends (assume 1 asc rank per ~8h of play)
-        int capBoost = (int)(hours / 8.0) * 10;
-        bool any = true; while (any) { any = false; int lowest = -1; for (int i = 0; i < 5; i++) { int h = G.teams[0].slot[i]; if (G.heroes[h].level < 50 + capBoost && (lowest < 0 || G.heroes[h].level < G.heroes[G.teams[0].slot[lowest]].level)) lowest = i; }
-            if (lowest >= 0 && R::levelUp(G.teams[0].slot[lowest], 1)) any = true; }
-        int tries = 0; while (tries++ < 6 && G.cleared < 160) { Encounter e = E::campaign(G.cleared, G.teams[0]); Battle b; b.init(e.setup); b.runToEnd(); if (!b.heroWin) break; Outcome o = E::finish(e, b); (void)o; hours += 0.01; }
-        if ((int)hours / 10 > lastReport / 10 || G.cleared >= 160) { lastReport = (int)hours; int lv = G.heroes[G.teams[0].slot[0]].level; printf("hour %5.0f: stage %3d  hero lv %3d  gold %s exp %s\n", hours, G.cleared, lv, fmtNum((double)G.cur[C_GOLD]).c_str(), fmtNum((double)G.cur[C_EXP]).c_str()); }
-        if (hours > 600) break;
+        for (bool any = true; any;) { any = false; for (int i = 0; i < 5; i++) { int h = G.teams[0].slot[i]; if (h < 0) continue; if (R::levelUp(h, 999) > 0) any = true; if (R::canAscend(h) && R::ascend(h)) any = true; if (R::canAwaken(h) && R::awaken(h)) any = true; } }
+        int tries = 0; while (tries++ < 8 && G.cleared < (int)DB.stages.size()) { Encounter e = E::campaign(G.cleared, G.teams[0]); Battle b; b.init(e.setup); b.runToEnd(); if (!b.heroWin) break; E::finish(e, b); hours += 0.01; }
+        if ((int)hours / 25 > lastReport) { lastReport = (int)hours / 25; int h0 = G.teams[0].slot[0]; printf("hour %5.0f: stage %3d  lv %3d asc %2d awk %d  shards(h0) %d soul %lld\n", hours, G.cleared, G.heroes[h0].level, G.heroes[h0].asc, G.heroes[h0].awaken, G.heroes[h0].shards, (long long)G.cur[C_COUNT > 23 ? 23 : 0]); fflush(stdout); }
     }
-    return 0;
+    printf("END hour %.0f stage %d\n", hours, G.cleared); return 0;
 }
 
 // calib: win rate and battle length versus (team power / enemy power) at several stages; used to pick the global damage constant.

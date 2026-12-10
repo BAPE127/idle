@@ -360,7 +360,7 @@ balance = dict(
  prestige=dict(req_asc=6, cap_bonus=20, stat_per_tier=0.35, refund=0.8, points=lambda r, t: 0, max_tier=10),
  level=dict(exp=[30,1.4], gold=[12,1.4], step_stat=0.10),
  enhance=dict(max=15, ore=[6,1.35], gold=[150,1.3], per_level=0.08),
- idle=dict(base_cap_h=12, gold_per_min=50, exp_per_min=95, ore_per_hr=6, stone_per_hr=1.4, ess_per_hr=1.2, scroll_per_hr=0.5, item_per_hr=0.9, growth=0.032),
+ idle=dict(base_cap_h=12, gold_per_min=50, exp_per_min=95, ore_per_hr=6, stone_per_hr=1.4, ess_per_hr=1.2, soul_per_hr=4, scroll_per_hr=0.5, item_per_hr=0.9, growth=0.032),
  stage_k=0.03, stage_knots=STAGE_KNOTS, kingdoms=NK, crit_dmg=1.5, energy=dict(max=100, per_hit=11, per_hurt=6), battle_time=40, boss_hp=0.4, boss_atk=1.0, boss_def=0.5, boss_atk_cap=0.08)
 balance["prestige"].pop("points"); balance["prestige"]["points_base"] = 10
 import artifacts as _art

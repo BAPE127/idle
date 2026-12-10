@@ -87,7 +87,7 @@ struct Balance {
     int prReqAsc = 6, prCapBonus = 20, prMax = 10, prBase = 10; double prStat = 0.35, prRefund = 0.8;
     double lvExpA = 30, lvExpB = 1.4, lvGoldA = 12, lvGoldB = 1.4, stepStat = 0.10;
     int enhMax = 15; double enhOreA = 6, enhOreB = 1.35, enhGoldA = 150, enhGoldB = 1.3, enhPer = 0.08;
-    double idleCapH = 12, idleGold = 60, idleExp = 35, idleOre = 6, idleStone = 1.4, idleEss = 1.2, idleScroll = 0.5, idleItem = 0.9, idleGrowth = 0.032;
+    double idleCapH = 12, idleGold = 60, idleExp = 35, idleOre = 6, idleStone = 1.4, idleEss = 1.2, idleSoul = 4, idleScroll = 0.5, idleItem = 0.9, idleGrowth = 0.032;
     std::vector<std::pair<double, double>> knots;   // (stage, enemy strength multiplier); linear interpolation, flat outside
     int kingdoms = 10;                              // Genesis Gem kingdoms; DB.regions also holds the Outer Reaches realms after them
     double diffAt(double s) const { if (knots.empty()) return 1.0; if (s <= knots.front().first) return knots.front().second; for (size_t i = 1; i < knots.size(); i++) if (s <= knots[i].first) { double f = (s - knots[i - 1].first) / std::max(1e-9, knots[i].first - knots[i - 1].first); return knots[i - 1].second * (1 - f) + knots[i].second * f; } return knots.back().second; }

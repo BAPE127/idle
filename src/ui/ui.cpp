@@ -41,6 +41,7 @@ void curIcon(int c, float x, float y, float s) {
     else if (c == C_ORE) { float p[10] = {x - r, y + r * 0.6f, x - r * 0.5f, y - r * 0.7f, x + r * 0.2f, y - r, x + r, y - r * 0.1f, x + r * 0.6f, y + r * 0.7f}; gfx.poly(p, 5, col); }
     else if (c == C_STONES) { gfx.circle(x, y, r * 0.9f, shade(col, 0.6f)); gfx.star(x, y, r * 0.8f, col, 4); }
     else if (c == C_PRESTIGE) { gfx.star(x, y, r, col, 6); }
+    else if (c == C_SOUL) { gfx.circle(x, y, r * 0.9f, alpha(col, 70)); gfx.quad(x, y - r, x + r * 0.62f, y, x, y + r, x - r * 0.62f, y, col); gfx.quad(x, y - r, x + r * 0.62f, y, x, y, x - r * 0.25f, y - r * 0.3f, C(255, 255, 255, 150)); }
     else if (c >= C_ESS0 && c <= C_ESS5) { gfx.circle(x, y, r * 0.85f, shade(col, 0.6f)); gfx.circle(x, y, r * 0.55f, col); gfx.circle(x - r * 0.15f, y - r * 0.2f, r * 0.15f, C(255, 255, 255, 180)); }
     else { gfx.star(x, y, r, col, 8); }
 }

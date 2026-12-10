@@ -33,7 +33,7 @@ bool enhance(int uid, std::string* msg = nullptr); int dismantleValue(const Item
 bool dismantle(int uid); int convertDuplicates();   // returns ore gained
 
 // idle
-struct IdleRate { double goldMin, expMin, oreHr, stoneHr, essHr, scrollHr, itemHr; };
+struct IdleRate { double goldMin, expMin, oreHr, stoneHr, essHr, soulHr, scrollHr, itemHr; };
 IdleRate idleRate(); double idleCapSec(); void idleAdvance(double sec);
 struct Reward { std::map<std::string, i64> res; std::vector<int> items; };
 Reward idleCollect(Rng& rng, double sec);

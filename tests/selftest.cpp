@@ -163,5 +163,12 @@ int main(int argc, char** argv) {
     { G.init(); for (size_t i = 0; i < DB.hunts.size(); i++) { Encounter e = E::hunt((int)i, G.teams[0]); CHECK(e.setup.units.size() >= 5, "hunt"); }
       for (int f : {1, 10, 50, 200}) { Encounter e = E::tower(f, G.teams[0]); CHECK(e.valid, "tower"); } for (int d = 0; d < (int)DB.dungeons.size(); d++) { Encounter e = E::dungeon(d, 10, G.teams[0]); CHECK(e.valid, "dungeon"); for (int lv : {1, 30, 59}) { Outcome o = E::sweepDungeon(d, lv); CHECK(o.win && !o.rw.res.empty(), "dungeon sweep reward"); } }
       Encounter a = E::arena(7, G.teams[0], nullptr); CHECK(a.valid, "arena"); Encounter t = E::trial(0); printf("  trial valid=%d (%s)\n", t.valid, t.whyInvalid.c_str()); }
+    { // Soul Dust covers a hero-shard shortfall and round-trips through the save
+        SaveData saved = G; G.heroes[0].shards = 3; G.cur[C_SOUL] = 10; R::Cost c; c.shards = 8;
+        CHECK(R::canPay(c, 0, -1), "soul dust should cover shard shortfall");
+        R::pay(c, 0, -1); CHECK(G.heroes[0].shards == 0 && G.cur[C_SOUL] == 5, "pay shards first then soul (%d,%lld)", G.heroes[0].shards, (long long)G.cur[C_SOUL]);
+        c.shards = 9; CHECK(!R::canPay(c, 0, -1), "insufficient shards+soul must fail");
+        G = saved;
+    }
     printf("\n%s (%d failures)\n", fails ? "SELFTEST FAILED" : "SELFTEST PASSED", fails); return fails ? 1 : 0;
 }

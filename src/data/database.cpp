@@ -72,7 +72,7 @@ bool Database::load(const std::string& dir, std::string& err) {
         x.lvExpA = B["level"]["exp"][0]; x.lvExpB = B["level"]["exp"][1]; x.lvGoldA = B["level"]["gold"][0]; x.lvGoldB = B["level"]["gold"][1]; x.stepStat = B["level"]["step_stat"];
         const json& E = B["enhance"]; x.enhMax = E["max"]; x.enhOreA = E["ore"][0]; x.enhOreB = E["ore"][1]; x.enhGoldA = E["gold"][0]; x.enhGoldB = E["gold"][1]; x.enhPer = E["per_level"];
         const json& I = B["idle"]; x.idleCapH = I["base_cap_h"]; x.idleGold = I["gold_per_min"]; x.idleExp = I["exp_per_min"]; x.idleOre = I["ore_per_hr"]; x.idleStone = I["stone_per_hr"];
-        x.idleEss = I["ess_per_hr"]; x.idleScroll = I["scroll_per_hr"]; x.idleItem = I["item_per_hr"]; x.idleGrowth = I["growth"];
+        x.idleEss = I["ess_per_hr"]; x.idleSoul = I.value("soul_per_hr", 4.0); x.idleScroll = I["scroll_per_hr"]; x.idleItem = I["item_per_hr"]; x.idleGrowth = I["growth"];
         if (B.contains("stage_knots")) for (auto& k : B["stage_knots"]) x.knots.push_back({k[0].get<double>(), k[1].get<double>()}); x.kingdoms = B.value("kingdoms", 10); x.stageK = B["stage_k"]; x.critDmg = B["crit_dmg"]; x.enPerHit = B["energy"]["per_hit"]; x.enPerHurt = B["energy"]["per_hurt"]; x.battleTime = B["battle_time"]; if (B.contains("boss_hp")) x.bossHp = B["boss_hp"]; if (B.contains("boss_atk")) x.bossAtk = B["boss_atk"]; if (B.contains("boss_def")) x.bossDef = B["boss_def"]; if (B.contains("boss_atk_cap")) x.bossAtkCap = B["boss_atk_cap"];
         const json& EL = b["elements"]; for (auto& n : EL["names"]) x.elements.push_back(n);
         memset(x.elemAdv, 0, sizeof x.elemAdv); for (int i = 0; i < 6; i++) for (auto& t : EL["adv"][x.elements[i]]) x.elemAdv[i][elemIdx(t.get<std::string>())] = true;

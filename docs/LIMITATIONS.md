@@ -27,3 +27,6 @@ The summon sequence (charge-up orb that shows the rarity colours of a 10-pull, u
 rarity banner, particles, hit-stop on Epic and above, and a flying-in results grid) is all
 procedural 2D drawing and sound reuse -- no new art or audio files. Frame rate on the TrimUI has not been
 measured; the particle count is capped at 240.
+
+## Soul Dust (shard bottleneck fix)
+Hero shards used to come only from duplicate summons of that specific hero, which made ascension effectively unreachable (an econ-bot with starter heroes stalled at stage 74, ascension 0, for 400 hours). Soul Dust is a universal currency that is spent automatically to cover any hero-shard shortfall. Sources: idle income (4/h plus a stage bonus), summon duplicates, campaign stages, the tower and boss hunts. Simulated result (bot, no gear/artifacts/prestige): stage ~127 and ascension 9 after 400 hours. Pacing is from simulation only; earlier "prestige ceiling" fits assumed ascension 12 and have not been re-run.

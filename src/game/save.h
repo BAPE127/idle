@@ -4,7 +4,7 @@
 #include <deque>
 
 enum Cur { C_GOLD, C_EXP, C_GEMS, C_SCROLL_STD, C_SCROLL_ADV, C_SIGIL, C_TOK_EQUIP, C_TOK_EQUIP_ADV, C_ORE, C_STONES, C_PRESTIGE,
-           C_ESS0, C_ESS1, C_ESS2, C_ESS3, C_ESS4, C_ESS5, C_ESS6, C_ESS7, C_ESS8, C_ESS9, C_ESS10, C_CRYSTALS, C_COUNT };
+           C_ESS0, C_ESS1, C_ESS2, C_ESS3, C_ESS4, C_ESS5, C_ESS6, C_ESS7, C_ESS8, C_ESS9, C_ESS10, C_CRYSTALS, C_SOUL, C_COUNT };
 constexpr int NUM_ESS = 11;   // one essence per faction (10 kingdoms + the Pantheon)
 extern const char* CUR_KEYS[C_COUNT]; extern const char* CUR_NAMES[C_COUNT];
 int curByName(const std::string& s);
