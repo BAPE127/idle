@@ -86,13 +86,14 @@ double teamPower(const TeamSave& t) {
 
 bool canPay(const Cost& c, int hero, int essCur) {
     if (G.cur[C_GOLD] < c.gold || G.cur[C_EXP] < c.exp || G.cur[C_STONES] < c.stones || G.cur[C_CRYSTALS] < c.crystals || G.cur[C_ORE] < c.ore) return false;
-    if (c.ess > 0 && (essCur < 0 || G.cur[essCur] < c.ess)) return false;
+    if (c.ess > 0) { if (essCur < 0) return false; i64 have = G.cur[essCur]; for (int i = 0; i < NUM_ESS; i++) if (C_ESS0 + i != essCur) have += G.cur[C_ESS0 + i] / 2; if (have < c.ess) return false; }   // other kingdoms' essence converts 2:1
     if (c.shards > 0 && (hero < 0 || G.heroes[hero].shards + G.cur[C_SOUL] < c.shards)) return false; return true;   // Soul Dust stands in for missing hero shards 1:1
 }
 bool pay(const Cost& c, int hero, int essCur) {
     if (!canPay(c, hero, essCur)) return false;
     G.cur[C_GOLD] -= c.gold; G.cur[C_EXP] -= c.exp; G.cur[C_STONES] -= c.stones; G.cur[C_CRYSTALS] -= c.crystals; G.cur[C_ORE] -= c.ore;
-    if (c.ess > 0) G.cur[essCur] -= c.ess; if (c.shards > 0) { int own = std::min((int)c.shards, G.heroes[hero].shards); G.heroes[hero].shards -= own; G.cur[C_SOUL] -= c.shards - own; } return true;
+    if (c.ess > 0) { i64 own = std::min<i64>(c.ess, G.cur[essCur]); G.cur[essCur] -= own; i64 need = c.ess - own; while (need > 0) { int best = -1; for (int i = 0; i < NUM_ESS; i++) if (C_ESS0 + i != essCur && G.cur[C_ESS0 + i] >= 2 && (best < 0 || G.cur[C_ESS0 + i] > G.cur[C_ESS0 + best])) best = i; if (best < 0) break; i64 take = std::min<i64>(need, G.cur[C_ESS0 + best] / 2); G.cur[C_ESS0 + best] -= take * 2; need -= take; } }
+    if (c.shards > 0) { int own = std::min((int)c.shards, G.heroes[hero].shards); G.heroes[hero].shards -= own; G.cur[C_SOUL] -= c.shards - own; } return true;
 }
 
 int levelUp(int hi, int maxLevels, std::string* msg) {
@@ -194,7 +195,7 @@ Reward idleCollect(Rng& rng, double sec) {
     int n = (int)(r.itemHr * hrs + rng.uni());
     for (int i = 0; i < n; i++) { double w[7], tot = 0; for (int k = 0; k < 7; k++) { w[k] = (40 - k * 5.0 > 1 ? std::max(0.2, 40 * pow(0.45, k)) : 1) * (1 + reg * 0.25 * k); tot += w[k]; }
         double p = rng.uni() * tot; int rr = 0; for (; rr < 6; rr++) { p -= w[rr]; if (p <= 0) break; } rw.items.push_back(rollItem(rng, std::min(rr, 4))); }
-    if (hrs >= 4) rw.res["crystals"] += (i64)(hrs / 4);
+    if (hrs >= 2) rw.res["crystals"] += (i64)(hrs / 2);
     for (auto it = rw.res.begin(); it != rw.res.end();) { if (it->second <= 0) it = rw.res.erase(it); else ++it; }
     return rw;
 }

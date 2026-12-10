@@ -170,5 +170,11 @@ int main(int argc, char** argv) {
         c.shards = 9; CHECK(!R::canPay(c, 0, -1), "insufficient shards+soul must fail");
         G = saved;
     }
+    { // other kingdoms' essence converts 2:1 when the matching essence is short
+        SaveData saved = G; for (int i = 0; i < NUM_ESS; i++) G.cur[C_ESS0 + i] = 0; G.cur[C_ESS0] = 3; G.cur[C_ESS0 + 1] = 10; R::Cost c; c.ess = 8;
+        CHECK(R::canPay(c, -1, C_ESS0), "mixed essence should cover cost");
+        R::pay(c, -1, C_ESS0); CHECK(G.cur[C_ESS0] == 0 && G.cur[C_ESS0 + 1] == 0, "essence spend own then others 2:1 (%lld,%lld)", (long long)G.cur[C_ESS0], (long long)G.cur[C_ESS0 + 1]);
+        G.cur[C_ESS0] = 0; G.cur[C_ESS0 + 1] = 5; c.ess = 4; CHECK(!R::canPay(c, -1, C_ESS0), "5 foreign essence = 2 usable"); G = saved;
+    }
     printf("\n%s (%d failures)\n", fails ? "SELFTEST FAILED" : "SELFTEST PASSED", fails); return fails ? 1 : 0;
 }
