@@ -57,20 +57,20 @@ bool SaveIO::validate(const std::string& text, std::string& err) {
 bool fromJson(const std::string& text, SaveData& s, std::string& err) {
     if (!SaveIO::validate(text, err)) return false;
     try {
-        json r = json::parse(text); int v = r["v"]; const json& d = r["data"];
+        json r = json::parse(text); int v = r["v"]; json& d = r["data"];   // non-const: a missing key reads as null and throws (caught below) instead of asserting
         if (v > 2) { err = "save is from a newer version"; return false; }
         // v1 -> v2: the six-faction roster became ten kingdoms plus the Pantheon; hero ids are remapped by rarity order.
         auto mapId = [&](const std::string& id) -> std::string { if (v >= 2) return id; auto m = DB.legacyHero.find(id); return m == DB.legacyHero.end() ? id : m->second; };
         s = SaveData(); s.version = 2; s.heroes.assign(DB.heroes.size(), HeroState());
         s.createdTs = d["created"]; s.lastWall = d["lastWall"]; s.playSec = d["play"]; s.idleSec = d["idle"];
         for (int i = 0; i < C_COUNT; i++) if (d["cur"].contains(CUR_KEYS[i])) s.cur[i] = d["cur"][CUR_KEYS[i]];
-        for (auto it = d["heroes"].begin(); it != d["heroes"].end(); ++it) { auto f = DB.heroIdx.find(mapId(it.key())); if (f == DB.heroIdx.end()) continue; HeroState& h = s.heroes[f->second]; const json& o = it.value();
+        for (auto it = d["heroes"].begin(); it != d["heroes"].end(); ++it) { auto f = DB.heroIdx.find(mapId(it.key())); if (f == DB.heroIdx.end()) continue; HeroState& h = s.heroes[f->second]; json& o = it.value();
             h.owned = o["o"]; h.level = o["l"]; h.asc = o["a"]; h.awaken = o["w"]; h.prestige = o["p"]; h.shards = o["s"]; h.expSpent = o["xs"]; h.goldSpent = o["gs"]; h.fav = o["f"]; h.art = o.value("ar", std::string()); if (!h.art.empty() && !DB.artIdx.count(h.art)) h.art.clear();
             for (int k = 0; k < SL_COUNT; k++) h.eq[k] = o["e"][k]; }
         for (auto& a : d["inv"]) { auto f = DB.itemIdx.find(a[1].get<std::string>()); if (f == DB.itemIdx.end()) continue; ItemInst it; it.uid = a[0]; it.def = f->second; it.lvl = a[2];
             std::string ow = a[3]; ow = mapId(ow); it.owner = ow.empty() || !DB.heroIdx.count(ow) ? -1 : DB.heroIdx[ow]; it.lock = a[4].get<int>() != 0; s.inv.push_back(it); }
         s.nextUid = d["nextUid"];
-        for (int t = 0; t < 5; t++) { const json& o = d["teams"][t]; s.teams[t].formation = o["f"]; s.teams[t].name = o["n"]; for (int k = 0; k < 5; k++) { std::string id = mapId(o["s"][k].get<std::string>()); s.teams[t].slot[k] = id.empty() || !DB.heroIdx.count(id) ? -1 : DB.heroIdx[id]; } }
+        for (int t = 0; t < 5; t++) { json& o = d["teams"][t]; s.teams[t].formation = o["f"]; s.teams[t].name = o["n"]; for (int k = 0; k < 5; k++) { std::string id = mapId(o["s"][k].get<std::string>()); s.teams[t].slot[k] = id.empty() || !DB.heroIdx.count(id) ? -1 : DB.heroIdx[id]; } }
         s.activeTeam = d["activeTeam"]; s.cleared = d["cleared"];
         for (auto it = d["pity"].begin(); it != d["pity"].end(); ++it) s.pity[it.key()] = it.value().get<std::vector<int>>();
         for (auto& h : d["hist"]) { HistEntry e; e.pool = h[0]; e.kind = h[1]; e.id = h[2]; e.rarity = h[3]; e.dupe = h[4].get<int>() != 0; e.ts = h[5]; s.history.push_back(e); }
@@ -88,6 +88,11 @@ bool fromJson(const std::string& text, SaveData& s, std::string& err) {
         // sanity repair
         for (auto& h : s.heroes) { h.level = clampv(h.level, 1, 999); h.asc = clampv(h.asc, 0, 12); h.awaken = clampv(h.awaken, 0, 3); }
         for (int i = 0; i < C_COUNT; i++) if (s.cur[i] < 0) s.cur[i] = 0;
+        s.cleared = clampv(s.cleared, 0, (int)DB.stages.size()); s.activeTeam = clampv(s.activeTeam, 0, 4); s.towerFloor = std::max(0, s.towerFloor); s.towerBest = std::max(0, s.towerBest); s.arenaBest = std::max(0, s.arenaBest);
+        for (auto& t : s.teams) { t.formation = clampv(t.formation, 0, std::max(0, (int)DB.formations.size() - 1)); std::set<int> seen; for (int& k : t.slot) { if (k >= 0 && !seen.insert(k).second) k = -1; } }
+        for (int& x : s.dungeonDone) x = clampv(x, 0, 60); for (int& x : s.huntTier) x = clampv(x, 1, 99);
+        s.set.music = clampv(s.set.music, 0, 10); s.set.sfx = clampv(s.set.sfx, 0, 10); s.set.speed = clampv(s.set.speed, 1, 3);
+        for (auto& it : s.inv) it.lvl = clampv(it.lvl, 0, 99);
         return true;
     } catch (std::exception& e) { err = e.what(); return false; }
 }
