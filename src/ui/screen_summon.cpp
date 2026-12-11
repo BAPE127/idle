@@ -85,6 +85,7 @@ struct Reveal : Screen {
     }
 };
 struct Summon : Screen {
+    int tipTopic() const override { return equip ? 5 : 4; }
     bool equip; int tab = 0; float pendT = -1; int pendN = 0; float pressA = 0, pressX = 0; int heroPools[5] = {0, 1, 2, 3, 4}, eqPools[4] = {5, 6, 7, 8}; std::vector<std::string> names;
     int pool() const { return equip ? eqPools[tab] : heroPools[tab]; } int count() const { return equip ? 4 : 5; }
     int facPick() const { auto& m = equip ? G.facEquipPick : G.facPick; auto it = DB.facIdx.find(m); return it == DB.facIdx.end() ? 0 : it->second; }

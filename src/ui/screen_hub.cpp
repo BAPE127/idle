@@ -46,20 +46,23 @@ struct Hub : Screen {
             tileIcon(i, x + w / 2, y + 100 + lift, t); gfx.textShadow(TILE_NAMES[i], x + w / 2, y + 168 + lift, 26, s ? ui::cGold : ui::cText, AL_CENTER); gfx.text(TILE_SUB[i], x + w / 2, y + 200 + lift, 16, ui::cDim, AL_CENTER);
             bool dot = (i == 5 && (G.idleSec > 600 || G.loginClaimedDay != G.dayKeyV)) || (i == 3 && (G.cur[C_SCROLL_STD] > 0 || G.cur[C_SCROLL_ADV] > 0)) || (i == 2 && G.cur[C_TOK_EQUIP] > 0); if (dot) { gfx.circle(x + w - 16, y + 18 + lift, 9, C(255, 70, 70)); gfx.circle(x + w - 16, y + 18 + lift, 5, C(255, 150, 150)); } }
         { std::string hs_ = strf("Stage %d / %d   Gems %d / %d   Heroes %d / %d   Tower %d", std::min(G.cleared + 1, (int)DB.stages.size()), (int)DB.stages.size(), R::gemsCollected(), DB.bal.kingdoms, (int)std::count_if(G.heroes.begin(), G.heroes.end(), [](const HeroState& h) { return h.owned; }), (int)DB.heroes.size(), G.towerBest); gfx.text(hs_, 640, 112, gfx.fitSize(hs_, 20, 590), ui::cDim); }
+        { std::string gt; int gtile = -1; if (tutorialGoal(gt, gtile)) { float pr = 0.5f + 0.5f * sinf(t * 4); gfx.rrect(640, 640, 600, 36, 10, C(40, 28, 8, 220)); gfx.rrectLine(640, 640, 600, 36, 10, alpha(ui::cGold, 160 + (int)(80 * pr)), 2); gfx.text(gt, 940, 647, gfx.fitSize(gt, 21, 570), ui::cGold, AL_CENTER);
+            float x = 640 + (gtile % 3) * 200, y = 150 + (gtile / 3) * 250; gfx.rrectLine(x - 3, y - 3, 190, 238, 16, alpha(ui::cGold, 120 + (int)(120 * pr)), 4); float ay = y + 14 + 6 * pr; gfx.tri(x + 92 - 12, ay - 12, x + 92 + 12, ay - 12, x + 92, ay + 6, alpha(ui::cGold, 240)); }
+        }
         ui::hints({{B_A, "Open"}, {B_Y, "Collect"}, {B_X, "Daily"}, {B_SELECT, "Team"}, {B_START, "Menu"}});
     }
 };
 struct QuickMenu : Screen {
     int sel = 0; bool overlay() const override { return true; }
-    const char* items[11] = {"Genesis Gems", "Artifacts", "Player Profile", "Statistics", "Achievements", "Eternity Perks", "Team Formations", "Summon History", "Settings", "Save Game", "Quit to Desktop"};
+    const char* items[12] = {"How to Play", "Genesis Gems", "Artifacts", "Player Profile", "Statistics", "Achievements", "Eternity Perks", "Team Formations", "Summon History", "Settings", "Save Game", "Quit to Desktop"};
     void update(float) override {
-        if (input.pressed(B_B) || input.pressed(B_START)) { Audio::play(SFX_BACK); done = true; return; } sel = ui::nav(sel, 11, 1, true);
-        if (input.pressed(B_A)) { Audio::play(SFX_OK); switch (sel) { case 0: app.push(makeGems()); break; case 1: app.push(makeArtifacts()); break; case 2: app.push(makeProfile()); break; case 3: app.push(makeStats()); break; case 4: app.push(makeAchievements()); break; case 5: app.push(makePerks()); break; case 6: app.push(makeTeam()); break; case 7: app.push(makeHistory()); break; case 8: app.push(makeSettings()); break;
-            case 9: app.save(true); break; default: app.push(makeConfirm("Quit", "Save and quit the game?", []() { app.save(); app.running = false; }, "Quit")); } }
+        if (input.pressed(B_B) || input.pressed(B_START)) { Audio::play(SFX_BACK); done = true; return; } sel = ui::nav(sel, 12, 1, true);
+        if (input.pressed(B_A)) { Audio::play(SFX_OK); switch (sel) { case 0: app.push(makeTutorial(-1, false)); break; case 1: app.push(makeGems()); break; case 2: app.push(makeArtifacts()); break; case 3: app.push(makeProfile()); break; case 4: app.push(makeStats()); break; case 5: app.push(makeAchievements()); break; case 6: app.push(makePerks()); break; case 7: app.push(makeTeam()); break; case 8: app.push(makeHistory()); break; case 9: app.push(makeSettings()); break;
+            case 10: app.save(true); break; default: app.push(makeConfirm("Quit", "Save and quit the game?", []() { app.save(); app.running = false; }, "Quit")); } }
     }
     void draw() override {
-        gfx.rect(0, 0, SCR_W, SCR_H, C(0, 0, 0, 150)); float w = 420, h = 100 + 11 * 46, x = (SCR_W - w) / 2, y = (SCR_H - h) / 2; ui::panel(x, y, w, h); ui::bigText("Menu", SCR_W / 2.f, y + 12, 34, ui::cGold);
-        for (int i = 0; i < 11; i++) { bool s = i == sel; if (s) gfx.rrect(x + 16, y + 66 + i * 46, w - 32, 40, 8, C(80, 60, 20, 230)); gfx.text(items[i], x + w / 2, y + 71 + i * 46, 24, s ? ui::cGold : ui::cText, AL_CENTER); }
+        gfx.rect(0, 0, SCR_W, SCR_H, C(0, 0, 0, 150)); float w = 420, h = 100 + 12 * 46, x = (SCR_W - w) / 2, y = (SCR_H - h) / 2; ui::panel(x, y, w, h); ui::bigText("Menu", SCR_W / 2.f, y + 12, 34, ui::cGold);
+        for (int i = 0; i < 12; i++) { bool s = i == sel; if (s) gfx.rrect(x + 16, y + 66 + i * 46, w - 32, 40, 8, C(80, 60, 20, 230)); gfx.text(items[i], x + w / 2, y + 71 + i * 46, 24, s ? ui::cGold : ui::cText, AL_CENTER); }
     }
 };
 }

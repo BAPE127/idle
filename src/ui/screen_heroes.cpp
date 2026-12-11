@@ -6,6 +6,7 @@
 namespace {
 const char* SORTS[] = {"Power", "Rarity", "Level", "Faction", "Name"};
 struct Heroes : Screen {
+    int tipTopic() const override { return 3; }
     int pick = -1; std::function<void(int)> onPick; Pager pg; int fFac = -1, fCls = -1, sortMode = 0; bool ownedOnly = false; std::vector<int> list;
     void rebuild() {
         int keep = pg.sel < (int)list.size() ? list[pg.sel] : -1; list.clear();

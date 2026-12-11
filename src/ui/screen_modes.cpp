@@ -31,6 +31,7 @@ struct Idle : Screen {
 };
 // ------------------------------------------------------------ modes menu
 struct Modes : Screen {
+    int tipTopic() const override { return 7; }
     int sel = 0; const char* nm[6] = {"Tower of Eternity", "Endless Arena", "Boss Hunts", "Faction Trials", "Dungeons", "Daily Challenges"};
     void enter() override { Audio::music(MUS_MENU); }
     void update(float) override {

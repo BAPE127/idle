@@ -11,6 +11,7 @@ void itemCard(const ItemInst& it, float x, float y, float w, bool showOwner) {
     if (showOwner && it.owner >= 0) gfx.text("Equipped by " + DB.heroes[it.owner].name, x, y + 380, 18, ui::cGood);
 }
 struct Equipment : Screen {
+    int tipTopic() const override { return 5; }
     int slotF = -1; Pager pg; std::vector<int> list; float msgT = 0; std::string msg; Col msgC = ui::cGood;
     void rebuild() { int keep = pg.sel < (int)list.size() ? list[pg.sel] : -1; list.clear(); for (auto& it : G.inv) if (slotF < 0 || DB.items[it.def].slot == slotF) list.push_back(it.uid);
         std::sort(list.begin(), list.end(), [](int a, int b) { auto *x = R::findItem(a), *y = R::findItem(b); const ItemDef &dx = DB.items[x->def], &dy = DB.items[y->def]; if (dx.r != dy.r) return dx.r > dy.r; if (x->lvl != y->lvl) return x->lvl > y->lvl; return dx.name < dy.name; });

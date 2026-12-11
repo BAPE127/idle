@@ -9,6 +9,7 @@ std::string rewardStr(const std::map<std::string, i64>& m) { std::map<std::strin
 
 // ------------------------------------------------------------ team editor
 struct TeamEd : Screen {
+    int tipTopic() const override { return 6; }
     int sel = 0; std::string msg; float msgT = 0;
     TeamSave& T() { return G.teams[G.activeTeam]; }
     void say(const std::string& s) { msg = s; msgT = 2.2f; }

@@ -165,6 +165,7 @@ static void scatter(int k, float cx, float cy, float rx, float ry) {
 }
 
 struct World : Screen {
+    int tipTopic() const override { return tutorialWorldTopic(); }
     int sel = 0, actView = 0; SDL_Texture* tex = nullptr; bool painted = false;
     float rec = 0, tp = 0; int recFor = -1;
     // ---- state helpers

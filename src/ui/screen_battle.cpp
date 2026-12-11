@@ -18,6 +18,7 @@ enum Mode { M_WATCH, M_ABIL, M_TARGET, M_INSPECT };
 const char* EFF_CODE[EF_COUNT] = {"A+","D+","S+","C+","K+","X+","Rg","Hl","Im","Ct","Rf","Ni","Ta","Gd","Po","Bu","Bl","Fr","St","Sl","Fe","Si","A-","D-","S-","X-","H-","Nb","Nh","Vu","!!"};
 
 struct BattleScreen : Screen {
+    int tipTopic() const override { return 1; }
     Encounter enc; std::function<void(const Outcome&)> doneCb; Battle b; float endT = 0, shake = 0, flash = 0, stopT = 0; Col flashC = C(255, 255, 255);
     bool finished = false, showResult = false, chain = false, bossFight = false, autoMode = false, animSkip = false; Outcome out; int speed = 1; std::vector<std::string> tips;
     std::vector<Part> parts; std::vector<ArtFx> artfx; std::vector<Num> nums; std::vector<Proj> projs; std::vector<RingFx> rings; std::vector<Dly> dly; std::vector<Sched> sched; float sceneT = 0, sceneEnd = 0; bool sceneActive = false;

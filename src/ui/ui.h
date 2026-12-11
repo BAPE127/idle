@@ -15,6 +15,7 @@ struct Screen {
     virtual void update(float dt) {}
     virtual void draw() = 0;
     virtual bool overlay() const { return false; }   // draw the screen below as well
+    virtual int tipTopic() const { return -1; }      // How-to-Play topic shown once the first time this screen opens
     bool done = false; float age = 0;
 };
 class App {
@@ -52,6 +53,8 @@ std::string statStr(const std::string& k, float v);
 namespace ui { std::string prettyDesc(std::string s); std::vector<std::string> modLines(const Mods& m, int maxLines = 12); }          // "+12.0% Attack" style lines for non-zero modifiers
 namespace ui { std::string costLine(const R::Cost& c, int fac); }                                // "Gold 1.2K, Shards 3" style summary
 struct Pager { int sel = 0, top = 0; void fix(int count, int cols, int rows) { if (count <= 0) { sel = top = 0; return; } sel = clampv(sel, 0, count - 1); int r = sel / cols; if (r < top) top = r; if (r >= top + rows) top = r - rows + 1; top = std::max(0, top); } };
+// ---- tutorial
+Screen* makeTutorial(int topic = -1, bool contextual = false); bool tutorialGoal(std::string& text, int& tile); int tutorialWorldTopic(); extern bool g_noTips;
 // ---- modal screens
 Screen* makeConfirm(const std::string& title, const std::string& body, std::function<void()> yes, const char* yesLabel = "Confirm");
 Screen* makeMessage(const std::string& title, const std::vector<std::string>& lines, Col accent = Col{240, 200, 80, 255});

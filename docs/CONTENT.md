@@ -38,3 +38,10 @@ All of it is procedural drawing (no new art files); it has not been timed on a T
 
 ## Featured banners (replaces the weekly rotation)
 The Limited-Time pool no longer rotates with the device clock (unreliable on an offline handheld). Each Legendary+ hero (rarity 4/5, interleaved) gets a permanent banner. Banner 1 is free; the rest unlock as the campaign is cleared (one every ~12 stages, the last at ~95% of the stages). The player picks any unlocked banner with LEFT/RIGHT on the Featured tab. Pity is kept per banner (`h_lim#<hero>`); old saves keep their other pools' pity, and Limited pity restarts per banner. Selection is saved (`bn`) and clamped to unlocked banners at use.
+
+## Tutorial (How to Play)
+`src/ui/screen_tutorial.cpp`. Three parts:
+- **First-run intro** on a new game (Welcome: story/goal, controls, first steps).
+- **One-time contextual tips**: a screen overrides `Screen::tipTopic()` and the topic opens the first time that screen is shown (battle, summon, forge, heroes, equipment, team, game modes, world map). Seen topics are stored in `G.flags` as `tut_<n>`; `tips_off` disables all tips (Y inside a tip, or X in Menu > How to Play). Saves with 20+ stages cleared never see tips. Scripted/`--open` runs disable tips (set `ED_TIPS=1` to force them for testing).
+- **Menu > How to Play** lists every topic for re-reading, and the hub shows a glowing "Next:" goal with a highlighted tile until stage 12 (`tutorialGoal`).
+Add a topic by extending `topics()` and, for a one-time tip, overriding `tipTopic()` on the screen.

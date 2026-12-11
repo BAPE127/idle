@@ -97,6 +97,7 @@ void App::pop() { if (!st.empty()) st.pop_back(); if (!st.empty()) st.back()->re
 void App::replaceTop(Screen* s) { if (!st.empty()) st.pop_back(); push(s); }
 void App::popTo(int depth) { while ((int)st.size() > depth) st.pop_back(); if (!st.empty()) st.back()->resume(); }
 void App::save(bool manual) { G.lastWall = nowSec(); if (!io.save(G, true)) { LOGF("SAVE FAILED"); ui::toast("Save failed!", ui::cBad); } else if (manual) ui::toast("Game saved", ui::cGood); }
+bool g_noTips = false;   // set for scripted/dev runs so screenshots and tests are not interrupted
 void App::frame(float dt) {
     time += dt; clockT += dt; saveT += dt; G.playSec += 0;   // playSec accumulated below in whole seconds
     static float secAcc = 0; secAcc += dt; while (secAcc >= 1) { secAcc -= 1; G.playSec++; R::idleAdvance(1.0); }
@@ -106,6 +107,7 @@ void App::frame(float dt) {
     // remove finished screens
     for (size_t i = 0; i < st.size();) { if (st[i]->done) { bool wasTop = i + 1 == st.size(); st.erase(st.begin() + i); if (wasTop && !st.empty()) st.back()->resume(); } else i++; }
     if (st.empty()) { running = false; return; }
+    if (!g_noTips && !st.empty() && G.cleared < 20 && !G.flags.count("tips_off")) { Screen* t = st.back().get(); int tp = t->tipTopic(); if (tp >= 0 && t->age > 0.3f && !t->overlay()) { std::string fl = "tut_" + std::to_string(tp); if (!G.flags.count(fl)) { G.flags.insert(fl); push(makeTutorial(tp, true)); } } }
     int first = (int)st.size() - 1; while (first > 0 && st[first]->overlay()) first--;
     for (int i = first; i < (int)st.size(); i++) { gfx.tlayer = i; st[i]->draw(); }
     gfx.tlayer = 99; ui::drawToasts(dt);
