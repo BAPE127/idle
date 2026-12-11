@@ -18,7 +18,7 @@ HEROES = [
  ("Kaelia Noevra", "Queen of the Open Books", "CLR", "nature", 6, "staff", "The Scepter of Open Ledgers", 1.0,
   "radiant laughing goddess queen in a flowing emerald and gold gown with peacock feather crown, holding a golden scepter topped with an open glowing ledger, coins like confetti around her"),
  ("Karolus Benjamarr Oberweisar", "The Tax Eternal", "MAG", "dark", 6, "staff", "The Codex of Inevitable Dues", 0.25,
-  "ancient mystical archmage of taxation in star-woven violet and black robes with a halo of floating tax forms and golden runes, a giant floating glowing codex beside him, cosmic eyes"),
+  "inhuman cosmic deity of taxation, a towering robed figure with no face, a void of swirling violet nebula and stars where the head should be, many glowing golden eyes, a huge halo of floating ledger pages and golden runes, multiple ethereal arms, a giant floating glowing codex"),
  ("Hunterion Throckmorrow", "Keeper of the Red Tape", "GUA", "nature", 2, "hammer", "The Rubber Stamp of Approval", 1.0,
   "goofy portly bureaucrat knight in rumpled green armor with a tie, tangled red tape wrapped around his arms, carrying an oversized comical rubber stamp like a hammer"),
  ("Marcus Allenar", "Prodigy of Sums", "CLR", "light", 3, "relic", "The Abacus of Infinite Sums", 1.0,
