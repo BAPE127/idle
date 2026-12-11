@@ -22,9 +22,12 @@ static int ed_cb(struct dl_phdr_info* info, size_t, void* d) {
 }
 int _dl_find_object(void* pc, struct dl_find_object* result) { ed_find q = {(uintptr_t)pc, (ed_dlfo*)result, 0}; dl_iterate_phdr(ed_cb, &q); return q.found ? 0 : -1; }
 char __libc_single_threaded = 0; // 0 = assume multi-threaded (safe: libstdc++ uses atomic refcounts)
-long __isoc23_strtol(const char* s, char** e, int b) { return strtol(s, e, b); }
-long long __isoc23_strtoll(const char* s, char** e, int b) { return strtoll(s, e, b); }
-unsigned long __isoc23_strtoul(const char* s, char** e, int b) { return strtoul(s, e, b); }
-unsigned long long __isoc23_strtoull(const char* s, char** e, int b) { return strtoull(s, e, b); }
+// Call glibc 2.31's internal entry points: a plain strtol() call here would be redirected by the 2.38 headers back to __isoc23_strtol (this very function) and recurse forever.
+long __strtol_internal(const char*, char**, int, int); long long __strtoll_internal(const char*, char**, int, int);
+unsigned long __strtoul_internal(const char*, char**, int, int); unsigned long long __strtoull_internal(const char*, char**, int, int);
+long __isoc23_strtol(const char* s, char** e, int b) { return __strtol_internal(s, e, b, 0); }
+long long __isoc23_strtoll(const char* s, char** e, int b) { return __strtoll_internal(s, e, b, 0); }
+unsigned long __isoc23_strtoul(const char* s, char** e, int b) { return __strtoul_internal(s, e, b, 0); }
+unsigned long long __isoc23_strtoull(const char* s, char** e, int b) { return __strtoull_internal(s, e, b, 0); }
 }
 #endif

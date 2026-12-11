@@ -33,3 +33,13 @@ save/quit/relaunch -> offline reward after suspend. Env switches: `ED_PERF=1` (f
 `./build/balance ceiling` prints the furthest stage a fixed Mythic team (no gear, no artifacts) beats at each prestige tier;
 `fitext` re-fits the Act II/III difficulty knots to the target ceilings; `guardtiers` lists the prestige tier needed to beat
 each guardian versus the stages just before it. All are simulation only; none replaces play-testing.
+
+## Running the arm64 build under qemu
+
+`qemu-user` can run the cross-built selftest without a device: build a stub `libSDL2-2.0.so.0` that defines every `SDL_*` symbol the binary needs (as no-op functions), then
+
+```bash
+qemu-aarch64 -L /usr/aarch64-linux-gnu -E LD_LIBRARY_PATH=/tmp/stub2 build-arm64/selftest data
+```
+
+This takes about 30 seconds and caught a hang that never shows on x86: the glibc compatibility shim `__isoc23_strtoull` called `strtoull`, which the newer headers redirect straight back to the shim, so the first number the JSON parser read looped forever on the device.
