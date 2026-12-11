@@ -40,8 +40,12 @@ Seals are also the Ledger faction's ascension essence. They are never dropped by
 
 ## Faction
 
-"The Ledger Pantheon" is the eleventh faction slot after the ten kingdoms and the Pantheon, with its own team bonus (energy, crit, skill damage and crit damage at 3, 4 and 5 members) and ten faction trials.
+"The Ledger Pantheon" is the eleventh faction slot after the ten kingdoms and the Pantheon, with its own team bonus (energy, crit, skill damage and crit damage at 3, 4 and 5 members) and ten faction trials. The trials fight only Ledger enemies and scale within the realm's difficulty band. The Ledger faction is skipped in the hero faction summon and the faction forge.
 
 ## Testing
 
 `./build/selftest` covers the roster, the pool isolation, the Seals rules, save round trips and the realm's rewards. `./build/balance ledger` prints win rate by level against recommended power.
+
+## Art
+
+Heroes and most enemies are AI-generated. The image model could not draw a spreadsheet or a paper tornado as a creature (it kept returning people), so Rogue Spreadsheet and Paper Jam Poltergeist are drawn in code (`tools/aigen/draw_ledger_objects.py`) and look flatter than the rest. Rogue Spreadsheet, Ponzi Serpent, Red Ink Elemental, Embezzler Imp and Liquidity Sprite are also closer to stock monsters than to the original briefs.
