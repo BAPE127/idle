@@ -9,7 +9,13 @@ else controlfolder="/roms/ports/PortMaster"; fi
 [ -f "${controlfolder}/mod_${CFW_NAME}.txt" ] && source "${controlfolder}/mod_${CFW_NAME}.txt"
 [ -n "$(type -t get_controls)" ] && get_controls
 
-GAMEDIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/eternaldominion"
+# Find the game folder: beside this script, or in PortMaster's own ports folder (e.g. /mnt/SDCARD/Data/ports, /data/ports).
+SCRIPTDIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+GAMEDIR=""
+for d in "$SCRIPTDIR/eternaldominion" "${directory:+/$directory/ports/eternaldominion}" "/mnt/SDCARD/Data/ports/eternaldominion" "/data/ports/eternaldominion" "/mnt/SDCARD/data/ports/eternaldominion" "/roms/ports/eternaldominion" "$XDG_DATA_HOME/ports/eternaldominion"; do
+  [ -n "$d" ] && [ -f "$d/eternaldominion" ] && { GAMEDIR="$d"; break; }
+done
+if [ -z "$GAMEDIR" ]; then echo "Eternal Dominion: game folder not found (looked beside $SCRIPTDIR and in the ports folders)" > "$SCRIPTDIR/eternaldominion_launch_error.txt"; exit 1; fi
 cd "$GAMEDIR" || exit 1
 mkdir -p "$GAMEDIR/save"
 exec > >(tee "$GAMEDIR/log.txt") 2>&1
