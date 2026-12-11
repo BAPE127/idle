@@ -29,6 +29,7 @@ int syncProgress() {
     for (int f = 10; f <= 50; f += 10) if (G.towerBest >= f) got("tower", f);
     for (size_t f = 0; f < DB.factions.size(); f++) if (G.trialsDone.count("ft_" + DB.factions[f].id + "_10")) got("trial", (int)f);
     for (int d = 0; d < 3; d++) if (G.dungeonDone[d] >= 6) got("dungeon", d);
+    for (int l : DB.ledgerArtLevels) if (G.ledgerDone >= l) got("ledger", l);
     std::vector<std::string> l; checkGems(l); n += (int)l.size(); return n;
 }
 R::Cost upgradeCost(int lv) { R::Cost c; c.ore = 30 * lv * lv; c.gold = (int64_t)(4000.0 * lv * lv); return c; }
@@ -49,6 +50,7 @@ std::string sourceText(const ArtifactDef& a) {
     if (a.src == "tower") return strf("Tower of Eternity: clear floor %d", a.srcN);
     if (a.src == "dungeon") return strf("%s: clear level 6", a.srcN < (int)DB.dungeons.size() ? DB.dungeons[a.srcN].name.c_str() : "Dungeon");
     if (a.src == "trial") return strf("Faction Trials: clear trial 10 of %s", a.srcN < (int)DB.factions.size() ? DB.factions[a.srcN].shortName.c_str() : "a faction");
+    if (a.src == "ledger") return strf("The Ledger Realm: clear level %d", a.srcN);
     if (a.src == "gems") return strf("Recover %d Genesis Gems", a.srcN);
     return "Unknown";
 }

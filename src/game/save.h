@@ -4,8 +4,9 @@
 #include <deque>
 
 enum Cur { C_GOLD, C_EXP, C_GEMS, C_SCROLL_STD, C_SCROLL_ADV, C_SIGIL, C_TOK_EQUIP, C_TOK_EQUIP_ADV, C_ORE, C_STONES, C_PRESTIGE,
-           C_ESS0, C_ESS1, C_ESS2, C_ESS3, C_ESS4, C_ESS5, C_ESS6, C_ESS7, C_ESS8, C_ESS9, C_ESS10, C_CRYSTALS, C_SOUL, C_COUNT };
-constexpr int NUM_ESS = 11;   // one essence per faction (10 kingdoms + the Pantheon)
+           C_ESS0, C_ESS1, C_ESS2, C_ESS3, C_ESS4, C_ESS5, C_ESS6, C_ESS7, C_ESS8, C_ESS9, C_ESS10, C_ESS11, C_CRYSTALS, C_SOUL, C_COUNT };
+constexpr int NUM_ESS = 12;   // one essence per faction (10 kingdoms, the Pantheon, the Ledger = Ledger Seals)
+constexpr int NUM_ESS_RANDOM = 11;   // idle/dungeon essence drops never include Ledger Seals (earned only in the Ledger Realm)
 extern const char* CUR_KEYS[C_COUNT]; extern const char* CUR_NAMES[C_COUNT];
 int curByName(const std::string& s);
 
@@ -24,6 +25,7 @@ struct SaveData {
     std::vector<HeroState> heroes; std::vector<ItemInst> inv; int nextUid = 1;
     TeamSave teams[5]; int activeTeam = 0;
     int cleared = 0;                       // campaign stages cleared (stage index = cleared is next)
+    int ledgerDone = 0;   // Ledger Realm levels cleared (0-24)
     int bannerSel = 0;   // selected Limited-Time banner (index into Sm::bannerHero)
     std::map<std::string, std::vector<int>> pity; std::deque<HistEntry> history;
     int towerFloor = 1, towerBest = 0, arenaBest = 0; i64 arenaKills = 0; std::vector<std::string> arenaTeam;

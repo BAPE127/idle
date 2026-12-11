@@ -7,14 +7,14 @@
 #include <fcntl.h>
 using nlohmann::json;
 SaveData G;
-const char* CUR_KEYS[C_COUNT] = {"gold","exp","gems","scroll_std","scroll_adv","sigil","tok_equip","tok_equip_adv","ore","stones","prestige","ess0","ess1","ess2","ess3","ess4","ess5","ess6","ess7","ess8","ess9","ess10","crystals","soul"};
+const char* CUR_KEYS[C_COUNT] = {"gold","exp","gems","scroll_std","scroll_adv","sigil","tok_equip","tok_equip_adv","ore","stones","prestige","ess0","ess1","ess2","ess3","ess4","ess5","ess6","ess7","ess8","ess9","ess10","ess11","crystals","soul"};
 const char* CUR_NAMES[C_COUNT] = {"Gold","Hero EXP","Aether Orbs","Hero Scrolls","Advanced Scrolls","Faction Sigils","Forge Tokens","Adv. Forge Tokens","Enhancement Ore","Ascension Stones","Eternity Shards",
-  "Solhaven Essence","Elderwild Essence","Zaharan Essence","Cinderdeep Essence","Frostmarch Essence","Tidehollow Essence","Cogspire Essence","Stormcrest Essence","Nightveil Essence","Hollowdeep Essence","Pantheon Essence","Awakening Crystals","Soul Dust"};
+  "Solhaven Essence","Elderwild Essence","Zaharan Essence","Cinderdeep Essence","Frostmarch Essence","Tidehollow Essence","Cogspire Essence","Stormcrest Essence","Nightveil Essence","Hollowdeep Essence","Pantheon Essence","Ledger Seals","Awakening Crystals","Soul Dust"};
 int curByName(const std::string& s) { for (int i = 0; i < C_COUNT; i++) if (s == CUR_KEYS[i]) return i; return -1; }
 
 void SaveData::init() {
     *this = SaveData(); createdTs = nowSec(); lastWall = createdTs; heroes.assign(DB.heroes.size(), HeroState()); huntTier.assign(DB.hunts.size(), 1);
-    cur[C_GOLD] = 50000; cur[C_EXP] = 20000; cur[C_GEMS] = 1500; cur[C_SCROLL_STD] = 10; cur[C_SCROLL_ADV] = 2; cur[C_TOK_EQUIP] = 10; cur[C_SIGIL] = 2;
+    cur[C_GOLD] = 50000; cur[C_EXP] = 20000; cur[C_GEMS] = 1500; cur[C_SCROLL_STD] = 10; cur[C_SCROLL_ADV] = 2; cur[C_TOK_EQUIP] = 10; cur[C_SIGIL] = 2; cur[C_ESS11] = 25;
     // starter squad: a balanced common/uncommon band so the first team can fight immediately
     const char* starters[] = {"tomas_wren", "bram_ironhand", "elsie_marrow", "pip_larkspur", "willow_brook"};
     for (int i = 0; i < 5; i++) { int h = DB.heroIdx.at(starters[i]); heroes[h].owned = true; teams[0].slot[i] = h; }
@@ -38,7 +38,7 @@ std::string toJson(const SaveData& s) {
     json teams = json::array(); for (int t = 0; t < 5; t++) { json o; o["f"] = s.teams[t].formation; o["n"] = s.teams[t].name; json sl = json::array();
         for (int k = 0; k < 5; k++) sl.push_back(s.teams[t].slot[k] >= 0 ? DB.heroes[s.teams[t].slot[k]].id : std::string("")); o["s"] = sl; teams.push_back(o); }
     d["teams"] = teams; d["activeTeam"] = s.activeTeam; d["cleared"] = s.cleared;
-    d["bn"] = s.bannerSel; json pity = json::object(); for (auto& p : s.pity) pity[p.first] = p.second; d["pity"] = pity;
+    d["bn"] = s.bannerSel; d["ld"] = s.ledgerDone; json pity = json::object(); for (auto& p : s.pity) pity[p.first] = p.second; d["pity"] = pity;
     json hist = json::array(); for (auto& h : s.history) hist.push_back({h.pool, h.kind, h.id, h.rarity, h.dupe ? 1 : 0, h.ts}); d["hist"] = hist;
     d["tower"] = {s.towerFloor, s.towerBest}; d["arena"] = {s.arenaBest, s.arenaKills}; d["arenaTeam"] = s.arenaTeam; d["huntTier"] = s.huntTier; d["arts"] = s.arts;
     d["trials"] = s.trialsDone; d["dungeon"] = std::vector<int>(s.dungeonDone, s.dungeonDone + 8);
@@ -72,6 +72,7 @@ bool fromJson(const std::string& text, SaveData& s, std::string& err) {
         s.nextUid = d["nextUid"];
         for (int t = 0; t < 5; t++) { json& o = d["teams"][t]; s.teams[t].formation = o["f"]; s.teams[t].name = o["n"]; for (int k = 0; k < 5; k++) { std::string id = mapId(o["s"][k].get<std::string>()); s.teams[t].slot[k] = id.empty() || !DB.heroIdx.count(id) ? -1 : DB.heroIdx[id]; } }
         s.activeTeam = d["activeTeam"]; s.cleared = d["cleared"];
+        if (d.contains("ld") && d["ld"].is_number_integer()) s.ledgerDone = clampv(d["ld"].get<int>(), 0, 99);
         if (d.contains("bn") && d["bn"].is_number_integer()) s.bannerSel = std::max(0, d["bn"].get<int>());
         for (auto it = d["pity"].begin(); it != d["pity"].end(); ++it) s.pity[it.key()] = it.value().get<std::vector<int>>();
         for (auto& h : d["hist"]) { HistEntry e; e.pool = h[0]; e.kind = h[1]; e.id = h[2]; e.rarity = h[3]; e.dupe = h[4].get<int>() != 0; e.ts = h[5]; s.history.push_back(e); }

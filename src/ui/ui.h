@@ -62,7 +62,7 @@ Screen* makeRewardPopup(const std::string& title, const R::Reward& rw, const std
 // ---- game screens (factories)
 Screen* makeHub(); Screen* makeCampaign(int chapter = -1); Screen* makeWorld(); void drawLandmark(int k, float x, float y, float s, float t); Screen* makeHeroes(int pickSlot = -1, std::function<void(int)> onPick = nullptr); Screen* makeHeroDetail(std::vector<int> list, int idx, int tab = 0);
 Screen* makeEquipment(); Screen* makeSummon(bool equip); Screen* makeIdle(bool welcome = false); Screen* makeModes(); Screen* makeTower(); Screen* makeArena(); Screen* makeBossHunt(); Screen* makeTrials();
-Screen* makeDungeon(); Screen* makeDaily(int tab = 0); Screen* makeProfile(); Screen* makeStats(); Screen* makeSettings(); Screen* makeTeam(); Screen* makePerks(); Screen* makeAchievements();
+Screen* makeDungeon(); Screen* makeLedger(); Screen* makeDaily(int tab = 0); Screen* makeProfile(); Screen* makeStats(); Screen* makeSettings(); Screen* makeTeam(); Screen* makePerks(); Screen* makeAchievements();
 Screen* makeBattle(const Encounter& e, std::function<void(const Outcome&)> done, bool arenaChain = false);
 Screen* makeEquipPicker(int hero, int slot); Screen* makeOdds(int pool); Screen* makeHistory(); Screen* makeQuickMenu(); Screen* makeGems(); Screen* makeArtifacts(int forHero = -1);
 void startBattle(const Encounter& e, std::function<void(const Outcome&)> done);

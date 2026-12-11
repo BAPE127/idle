@@ -107,11 +107,36 @@ for fac in FACTIONS:
             shard_scale=[0.5,0.6,0.75,0.9,1.0,1.1,1.2][r], cat=RAR_NAMES[r].lower()))
         hero_index += 1
 assert len(heroes) == 120 and len({h["id"] for h in heroes}) == 120
+# ---- the Ledger Pantheon: 11 hand-authored accounting gods, appended after the original roster so saved hero indices never move
+import ledger as LEDGER
+FACTIONS_BY_ID["ledger"] = LEDGER.FAC
+_legacy_heroes = list(heroes)
+for _i, (_nm, _title, _cls, _el, _r, _wpn, _wname, _pw, _art) in enumerate(LEDGER.HEROES):
+    _hid = slug(_nm); _p = POWER_BY_RARITY[_r] * (1.20 if _hid.startswith("karolus") else (0.9 if _r <= 2 else 1.0))
+    _abil, _pas = LEDGER.kit(_hid, _p)
+    for _a in _abil: _a["desc"] = kits.describe(_a["fx"]) + (f" Cooldown {_a['cd']} turns." if _a["cd"] else "")
+    _abil[3]["desc"] = kits.describe(_abil[3]["fx"]) + " Costs 100 energy."
+    _pas["desc"] = kits.passive_desc(_pas["trig"], _pas["pr"], _pas["fx"], None)
+    _first = _nm.split()[0]; _cs = CLS_STATS[_cls]; _vr = random.Random(_hid); _vary = lambda v: v * (0.97 + _vr.random() * 0.06)
+    _boost = 1.25 if _hid.startswith("karolus") else (0.9 if _r <= 2 else 1.0)
+    _base = dict(hp=round(_vary(_cs[0]) * RAR_MULT[_r] * _boost), atk=round(_vary(_cs[1]) * RAR_MULT[_r] * _boost), **{"def": round(_vary(_cs[2]) * RAR_MULT[_r] * _boost)}, spd=round(_cs[3] * (0.98 + _vr.random() * 0.04)))
+    _growth = dict(hp=round(_base["hp"] * 0.10, 1), atk=round(_base["atk"] * 0.10, 1), **{"def": round(_base["def"] * 0.10, 1)}, spd=round(_base["spd"] * 0.004, 2))
+    _p1 = PASSIVE_BY_CLS[_cls]; _p2 = PASSIVE2_BY_CLS[_cls]; _pe = ELEM_PASSIVE[_el]
+    _passives = [dict(name=_p1[1], unlock=0, mods={_p1[0]: _p1[2]}, desc=f"+{round(_p1[2]*100)}% {_p1[0]}"),
+                 dict(name=f"{kits.ELEM_ADJ[_el]} Attunement", unlock=4, mods={_pe[0]: _pe[1], _p2[0]: _p2[1]}, desc=f"+{round(_pe[1]*100)}% {_pe[0]}, +{round(_p2[1]*100)}% {_p2[0]}"),
+                 dict(name=f"{_first}'s Legacy", unlock=8, mods={"atk_pct": 0.10, "hp_pct": 0.10, "def_pct": 0.10}, desc="+10% ATK / HP / DEF")]
+    _lore, _story = LEDGER.LORE[_hid]
+    _role = {"kaelia_noevra": "Regen Healer", "marcus_allenar": "Buff Support", "drevan_thornleigh": "Cleanse Support"}.get(_hid, "")
+    heroes.append(dict(id=_hid, name=_nm, title=_title, art=_art, faction="ledger", cls=CLASSES[_cls], c=_cls, element=_el, rarity=_r, weapon=_wpn,
+        weapons=sorted(set(CLS_WEAPONS[_cls] + [_wpn])), lore=_lore, story=_story, base=_base, growth=_growth, crit=0.06 if _cls not in ("ASN", "RNG") else 0.14,
+        passives=_passives, abilities=_abil, passive_ab=_pas, role_tag=_role, acc=CLS_ACCRES[_cls][0] + 3 * _r, res=CLS_ACCRES[_cls][1] + 3 * _r, melee=_wpn in MELEE,
+        look=make_look("ledger", _i, _cls, _r, _nm, _title, _wpn), shard_scale=[0.5,0.6,0.75,0.9,1.0,1.1,1.2][_r], cat=RAR_NAMES[_r].lower(), pull_w=_pw, sigweapon=_wname))
+assert len(heroes) == 131
 dump("heroes.json", heroes)
 # v1 -> v2 save migration: legacy ids (the six-faction roster) map to new heroes of the same rarity, in order.
 _old = json.load(open(os.path.join(os.path.dirname(__file__), "legacy_heroes_v1.json")))
 _new_by_r = {}
-for _h in heroes: _new_by_r.setdefault(_h["rarity"], []).append(_h["id"])
+for _h in _legacy_heroes: _new_by_r.setdefault(_h["rarity"], []).append(_h["id"])
 _ctr = {}; _legacy = {}
 for _oid, _r in _old:
     _k = _ctr.get(_r, 0); _ctr[_r] = _k + 1
@@ -147,6 +172,21 @@ for i, row in enumerate(BOSSES.split("\n")):
         melee=role in ("WAR","GUA","ASN"), abilities=abil, passive_ab=passive_ab, rot=rot, phases=phases, weak=weak, revive=1 if ph == "revive" else 0))
 assert len(bosses) == 20
 dump("bosses.json", bosses)
+# ---- Ledger Realm enemies, bosses and the 24 levels (own file: they never appear in the tower, arena or campaign)
+_le = []; _lroles = []
+for _i, _row in enumerate(LEDGER.ENEMIES.split("\n")):
+    _eid, _nm, _role, _el, _art = _row.split("|"); _abil = kits.make_enemy_kit(_role, _i + 3, _el, 0.9); _st = ROLE_STATS[_role]
+    _shape = {"WAR":"humanoid","GUA":"golem","ASN":"beast","RNG":"humanoid","MAG":"floating","CLR":"floating","SUM":"blob","CTL":"floating"}[_role]
+    _le.append(dict(id=_eid, name=_nm, art=_art, role=CLASSES[_role], c=_role, element=_el, region=LEDGER.BOSS_REGION, shape=_shape, color=[110, 215, 150],
+        base=dict(hp=_st[0], atk=_st[1], **{"def": _st[2]}, spd=_st[3]), crit=0.05, acc=CLS_ACCRES[_role][0], res=CLS_ACCRES[_role][1], melee=_role in ("WAR","GUA","ASN"), abilities=_abil)); _lroles.append((_eid, _role))
+_lb = []
+for _i, _row in enumerate(LEDGER.BOSSES.split("\n")):
+    _bid, _nm, _el, _role, _blurb, _ph, _art = _row.split("|"); _abil, _pas, _rot, _phases, _weak = kits.make_boss_kit(_role, 20 + _i, _el, 1.3, _ph); _st = BOSS_STATS[_role]
+    _lb.append(dict(id=_bid, name=_nm, art=_art, role=CLASSES[_role], c=_role, element=_el, region=LEDGER.BOSS_REGION, hunt=False, blurb=_blurb, shape=["golem", "serpent", "floating"][_i],
+        color=[245, 215, 110], base=dict(hp=_st[0], atk=_st[1], **{"def": _st[2]}, spd=_st[3]), crit=0.08, acc=CLS_ACCRES[_role][0] + 25, res=CLS_ACCRES[_role][1] + 40, melee=_role in ("WAR","GUA","ASN"),
+        abilities=_abil, passive_ab=_pas, rot=_rot, phases=_phases, weak=_weak, revive=1 if _ph == "revive" else 0))
+dump("ledger.json", dict(enemies=_le, bosses=_lb, stages=LEDGER.stages(random.Random(4242), _lroles, [b["id"] for b in _lb]),
+                         art_levels=[2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 24]))
 
 # ------------------------------------------------------------ items
 WTYPES = ["sword","greatsword","dagger","spear","bow","crossbow","staff","wand","hammer","axe","shield","relic","firearm"]
@@ -195,7 +235,7 @@ for r, cnt in enumerate(WCNT):
         mk_item(nm, slot, typ, r, {k: round(v * IR[r], 4) for k, v in st.items()}, {k: round(v * (1 + 0.4 * r), 4) for k, v in fx_.items()}, fac=fac)
 # signature weapons for legendary+ heroes (30)
 for h in heroes:
-    if h["rarity"] >= 4:
+    if h["rarity"] >= 4 and h["faction"] != "ledger":
         typ = h["weapon"]; st, fx_ = WSTATS[typ]; r = h["rarity"]
         noun = SIGN_NOUN[typ][hash(h["id"]) % 3 if False else sum(map(ord, h["id"])) % 3]
         first = h["name"].split()[0] if h["name"].split()[0] not in HON else h["name"].split()[1]
@@ -205,6 +245,11 @@ for h in heroes:
         slot = "off" if typ in ("shield","relic") else "main"
         sfx = {k: round(v * (1 + 0.4 * r) * 1.5, 4) for k, v in fx_.items()}; sfx["skill_dmg"] = sfx.get("skill_dmg", 0) + 0.15
         mk_item(nm, slot, typ, r, {k: round(v * IR[r] * 1.25, 4) for k, v in st.items()}, sfx, hero=h["id"], desc=f"Signature weapon of {h['name']}.")
+for h in heroes:   # the Ledger Pantheon's signature weapons: hand-named accounting implements, one per god
+    if h["faction"] != "ledger": continue
+    typ = h["weapon"]; st, fx_ = WSTATS[typ]; r = h["rarity"]; slot = "off" if typ in ("shield", "relic") else "main"
+    sfx = {k: round(v * (1 + 0.4 * r) * 1.5, 4) for k, v in fx_.items()}; sfx["skill_dmg"] = sfx.get("skill_dmg", 0) + 0.15
+    mk_item(h["sigweapon"], slot, typ, r, {k: round(v * IR[r] * 1.25, 4) for k, v in st.items()}, sfx, hero=h["id"], desc=f"Signature weapon of {h['name']}.")
 nweap = len(items)
 # armor: helm/chest/gloves/boots x16 ; accessory 20 ; artifact 20
 MAT = [["Leather","Cloth","Patchwork","Rawhide"],["Hide","Chain","Bronze","Quilted"],["Steel","Silvered","Moonweave","Runed"],["Dragonscale","Spellwoven","Stormhide","Obsidian"],["Aurum","Starforged","Wyrmplate"],["Voidglass","Phoenix-feather","Eclipse"],["Eternal","Primal","Godplate"]]
@@ -325,6 +370,7 @@ fac_bonus = {
  "hollowdeep":[dict(cdmg=.12,skill_dmg=.06),dict(cdmg=.20,skill_dmg=.12,crit=.06),dict(cdmg=.34,skill_dmg=.20,crit=.10,atk_pct=.08)],
  "pantheon":[dict(start_energy=15,heal_pow=.10),dict(start_energy=25,heal_pow=.18,def_pct=.08),dict(start_energy=40,heal_pow=.25,ult_dmg=.25)]}
 assert set(fac_bonus) == {f["id"] for f in FACTIONS}
+fac_bonus["ledger"] = LEDGER.FAC_BONUS
 synergies = [
  dict(id="holy_wall",name="Holy Wall",need=["GUA","CLR"],mods=dict(hp_pct=.08,heal_pow=.10),desc="Guardian + Cleric"),
  dict(id="burst_duo",name="Burst Duo",need=["ASN","MAG"],mods=dict(atk_pct=.10,crit=.05),desc="Assassin + Mage"),
@@ -364,9 +410,11 @@ balance = dict(
  stage_k=0.03, stage_knots=STAGE_KNOTS, kingdoms=NK, crit_dmg=1.5, energy=dict(max=100, per_hit=11, per_hurt=6), battle_time=40, boss_hp=0.4, boss_atk=1.0, boss_def=0.5, boss_atk_cap=0.08)
 balance["prestige"].pop("points"); balance["prestige"]["points_base"] = 10
 import artifacts as _art
+_lv = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 24]
+for _k, (_id, _nm, _rar, _fl, _mods, _trig, _pr, _fx, _req) in enumerate(LEDGER.ARTS): _art.art(_id, _nm, _rar, ("ledger", _lv[_k]), _fl, _mods, _trig, _pr, _fx, _req)
 dump("artifacts.json", _art.A)
 dump("balance.json", dict(balance=balance, elements=elements, faction_bonus=fac_bonus, synergies=synergies, mixed=mixed, formations=formations, perks=perks,
-     factions=[{k: v for k, v in f.items()} for f in FACTIONS]))
+     factions=[{k: v for k, v in f.items()} for f in FACTIONS] + [dict(LEDGER.FAC)]))
 
 # ------------------------------------------------------------ summon pools
 def pool(id, kind, name, desc, cur, c1, c10, odds, ten_min, pity, mode="normal"):
@@ -380,7 +428,8 @@ pools = [
  pool("e_std","equip","Standard Forge","Common gear from the forge.","tok_equip",1,10,[40,33,18,7,1.6,0.35,0.05],2,[dict(r=3,n=30)]),
  pool("e_adv","equip","Advanced Forge","Better gear. 10-pull guarantees Epic.","tok_equip_adv",1,10,[0,25,45,22,6.5,1.3,0.2],3,[dict(r=4,n=40)]),
  pool("e_leg","equip","Legendary Forge","Costs Aether Gems. 10-pull guarantees Legendary.","gems",200,1800,[0,0,20,45,26,7,2],4,[dict(r=5,n=30)]),
- pool("e_fac","equip","Faction Forge","Choose a faction. Gear tied to that faction.","sigil",1,10,[0,25,45,22,6.5,1.3,0.2],3,[dict(r=4,n=40)],"faction")]
+ pool("e_fac","equip","Faction Forge","Choose a faction. Gear tied to that faction.","sigil",1,10,[0,25,45,22,6.5,1.3,0.2],3,[dict(r=4,n=40)],"faction"),
+ pool("h_ledger","hero","Ledger Summon","Summon the Ledger Pantheon with Ledger Seals earned in the Ledger Realm. The rarest god is very rare.","ess11",5,45,[0,0,26,30,24,13,7],3,[dict(r=4,n=12),dict(r=6,n=100)],"ledger"),]
 dump("pools.json", pools)
 
 # ------------------------------------------------------------ modes
@@ -402,6 +451,8 @@ for f in FACTIONS:
     for lv in range(1, 11):
         trials.append(dict(id=f"ft_{f['id']}_{lv}", faction=f["id"], lv=lv, name=f"{f['short']} Trial {lv}",
             need=3 if lv < 6 else 4, rewards=dict(ess=3 + lv * 2, gold=1500 * lv, stones=lv // 2)))
+for lv in range(1, 11):   # Ledger Pantheon trials pay Ledger Seals (the Ledger's essence)
+    trials.append(dict(id=f"ft_ledger_{lv}", faction="ledger", lv=lv, name=f"Ledger Trial {lv}", need=3 if lv < 6 else 4, rewards=dict(ess=3 + lv * 2, gold=1500 * lv, stones=lv // 2)))
 dungeons = [dict(id="forge_embers",name="Forge of Embers",desc="Enhancement ore and gold.",levels=60,reward="ore"),
  dict(id="vault_relics",name="Vault of Relics",desc="Rare equipment drops.",levels=60,reward="equip"),
  dict(id="armory_ages",name="Armory of Ages",desc="High-tier gear and equipment tokens.",levels=60,reward="mixed"),

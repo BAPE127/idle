@@ -47,14 +47,15 @@ struct Look { std::string body, head, ext, wpn; float size = 1; uint8_t skin[3],
 struct HeroDef {
     std::string id, name, title, faction, cls, element, weapon, lore, story, roleTag;
     int c = 0, fac = 0, elem = 0, rarity = 0, idx = 0;
-    Stats base, growth; float crit = 0.06f; float shardScale = 1; int acc = 50, res = 40;
+    Stats base, growth; float crit = 0.06f; float shardScale = 1; float pullW = 1;   // pullW: relative weight when a summon picks among heroes of one rarity
+    int acc = 50, res = 40;
     std::vector<Passive> passives; Ability abil[4]; PassiveAb sig;      // abil: basic, skill 1, skill 2, ultimate
     bool melee = true; Look look; std::vector<std::string> weapons;
 };
 struct Phase { float hp; std::vector<Fx> fx; std::string say; };
 struct EnemyDef {
     std::string id, name, role, element, shape; int c = 0, elem = 0, region = 0, idx = 0; uint8_t color[3];
-    Stats base; float crit = 0.05f; int acc = 50, res = 40; bool melee = true, boss = false, hunt = false; std::string blurb;
+    Stats base; float crit = 0.05f; int acc = 50, res = 40; bool melee = true, boss = false, hunt = false, ledger = false; std::string blurb;
     std::vector<Ability> abil; PassiveAb sig; std::vector<int> rot; std::vector<Phase> phases; bool revive = false; int weak = -1;
 };
 enum Slot { SL_MAIN, SL_OFF, SL_HELM, SL_CHEST, SL_GLOVES, SL_BOOTS, SL_ACC, SL_ART, SL_COUNT };
@@ -99,7 +100,7 @@ struct Balance {
 };
 struct Database {
     Balance bal;
-    std::vector<HeroDef> heroes; std::vector<EnemyDef> enemies; std::vector<ItemDef> items; std::vector<StageDef> stages; std::vector<RegionDef> regions; std::vector<ChapterDef> chapters; std::vector<ArtifactDef> artifacts;
+    std::vector<HeroDef> heroes; std::vector<EnemyDef> enemies; std::vector<ItemDef> items; std::vector<StageDef> stages; std::vector<StageDef> ledgerStages; std::vector<int> ledgerSeals, ledgerArtLevels; /* the 24-level Ledger Realm */ std::vector<RegionDef> regions; std::vector<ChapterDef> chapters; std::vector<ArtifactDef> artifacts;
     std::vector<FactionDef> factions; std::vector<Synergy> synergies; std::vector<FormationDef> formations; std::vector<PerkDef> perks; std::vector<PoolDef> pools;
     std::vector<TowerMod> towerMods, stageMods; std::vector<std::string> huntMods; std::vector<TrialDef> trials; std::vector<DungeonDef> dungeons; std::vector<DailyTask> dailyTasks; std::vector<AchDef> achs;
     std::vector<std::map<std::string, int>> loginRewards; std::vector<int> hunts;  // enemy idx

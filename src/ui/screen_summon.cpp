@@ -86,8 +86,8 @@ struct Reveal : Screen {
 };
 struct Summon : Screen {
     int tipTopic() const override { return equip ? 5 : 4; }
-    bool equip; int tab = 0; float pendT = -1; int pendN = 0; float pressA = 0, pressX = 0; int heroPools[5] = {0, 1, 2, 3, 4}, eqPools[4] = {5, 6, 7, 8}; std::vector<std::string> names;
-    int pool() const { return equip ? eqPools[tab] : heroPools[tab]; } int count() const { return equip ? 4 : 5; }
+    bool equip; int tab = 0; float pendT = -1; int pendN = 0; float pressA = 0, pressX = 0; int heroPools[6] = {0, 1, 2, 3, 4, 9}, eqPools[4] = {5, 6, 7, 8}; std::vector<std::string> names;
+    int pool() const { return equip ? eqPools[tab] : heroPools[tab]; } int count() const { return equip ? 4 : 6; }
     int facPick() const { auto& m = equip ? G.facEquipPick : G.facPick; auto it = DB.facIdx.find(m); return it == DB.facIdx.end() ? 0 : it->second; }
     void enter() override { Audio::music(MUS_SUMMON); for (int i = 0; i < count(); i++) { std::string n = DB.pools[equip ? eqPools[i] : heroPools[i]].name; size_t p = n.find(" Summon"); if (p == std::string::npos) p = n.find(" Forge"); if (p != std::string::npos) n = n.substr(0, p); names.push_back(n); } }
     void doPull(int n) {
@@ -104,7 +104,7 @@ struct Summon : Screen {
         if (input.pressed(B_START) && equip) { G.set.autoConvert ^= 1; ui::toast(G.set.autoConvert ? "Duplicates auto-convert to ore" : "Duplicates kept", ui::cGold); }
     }
     void draw() override {
-        int p = pool(); const PoolDef& P = DB.pools[p]; ui::background(app.time, -1, 0.25f); ui::header(equip ? "Forge" : "Summoning", names[tab]); ui::resBar(true); ui::tabs(names, tab, 290, 70, 760, 38);
+        int p = pool(); const PoolDef& P = DB.pools[p]; ui::background(app.time, -1, 0.25f); ui::header(equip ? "Forge" : "Summoning", names[tab]); ui::resBar(true); if (equip) ui::tabs(names, tab, 290, 70, 760, 38); else ui::tabs(names, tab, 150, 70, 980, 38);
         Col c = rarFx(equip ? 3 : (tab >= 3 ? 5 : (tab == 1 ? 3 : 2))); float chg = pendT >= 0 ? 1.f - pendT / 0.4f : 0.f; float cs = app.time * 0.7f + chg * chg * 8.f; gfx.camera(SCR_W / 2.f, SCR_H / 2.f, 1.f + 0.06f * chg, chg > 0 ? (float)(rand() % 5 - 2) * chg * 2 : 0, chg > 0 ? (float)(rand() % 5 - 2) * chg * 2 : 0);
         drawSigil(SCR_W / 2.f, 420, 230 + 30 * chg, cs, 3 + tab * 2, 8, alpha(c, 220), 190); drawSigil(SCR_W / 2.f, 420, 140 + 20 * chg, -cs * 1.6f, 5, 6, C(255, 255, 255), 130); gfx.cameraOff();
         for (int i = 0; i < 24; i++) { float ph = fmodf(app.time * (14 + i % 5 * 5) + i * 31, 380); float px = SCR_W / 2.f + sinf(app.time * 0.6f + i * 1.3f) * (160 + i * 6) * (1 - 0.7f * chg), py = 560 - ph; elemParticle(4, px, py, app.time, 3, 120 + (int)(100 * chg)); }

@@ -33,6 +33,8 @@ void hints(std::initializer_list<std::pair<Btn, const char*>> h) {
 void curIcon(int c, float x, float y, float s) {
     Col cs[] = {C(255, 210, 60), C(120, 200, 255), C(190, 110, 255), C(230, 220, 190), C(110, 190, 255), C(255, 150, 200), C(200, 170, 120), C(255, 190, 110), C(180, 190, 200), C(255, 140, 90), C(255, 240, 160), C(250, 210, 90), C(170, 90, 220), C(100, 200, 100), C(220, 150, 60), C(240, 240, 255), C(60, 200, 200), C(255, 120, 255)};
     Col col = cs[clampv(c, 0, 17)]; float r = s / 2;
+    if (c >= C_ESS0 && c <= C_ESS11) { int fi = c - C_ESS0; if (fi < (int)DB.factions.size()) col = C(DB.factions[fi].color[0], DB.factions[fi].color[1], DB.factions[fi].color[2]); }   // each essence wears its faction colour
+    else if (c == C_CRYSTALS) col = C(120, 230, 255);
     if (c == C_GOLD) { gfx.circle(x, y, r, shade(col, 0.7f)); gfx.circle(x, y, r * 0.75f, col); gfx.rect(x - r * 0.12f, y - r * 0.5f, r * 0.24f, r, shade(col, 0.7f)); }
     else if (c == C_GEMS) { gfx.quad(x - r * 0.7f, y - r * 0.2f, x, y - r, x + r * 0.7f, y - r * 0.2f, x, y + r, col); gfx.tri(x - r * 0.7f, y - r * 0.2f, x + r * 0.7f, y - r * 0.2f, x, y - r * 0.5f, lerpC(col, C(255, 255, 255), 0.5f)); }
     else if (c == C_EXP) { gfx.rrect(x - r * 0.8f, y - r * 0.8f, r * 1.6f, r * 1.6f, 3, col); gfx.rect(x - r * 0.5f, y - r * 0.4f, r, 2, C(30, 50, 90)); gfx.rect(x - r * 0.5f, y, r * 0.8f, 2, C(30, 50, 90)); }
@@ -42,7 +44,8 @@ void curIcon(int c, float x, float y, float s) {
     else if (c == C_STONES) { gfx.circle(x, y, r * 0.9f, shade(col, 0.6f)); gfx.star(x, y, r * 0.8f, col, 4); }
     else if (c == C_PRESTIGE) { gfx.star(x, y, r, col, 6); }
     else if (c == C_SOUL) { gfx.circle(x, y, r * 0.9f, alpha(col, 70)); gfx.quad(x, y - r, x + r * 0.62f, y, x, y + r, x - r * 0.62f, y, col); gfx.quad(x, y - r, x + r * 0.62f, y, x, y, x - r * 0.25f, y - r * 0.3f, C(255, 255, 255, 150)); }
-    else if (c >= C_ESS0 && c <= C_ESS5) { gfx.circle(x, y, r * 0.85f, shade(col, 0.6f)); gfx.circle(x, y, r * 0.55f, col); gfx.circle(x - r * 0.15f, y - r * 0.2f, r * 0.15f, C(255, 255, 255, 180)); }
+    else if (c == C_ESS11) { gfx.rrect(x - r * 0.75f, y - r * 0.9f, r * 1.5f, r * 1.8f, 3, shade(col, 0.55f)); gfx.rrect(x - r * 0.6f, y - r * 0.75f, r * 1.2f, r * 1.5f, 2, col); for (int i = 0; i < 3; i++) gfx.rect(x - r * 0.4f, y - r * 0.4f + i * r * 0.4f, r * 0.8f, 2, shade(col, 0.45f)); gfx.rect(x - r * 0.75f, y - r * 0.9f, r * 0.2f, r * 1.8f, shade(col, 0.4f)); }
+    else if (c >= C_ESS0 && c <= C_ESS10) { gfx.circle(x, y, r * 0.85f, shade(col, 0.6f)); gfx.circle(x, y, r * 0.55f, col); gfx.circle(x - r * 0.15f, y - r * 0.2f, r * 0.15f, C(255, 255, 255, 180)); }
     else { gfx.star(x, y, r, col, 8); }
 }
 void cost(int c, i64 need, float x, float y, float size, bool left) {

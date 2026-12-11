@@ -32,21 +32,22 @@ struct Idle : Screen {
 // ------------------------------------------------------------ modes menu
 struct Modes : Screen {
     int tipTopic() const override { return 7; }
-    int sel = 0; const char* nm[6] = {"Tower of Eternity", "Endless Arena", "Boss Hunts", "Faction Trials", "Dungeons", "Daily Challenges"};
+    int sel = 0; const char* nm[7] = {"Tower of Eternity", "Endless Arena", "Boss Hunts", "Faction Trials", "Dungeons", "Ledger Realm", "Daily Challenges"};
     void enter() override { Audio::music(MUS_MENU); }
     void update(float) override {
-        if (input.pressed(B_B)) { Audio::play(SFX_BACK); done = true; return; } sel = ui::nav(sel, 6, 3);
-        if (input.pressed(B_A)) { Audio::play(SFX_OK); switch (sel) { case 0: app.push(makeTower()); break; case 1: app.push(makeArena()); break; case 2: app.push(makeBossHunt()); break; case 3: app.push(makeTrials()); break; case 4: app.push(makeDungeon()); break; default: app.push(makeDaily(0)); } } }
+        if (input.pressed(B_B)) { Audio::play(SFX_BACK); done = true; return; } sel = ui::nav(sel, 7, 4);
+        if (input.pressed(B_A)) { Audio::play(SFX_OK); switch (sel) { case 0: app.push(makeTower()); break; case 1: app.push(makeArena()); break; case 2: app.push(makeBossHunt()); break; case 3: app.push(makeTrials()); break; case 4: app.push(makeDungeon()); break; case 5: app.push(makeLedger()); break; default: app.push(makeDaily(0)); } } }
     void draw() override {
-        ui::background(app.time, -1, 0.3f); ui::header("Game Modes"); ui::resBar(); Col cs[6] = {C(120, 170, 255), C(255, 120, 90), C(200, 80, 90), C(250, 210, 90), C(255, 170, 70), C(110, 220, 130)};
-        std::string info[6] = {strf("Floor %d  (best %d)", G.towerFloor, G.towerBest), strf("Best wave %d  -  %d runs left today", G.arenaBest, E::arenaTries()), strf("%d hunts  -  %d attempts left", (int)DB.hunts.size(), E::huntTries()), strf("%d / %d trials cleared", (int)G.trialsDone.size(), (int)DB.trials.size()), strf("%d runs left today", E::dungeonTries()), "Tasks, login rewards, achievements"};
-        std::string desc[6] = {"Climb endless floors with rotating rules.", "Fight wave after wave until your team falls.", "Heavy bosses with phases and enrage.", "Only heroes of one faction may enter.", "Farm ore, gold and rare equipment.", "Daily rewards and long-term goals."};
-        for (int i = 0; i < 6; i++) { float x = 50 + (i % 3) * 400, y = 100 + (i / 3) * 280, w = 380, h = 262; bool s = i == sel; float lift = s ? -6.f : 0.f; gfx.rrect(x, y + lift, w, h, 14, C(16, 16, 34, 235)); gfx.grad(x + 4, y + 4 + lift, w - 8, 120, alpha(shade(cs[i], 0.5f), 200), alpha(shade(cs[i], 0.1f), 0)); gfx.rrectLine(x, y + lift, w, h, 14, s ? C(255, 255, 255) : cs[i], s ? 4 : 2);
+        ui::background(app.time, -1, 0.3f); ui::header("Game Modes"); ui::resBar(); Col cs[7] = {C(120, 170, 255), C(255, 120, 90), C(200, 80, 90), C(250, 210, 90), C(255, 170, 70), C(110, 215, 150), C(110, 220, 130)};
+        std::string info[7] = {strf("Floor %d  (best %d)", G.towerFloor, G.towerBest), strf("Best wave %d  -  %d runs left today", G.arenaBest, E::arenaTries()), strf("%d hunts  -  %d attempts left", (int)DB.hunts.size(), E::huntTries()), strf("%d / %d trials cleared", (int)G.trialsDone.size(), (int)DB.trials.size()), strf("%d runs left today", E::dungeonTries()), strf("Level %d / %d  -  %d runs left", G.ledgerDone, (int)DB.ledgerStages.size(), E::ledgerTries()), "Tasks, logins, achievements"};
+        std::string desc[7] = {"Climb endless floors with rotating rules.", "Fight wave after wave until your team falls.", "Heavy bosses with phases and enrage.", "Only heroes of one faction may enter.", "Farm ore, gold and rare equipment.", "Accounting gods' domain. Seals for Ledger heroes.", "Daily rewards and long-term goals."};
+        for (int i = 0; i < 7; i++) { float x = 30 + (i % 4) * 305, y = 100 + (i / 4) * 280, w = 290, h = 262; bool s = i == sel; float lift = s ? -6.f : 0.f; gfx.rrect(x, y + lift, w, h, 14, C(16, 16, 34, 235)); gfx.grad(x + 4, y + 4 + lift, w - 8, 120, alpha(shade(cs[i], 0.5f), 200), alpha(shade(cs[i], 0.1f), 0)); gfx.rrectLine(x, y + lift, w, h, 14, s ? C(255, 255, 255) : cs[i], s ? 4 : 2);
             Pose po; po.t = app.time; float cx = x + w / 2, cy = y + lift + 80; Col c = cs[i]; gfx.camera(SCR_W / 2.f, SCR_H / 2.f, 1); drawSigil(cx, cy + 20, 58, app.time * 0.6f + i, 3 + i, 6, alpha(c, 200), 190); gfx.cameraOff();
             switch (i) { case 0: for (int k = 0; k < 4; k++) gfx.rrect(cx - 40 + k * 4, cy - 30 + (3 - k) * 20 - 14, 80 - k * 8, 18, 3, shade(c, 0.5f + 0.15f * k)); break; case 1: gfx.ring(cx, cy, 34, 5, c); gfx.ring(cx, cy, 20, 3, C(255, 255, 255)); gfx.star(cx, cy, 12, c, 5); break;
                 case 2: { Pose pp; pp.t = app.time; drawEnemy(DB.enemies[DB.hunts[0]], cx, cy + 56, 0.5f, pp); } break; case 3: for (int k = 0; k < 6; k++) { float a = k * 1.047f + app.time * 0.5f; gfx.circle(cx + cosf(a) * 36, cy + sinf(a) * 18, 8, fromArr(DB.factions[k].color)); } break;
-                case 4: drawItemIcon(SL_CHEST, "plate", cx, cy, 70, c); break; default: gfx.star(cx, cy, 32, c, 5); gfx.ring(cx, cy, 40, 3, C(255, 255, 255)); }
-            gfx.textShadow(nm[i], x + w / 2, y + 150 + lift, 25, s ? ui::cGold : ui::cText, AL_CENTER); gfx.text(desc[i], x + w / 2, y + 184 + lift, 16, ui::cDim, AL_CENTER); gfx.text(info[i], x + w / 2, y + 214 + lift, 18, cs[i], AL_CENTER); }
+                case 4: drawItemIcon(SL_CHEST, "plate", cx, cy, 70, c); break;
+                case 5: ui::curIcon(C_ESS11, cx, cy, 64); gfx.ring(cx, cy, 44 + 3 * sinf(app.time * 2), 3, alpha(c, 200)); break; default: gfx.star(cx, cy, 32, c, 5); gfx.ring(cx, cy, 40, 3, C(255, 255, 255)); }
+            gfx.textShadow(nm[i], x + w / 2, y + 150 + lift, gfx.fitSize(nm[i], 25, w - 20), s ? ui::cGold : ui::cText, AL_CENTER); gfx.wrap(desc[i], x + 14, y + 182 + lift, w - 28, 15, ui::cDim, 19, 2); gfx.text(info[i], x + w / 2, y + 226 + lift, gfx.fitSize(info[i], 17, w - 16), cs[i], AL_CENTER); }
         ui::hints({{B_A, "Enter"}, {B_B, "Back"}});
     }
 };
@@ -143,6 +144,38 @@ struct Dungeon : Screen {
         ui::hints({{B_A, "Enter"}, {B_Y, "Sweep"}, {B_X, "Team"}, {B_L, "Dungeon"}, {B_R, "Dungeon"}, {B_UP, "Level"}, {B_B, "Back"}});
     }
 };
+// ------------------------------------------------------------ the Ledger Realm (accounting enemies, 24 levels, always open)
+struct Ledger : Screen {
+    int lv = 1; Encounter e;
+    int maxLv() const { return std::min((int)DB.ledgerStages.size(), G.ledgerDone + 1); }
+    void refresh() { lv = clampv(lv, 1, maxLv()); e = E::ledger(lv, team()); }
+    void enter() override { Audio::music(MUS_MENU); lv = maxLv(); refresh(); } void resume() override { refresh(); }
+    void update(float) override {
+        if (input.pressed(B_B)) { Audio::play(SFX_BACK); done = true; return; } int ol = lv;
+        if (input.rep(B_UP) || input.rep(B_RIGHT)) lv++; if (input.rep(B_DOWN) || input.rep(B_LEFT)) lv--; if (input.pressed(B_R)) lv += 4; if (input.pressed(B_L)) lv -= 4; if (input.pressed(B_X)) app.push(makeTeam());
+        lv = clampv(lv, 1, maxLv()); if (lv != ol) { Audio::play(SFX_MOVE, 0.6f); refresh(); }
+        bool can = E::ledgerTries() > 0;
+        if (input.pressed(B_A)) { if (!teamReady()) { ui::toast("Set up a team first", ui::cBad); return; } if (!can) { ui::toast("No Ledger runs left today", ui::cBad); Audio::play(SFX_ERROR, 0.5f); return; } Audio::play(SFX_OK); G.daily["try_ledger"]++; startBattle(e, [this](const Outcome&) { refresh(); }); }
+        if (input.pressed(B_Y)) { if (lv > G.ledgerDone) { ui::toast("Clear this level first to sweep it", ui::cBad); Audio::play(SFX_ERROR, 0.5f); } else if (!can) { ui::toast("No Ledger runs left today", ui::cBad); } else { G.daily["try_ledger"]++; Outcome o = E::sweepLedger(lv); R::grant(o.rw.res); R::checkAchievements(); app.save(); app.push(makeRewardPopup("Sweep Complete", o.rw, {strf("The Ledger Realm - Level %d", lv)})); } }
+    }
+    void draw() override {
+        Col c = C(110, 215, 150), c2 = C(245, 215, 110); ui::background(app.time, 2, 0.3f); ui::header("The Ledger Realm", strf("%d runs left today", E::ledgerTries())); ui::resBar(true);
+        ui::panel(24, 76, 1232, 560, c, 210); gfx.textShadow("The Ledger Realm", 60, 92, 38, c); gfx.wrap("Where bad debts, shell companies and rogue spreadsheets rule. Always open. Win Ledger Seals to summon the Ledger Pantheon.", 60, 142, 520, 17, ui::cDim, 22, 3);
+        gfx.text(strf("Progress: level %d / %d cleared", G.ledgerDone, (int)DB.ledgerStages.size()), 60, 224, 20, ui::cText); ui::bar(60, 256, 400, 14, (float)G.ledgerDone / std::max<size_t>(1, DB.ledgerStages.size()), c);
+        const StageDef& st = DB.ledgerStages[lv - 1]; gfx.text(strf("Level %d", lv), 60, 292, 44, ui::cGold); gfx.text(st.name, 60, 346, gfx.fitSize(st.name, 24, 520), c2);
+        if (!e.modName.empty()) { gfx.rrect(56, 380, 524, 40, 8, C(90, 26, 26, 235)); gfx.wrap(e.modName + ": " + e.modDesc, 66, 383, 504, 14, C(255, 200, 160), 16, 2); }
+        powerBar(60, 440, 420, e.teamPower, e.recPower);
+        gfx.text("Rewards", 60, 490, 22, ui::cGold); ui::curIcon(C_ESS11, 76, 534, 26); gfx.text(strf("%d Ledger Seals", DB.ledgerSeals[lv - 1]), 100, 522, 21, ui::cText); gfx.text("plus gold, EXP" + std::string(lv > G.ledgerDone ? " and first-clear gems" : ""), 100, 550, 17, ui::cDim);
+        gfx.text(lv <= G.ledgerDone ? "Cleared: Y sweeps instantly (uses a run)." : "First clear unlocks the next level.", 60, 584, 17, lv <= G.ledgerDone ? ui::cGood : ui::cDim);
+        teamStrip(60 + 230, 584 - 8);
+        for (int i = 0; i < 7; i++) { int l = clampv(lv - 3, 1, std::max(1, (int)DB.ledgerStages.size() - 6)) + i; if (l > (int)DB.ledgerStages.size()) break; float y = 96 + i * 66; bool s = l == lv, open = l <= G.ledgerDone + 1; const StageDef& sd = DB.ledgerStages[l - 1];
+            gfx.rrect(660, y, 560, 58, 8, s ? C(70, 58, 24, 240) : C(22, 22, 40, 210)); if (s) gfx.rrectLine(660, y, 560, 58, 8, ui::cGold, 2);
+            gfx.text(strf("%d", l), 680, y + 14, 26, open ? ui::cText : ui::cDim); gfx.text(sd.name, 730, y + 8, gfx.fitSize(sd.name, 21, 380), open ? ui::cText : ui::cDim);
+            gfx.text(sd.type == "boss" ? "Guardian" : (sd.type == "mini" ? "Mini-boss" : (sd.type == "elite" ? "Elite" : "Audit")), 730, y + 34, 15, sd.type == "boss" ? ui::cBad : ui::cDim);
+            if (l <= G.ledgerDone) gfx.text("CLEARED", 1200, y + 18, 17, ui::cGood, AL_RIGHT); else if (!open) gfx.text("LOCKED", 1200, y + 18, 17, ui::cDim, AL_RIGHT); }
+        ui::hints({{B_A, "Audit"}, {B_Y, "Sweep"}, {B_X, "Team"}, {B_UP, "Level"}, {B_L, "-4"}, {B_R, "+4"}, {B_B, "Back"}});
+    }
+};
 }
 Screen* makeIdle(bool welcome) { auto* s = new Idle; s->welcome = welcome; return s; }
-Screen* makeModes() { return new Modes; } Screen* makeTower() { return new Tower; } Screen* makeArena() { return new Arena; } Screen* makeBossHunt() { return new Hunts; } Screen* makeTrials() { return new Trials; } Screen* makeDungeon() { return new Dungeon; }
+Screen* makeModes() { return new Modes; } Screen* makeTower() { return new Tower; } Screen* makeArena() { return new Arena; } Screen* makeBossHunt() { return new Hunts; } Screen* makeTrials() { return new Trials; } Screen* makeDungeon() { return new Dungeon; } Screen* makeLedger() { return new Ledger; }

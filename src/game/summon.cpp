@@ -2,7 +2,7 @@
 namespace Sm {
 static const std::vector<int>& bannerList() {   // Legendary+ heroes, rarities interleaved so the early banners are not all the same tier
     static std::vector<int> v; if (!v.empty() && v.size() <= DB.heroes.size()) return v; std::vector<int> a, b;
-    for (auto& h : DB.heroes) { if (h.rarity == 4) a.push_back(h.idx); else if (h.rarity == 5) b.push_back(h.idx); }
+    for (auto& h : DB.heroes) { if (h.faction == "ledger") continue; if (h.rarity == 4) a.push_back(h.idx); else if (h.rarity == 5) b.push_back(h.idx); }
     v.clear(); for (size_t i = 0; i < std::max(a.size(), b.size()); i++) { if (i < a.size()) v.push_back(a[i]); if (i < b.size()) v.push_back(b[i]); } return v;
 }
 int bannerCount() { return (int)bannerList().size(); }
@@ -38,8 +38,10 @@ std::vector<Pull> pull(int pool, int n, int facIdx) {
         pl.rarity = r; best = std::max(best, r);
         if (isHero) {
             std::vector<int> c; std::vector<double> w;
-            for (auto& h : DB.heroes) if (h.rarity == r && (P.mode != "faction" || h.fac == facIdx)) { c.push_back(h.idx); w.push_back(G.heroes[h.idx].fav ? 2.0 : 1.0); }
-            if (c.empty()) for (auto& h : DB.heroes) if (h.rarity == r) { c.push_back(h.idx); w.push_back(1.0); }
+            bool ledgerPool = P.mode == "ledger";   // Ledger heroes are summoned only on their own banner, and that banner holds nothing else
+            for (auto& h : DB.heroes) if (h.rarity == r && (h.faction == "ledger") == ledgerPool && (P.mode != "faction" || h.fac == facIdx)) { c.push_back(h.idx); w.push_back((G.heroes[h.idx].fav ? 2.0 : 1.0) * h.pullW); }
+            if (c.empty() && ledgerPool) for (auto& h : DB.heroes) if (h.faction == "ledger" && h.rarity >= r) { c.push_back(h.idx); w.push_back(h.pullW); }
+            if (c.empty()) for (auto& h : DB.heroes) if (h.rarity == r && (h.faction == "ledger") == ledgerPool) { c.push_back(h.idx); w.push_back(1.0); }
             int pick;
             if (P.mode == "limited" && (forceFeat || (r == DB.heroes[feat].rarity && rng.chance(0.5)))) { pick = feat; pl.featured = true; }
             else { double tot = 0; for (double x : w) tot += x; double p = rng.uni() * tot; pick = c.back(); for (size_t k = 0; k < c.size(); k++) { p -= w[k]; if (p <= 0) { pick = c[k]; break; } } }

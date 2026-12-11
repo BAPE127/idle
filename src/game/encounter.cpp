@@ -32,7 +32,7 @@ static void finalize(Encounter& e, const TeamSave& t, double recFactor = 0.8) {
     int ha = 0; for (auto& u : e.setup.units) if (u.side == 0) ha++; if (ha == 0) { e.valid = false; e.whyInvalid = "Your team has no heroes."; }
 }
 static const EnemyDef& pick(Rng& r, int maxRegion, int roleSet) {   // roleSet 0 front, 1 back, 2 any
-    std::vector<int> c; for (auto& e : DB.enemies) if (!e.boss && e.region <= maxRegion) { bool fr = e.c == 0 || e.c == 1 || e.c == 2; if (roleSet == 2 || (roleSet == 0) == fr) c.push_back(e.idx); }
+    std::vector<int> c; for (auto& e : DB.enemies) if (!e.boss && !e.ledger && e.region <= maxRegion) { bool fr = e.c == 0 || e.c == 1 || e.c == 2; if (roleSet == 2 || (roleSet == 0) == fr) c.push_back(e.idx); }
     return DB.enemies[c[r.range((int)c.size())]];
 }
 static void randomFormation(BattleSetup& s, Rng& r, int count, int maxRegion, double sEq, int tier, float mult, bool elite) {
@@ -99,6 +99,14 @@ Encounter dungeon(int di, int lv, const TeamSave& t) {
     finalize(e, t); return e;
 }
 
+Encounter ledger(int lv, const TeamSave& t) {
+    Encounter e; e.kind = EK_LEDGER; e.id = lv; e.level = lv; const StageDef& st = DB.ledgerStages[clampv(lv - 1, 0, (int)DB.ledgerStages.size() - 1)];
+    e.region = clampv(st.region, 0, (int)DB.regions.size() - 1); e.title = st.name; e.subtitle = strf("The Ledger Realm - Level %d", lv);
+    BattleSetup& s = e.setup; s.seed = 6000 + lv * 11 + G.stat("battles_won"); addHeroes(s, t);
+    for (auto& r : st.ent) s.units.push_back(enemyUnit(DB.enemies[r.enemy], r.slot, st.s + (st.type == "elite" ? 1 : 0), r.mult, st.tier, st.type == "elite"));
+    applyMod(st.mod, e); finalize(e, t, st.mod.empty() ? 0.8 : 1.04); return e;
+}
+int ledgerTries() { return std::max(0, 5 - G.daily["try_ledger"]); }
 int dungeonTries() { return std::max(0, 5 - G.daily["try_dungeon"]); }
 int huntTries() { return std::max(0, 3 - G.daily["try_hunt"]); }
 int arenaTries() { return std::max(0, 3 - G.daily["try_arena"]); }
@@ -109,8 +117,17 @@ static void dungeonRewards(Outcome& o, int di, int lv, Rng& rng) {
     if (t == "ore") { R_(o)["ore"] += (i64)(25 * (1 + lv * 0.6)); R_(o)["gold"] += (i64)(DB.bal.idleGold * m * 6); }
     else if (t == "equip") { R_(o)["ore"] += (i64)(8 * (1 + lv * 0.3)); int n = 1 + lv / 8; for (int i = 0; i < n; i++) { int r = rng.chance(0.5) ? std::min(6, 2 + lv / 8) : std::min(6, 1 + lv / 10); o.rw.items.push_back(rollItem(rng, r)); } }
     else if (t == "crystals") { R_(o)["crystals"] += 1 + lv / 10; R_(o)["stones"] += 3 + lv / 3; R_(o)["gold"] += (i64)(DB.bal.idleGold * m * 4); }
-    else if (t == "essence") { for (int k = 0; k < 2; k++) R_(o)[CUR_KEYS[C_ESS0 + rng.range(NUM_ESS)]] += 2 + lv / 5; R_(o)["exp"] += (i64)(DB.bal.idleExp * m * 4); }
+    else if (t == "essence") { for (int k = 0; k < 2; k++) R_(o)[CUR_KEYS[C_ESS0 + rng.range(NUM_ESS_RANDOM)]] += 2 + lv / 5; R_(o)["exp"] += (i64)(DB.bal.idleExp * m * 4); }
     else { R_(o)["ore"] += (i64)(14 * (1 + lv * 0.4)); R_(o)["tok_equip"] += 1 + lv / 10; if (rng.chance(0.25 + lv * 0.01)) R_(o)["tok_equip_adv"] += 1; o.rw.items.push_back(rollItem(rng, std::min(6, 1 + lv / 6))); }
+}
+static void ledgerRewards(Outcome& o, int lv, bool first) {
+    const StageDef& st = DB.ledgerStages[lv - 1]; double m = exp(DB.bal.idleGrowth * DB.bal.rewardStage(st.s));
+    R_(o)["gold"] += (i64)(DB.bal.idleGold * m * 9 * st.gold); R_(o)["exp"] += (i64)(DB.bal.idleExp * m * 7 * st.exp); R_(o)["ess11"] += DB.ledgerSeals[lv - 1];
+    if (first) R_(o)["gems"] += st.firstGems * 2;
+}
+Outcome sweepLedger(int lv) {
+    Outcome o; o.win = true; ledgerRewards(o, clampv(lv, 1, (int)DB.ledgerStages.size()), false); for (auto& p : R_(o)) p.second = (i64)(p.second * 0.9);
+    G.bump("ledger_sweeps"); return o;
 }
 Outcome sweepDungeon(int di, int lv) {
     Outcome o; Rng rng(nowSec() ^ (di * 977 + lv)); o.win = true; dungeonRewards(o, di, lv, rng); return o;
@@ -131,6 +148,11 @@ Outcome finish(const Encounter& e, const Battle& b) {
             else if (st.n == STAGES_PER_REGION) o.lines.push_back(st.s == 399 ? "Nihilos falls. The last god ends nothing, and for the first time the whole Pantheon is quiet and whole." : "The realm's guardian falls, and the way deeper opens.");
             R_(o)["gold"] += (i64)(DB.bal.idleGold * m * 20); o.lines.push_back("First clear bonus!"); G.bump("stages_cleared_runs", 0); }
         G.stats["stages_cleared"] = G.cleared; break; }
+    case EK_LEDGER: {
+        if (!o.win) { o.lines.push_back("The books refuse to balance. Rework your team and audit again."); break; }
+        const StageDef& st = DB.ledgerStages[e.id - 1]; bool first = e.id == G.ledgerDone + 1; ledgerRewards(o, e.id, first);
+        if (first) { G.ledgerDone = e.id; o.firstClear = true; o.lines.push_back("First clear bonus!"); if (st.type == "boss") o.lines.push_back(e.id == (int)DB.ledgerStages.size() ? "The Auditor-General signs off. The Ledger Realm is balanced." : "The books close on another debtor."); }
+        G.bump("ledger_clears"); break; }
     case EK_TOWER: {
         if (!o.win) { o.lines.push_back(strf("Floor %d holds. Regroup and return.", e.level)); break; }
         double m = exp(DB.bal.idleGrowth * (8 + e.level * 0.55)); R_(o)["gold"] = (i64)(DB.bal.idleGold * m * 8); R_(o)["exp"] = (i64)(DB.bal.idleExp * m * 5); R_(o)["ore"] += 5 + e.level / 4;
@@ -167,6 +189,7 @@ Outcome finish(const Encounter& e, const Battle& b) {
         case EK_TOWER: if (e.level % 10 == 0 && o.firstClear) got("tower", e.level); break;
         case EK_TRIAL: if (o.firstClear && DB.trials[e.id].lv >= 10) got("trial", DB.trials[e.id].facIdx); break;
         case EK_DUNGEON: if (o.firstClear && e.id % 100 >= 6) got("dungeon", e.id / 100); break;
+        case EK_LEDGER: if (o.firstClear) got("ledger", e.id); break;
         default: break; }
     }
     if (o.win && !o.firstClear && (e.kind == EK_TOWER || e.kind == EK_CAMPAIGN)) { double k = e.kind == EK_TOWER ? 0.25 : 0.4; for (auto& p : R_(o)) p.second = (i64)(p.second * k); if (e.kind == EK_TOWER) o.rw.items.clear(); else if (o.rw.items.size() && rng.chance(0.5)) o.rw.items.clear(); }

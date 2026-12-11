@@ -1,7 +1,7 @@
 #pragma once
 #include "combat.h"
 #include "rules.h"
-enum EncKind { EK_CAMPAIGN, EK_TOWER, EK_ARENA, EK_HUNT, EK_TRIAL, EK_DUNGEON };
+enum EncKind { EK_CAMPAIGN, EK_TOWER, EK_ARENA, EK_HUNT, EK_TRIAL, EK_DUNGEON, EK_LEDGER };
 struct Encounter {
     EncKind kind = EK_CAMPAIGN; int id = 0, level = 0; std::string title, subtitle, modName, modDesc; bool nightmare = false; BattleSetup setup;
     double enemyPower = 0, recPower = 0, teamPower = 0; bool valid = true; std::string whyInvalid; int region = 0; std::vector<double> carry;
@@ -17,9 +17,11 @@ Encounter arena(int wave, const TeamSave& t, const std::vector<double>* carry);
 Encounter hunt(int huntIdx, const TeamSave& t);
 Encounter trial(int trialIdx);                      // auto-builds the strongest faction squad
 Encounter dungeon(int dungeon, int level, const TeamSave& t);
+Encounter ledger(int level, const TeamSave& t);     // Ledger Realm: level 1..24, always open, own progress (G.ledgerDone)
 TeamSave bestFactionTeam(int fac);
 Outcome finish(const Encounter& e, const Battle& b);
 int towerMod(int floor);                            // index into DB.towerMods
 int dungeonTries(); int huntTries(); int arenaTries();
 Outcome sweepDungeon(int dungeon, int level);
+int ledgerTries(); Outcome sweepLedger(int level);
 }

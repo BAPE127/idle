@@ -5,7 +5,7 @@ import kits
 from kits import dmg, eff, heal, shield, cleanse, dispel, tm, extra, energy, summon, revive, tdmg
 
 CLS = ["Warrior", "Guardian", "Assassin", "Ranger", "Mage", "Cleric", "Summoner", "Controller"]
-KING = ["Solhaven", "Elderwild", "Zahar-Kesh", "Cinderdeep", "Frostmarch", "Tidehollow", "Cogspire", "Stormcrest", "Nightveil", "Hollowdeep", "the Pantheon"]
+KING = ["Solhaven", "Elderwild", "Zahar-Kesh", "Cinderdeep", "Frostmarch", "Tidehollow", "Cogspire", "Stormcrest", "Nightveil", "Hollowdeep", "the Pantheon", "the Ledger Pantheon"]
 MODTXT = dict(hp_pct="max HP", atk_pct="ATK", def_pct="DEF", spd_pct="SPD", crit="Crit Rate", cdmg="Crit Damage", heal_pow="Healing", dmg_red="damage reduction", lifesteal="lifesteal",
               energy_gain="energy gain", skill_dmg="skill damage", ult_dmg="ultimate damage", pen="DEF penetration", acc="Accuracy", res="Resistance", dodge="dodge")
 def modtxt(m):

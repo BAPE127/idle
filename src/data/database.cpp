@@ -94,7 +94,7 @@ bool Database::load(const std::string& dir, std::string& err) {
         for (auto& h : readJ(dir + "/heroes.json")) {
             HeroDef d; d.id = h["id"]; d.name = h["name"]; d.title = h["title"]; d.faction = h["faction"]; d.cls = h["cls"]; d.element = h["element"]; d.weapon = h["weapon"]; d.roleTag = h.value("role_tag", std::string());
             d.lore = h["lore"]; d.story = h["story"]; d.c = clsIdx(h["c"]); d.fac = facIdx[d.faction]; d.elem = elemIdx(d.element); d.rarity = h["rarity"]; d.base = stats(h["base"]); d.growth = stats(h["growth"]);
-            d.crit = h["crit"]; d.shardScale = h["shard_scale"]; d.melee = h["melee"]; d.weapons = h["weapons"].get<std::vector<std::string>>();
+            d.crit = h["crit"]; d.shardScale = h["shard_scale"]; d.pullW = h.value("pull_w", 1.0f); d.melee = h["melee"]; d.weapons = h["weapons"].get<std::vector<std::string>>();
             for (auto& p : h["passives"]) { Passive q; q.name = p["name"]; q.desc = p["desc"]; q.unlock = p["unlock"]; q.mods = mods(p["mods"]); d.passives.push_back(q); }
             if (h["abilities"].size() != 4) throw std::runtime_error("hero " + d.id + " needs 4 abilities");
             for (int i = 0; i < 4; i++) d.abil[i] = parseAb(h["abilities"][i]);
@@ -103,17 +103,22 @@ bool Database::load(const std::string& dir, std::string& err) {
             col(L["skin"], l.skin); col(L["hair"], l.hair); col(L["c1"], l.c1); col(L["c2"], l.c2); col(L["c3"], l.c3);
             d.idx = (int)heroes.size(); heroIdx[d.id] = d.idx; heroes.push_back(d);
         }
-        auto loadEnemies = [&](const std::string& file, bool boss) {
-            for (auto& e : readJ(dir + "/" + file)) {
+        auto loadEnemies = [&](const json& arr, bool boss, bool isLedger) {
+            for (auto& e : arr) {
                 EnemyDef d; d.id = e["id"]; d.name = e["name"]; d.role = e["role"]; d.c = clsIdx(e["c"]); d.element = e["element"]; d.elem = elemIdx(d.element); d.region = e["region"];
-                d.shape = e["shape"]; col(e["color"], d.color); d.base = stats(e["base"]); d.crit = e["crit"]; d.melee = e["melee"]; d.boss = boss;
+                d.shape = e["shape"]; col(e["color"], d.color); d.base = stats(e["base"]); d.crit = e["crit"]; d.melee = e["melee"]; d.boss = boss; d.ledger = isLedger;
                 d.acc = e["acc"]; d.res = e["res"]; for (auto& a : e["abilities"]) d.abil.push_back(parseAb(a));
                 if (boss) { d.hunt = e["hunt"]; d.blurb = e["blurb"]; d.revive = e["revive"].get<int>() != 0; d.sig = parsePassive(e["passive_ab"]); d.weak = effFromKey(e["weak"].get<std::string>()); d.rot = e["rot"].get<std::vector<int>>();
                     for (auto& p : e["phases"]) { Phase ph; ph.hp = p["hp"]; ph.say = p["say"]; ph.fx = parseFx(p["fx"]); d.phases.push_back(ph); } }
                 d.idx = (int)enemies.size(); enemyIdx[d.id] = d.idx; enemies.push_back(d);
             }
         };
-        loadEnemies("enemies.json", false); loadEnemies("bosses.json", true);
+        loadEnemies(readJ(dir + "/enemies.json"), false, false); loadEnemies(readJ(dir + "/bosses.json"), true, false);
+        { json L = readJ(dir + "/ledger.json"); loadEnemies(L["enemies"], false, true); loadEnemies(L["bosses"], true, true);
+          for (auto& s : L["stages"]) { StageDef d; d.id = s["id"]; d.name = s["name"]; d.type = s["type"]; d.s = (int)std::lround(s["s"].get<double>()); d.region = 6; d.n = s["n"]; d.tier = s["tier"]; d.chapter = 0; d.kind = 0;
+              for (auto& e : s["ent"]) d.ent.push_back({enemyIdx.at(e[0].get<std::string>()), e[1].get<int>(), e[2].get<float>()});
+              d.mod = s.value("mod", std::string()); d.gold = s["gold"]; d.exp = s["exp"]; d.firstGems = s["first_gems"]; ledgerStages.push_back(d); ledgerSeals.push_back(s["seals"].get<int>()); }
+          ledgerArtLevels = L["art_levels"].get<std::vector<int>>(); }
         for (auto& r : regions) r.bossIdx = enemyIdx[r.boss];
         for (auto& e : enemies) if (e.hunt) hunts.push_back(e.idx);
         for (auto& i : readJ(dir + "/items.json")) {
