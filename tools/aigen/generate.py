@@ -39,7 +39,7 @@ def main():
         best = None
         for tries in range(2):
             g = torch.Generator().manual_seed(seed_of(i) + tries * 7919 + int(os.environ.get('SEEDADD', 0)))
-            im = pipe(p, negative_prompt=NEG, num_inference_steps=6, guidance_scale=1.6, width=512, height=768, generator=g).images[0]
+            im = pipe(p, negative_prompt=NEG + os.environ.get('EXTRA_NEG', ''), num_inference_steps=6, guidance_scale=1.6, width=512, height=768, generator=g).images[0]
             best = im; break
         raw = os.path.join(out, 'raw_' + i + '.png'); best.save(raw)
         cut = cutout(best); bb = cut.getbbox()

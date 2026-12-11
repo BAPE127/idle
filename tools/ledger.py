@@ -155,17 +155,17 @@ ARTS = [  # id, name, artifact rarity, flavor, mods, trig, pr, fx, req
 ]
 
 # ---------------------------------------------------------------- enemies  id|name|role|element|art
-ENEMIES = """rogue_spreadsheet|Rogue Spreadsheet|MAG|light|floating sentient spreadsheet grid with glowing cells and red error markers and tiny arms
+ENEMIES = """rogue_spreadsheet|Rogue Spreadsheet|MAG|light|a floating glowing spreadsheet grid of cells with red error markers and tiny arms, a flat rectangular object creature, no person, no human
 shell_company|Shell Company|GUA|dark|hulking golem built from stacked empty filing boxes and padlocks with glowing yellow eyes
 bad_debt_collector|Bad Debt Collector|WAR|dark|grim debt collector in a long dark coat and cracked top hat carrying a huge ledger book like a club
-embezzler_imp|Embezzler Imp|ASN|dark|sneaky small imp with a green eyeshade stuffing glowing coins into a sack
+embezzler_imp|Embezzler Imp|ASN|dark|a small monstrous imp creature with pointed ears, horns and a tail, green eyeshade, stuffing glowing gold coins into a sack, not human, not a child
 audit_wraith|Audit Wraith|CTL|light|pale ghost in a green visor holding a glowing checklist clipboard, translucent robes
-ponzi_serpent|Ponzi Serpent|SUM|nature|coiled serpent made of folded banknotes with golden coin eyes and a pyramid-shaped head
+ponzi_serpent|Ponzi Serpent|SUM|nature|a giant coiled snake made of folded green banknotes, golden coin eyes, pyramid-shaped head, a serpent with no arms and no legs, no person, no human
 tax_collector_golem|Tax Collector Golem|GUA|fire|bronze golem with a coin slot for a mouth and tax form scrolls hanging from its arms
-red_ink_elemental|Red Ink Elemental|MAG|fire|dripping humanoid elemental of crimson ink holding flaming quill pens
-paper_jam_poltergeist|Paper Jam Poltergeist|CTL|storm|swirling storm of crumpled paper sheets with angry glowing eyes and a stapler jaw
+red_ink_elemental|Red Ink Elemental|MAG|fire|a living blob of dripping crimson ink with glowing eyes, ink tendrils holding flaming quill pens, a liquid monster, no skin, no human
+paper_jam_poltergeist|Paper Jam Poltergeist|CTL|storm|a swirling tornado of crumpled paper sheets with angry glowing eyes and a stapler for a jaw, a monster made of paper, no person, no human
 calculator_construct|Calculator Construct|RNG|storm|clockwork robot with a calculator for a face shooting glowing numbers
-liquidity_sprite|Liquidity Sprite|CLR|water|small water sprite made of flowing coins and blue water, glowing and cheerful"""
+liquidity_sprite|Liquidity Sprite|CLR|water|a tiny cheerful floating water spirit wearing a blue hooded robe, made of flowing blue water and gold coins, wisp-like with no legs, fully clothed, chibi"""
 BOSSES = """boss_shellbaron|Baron Offshore, the Shell Company|dark|GUA|The baron who owns nothing and is owed everything. Every box he opens holds another box.|adds|towering baron in a black and gold tailcoat and top hat with a ring of floating empty filing cabinets, a padlock for a heart
 boss_madameponzi|Madame Ponzi, Serpent of Returns|nature|SUM|She promises forty percent. She has promised forty percent to everyone, and so far everyone is still waiting.|regen|elegant giant serpent queen coiled around a pyramid of banknotes with a golden crown and coin scales
 boss_auditorgeneral|The Auditor-General of the Final Balance|light|MAG|The one who reads the last page. He has never been wrong, and he intends to keep it that way.|judge|towering faceless judge in black and white robes with a halo of floating ledger pages, holding a glowing scale and a giant red stamp"""
