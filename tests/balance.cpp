@@ -1,6 +1,6 @@
 // Balance probe: win rate / duration of the active team at given levels vs campaign stages.
 #include "game/encounter.h"
-int econ(); int curve(); int ceiling(); int fitExt(); int guardTiers(); int calib(double K); int bosses(double K); int bossdbg(int stage, double ratio);
+int econ(); int curve(); int ceiling(); int fitExt(); int guardTiers(); int calib(double K); int bosses(double K); int bossdbg(int stage, double ratio); int ledgerBal();
 int main(int argc, char** argv) {
     if (argc > 1 && std::string(argv[1]) == "econ") return econ();
     if (argc > 1 && std::string(argv[1]) == "curve") return curve();
@@ -9,6 +9,7 @@ int main(int argc, char** argv) {
     if (argc > 1 && std::string(argv[1]) == "guardtiers") return guardTiers();
     if (argc > 3 && std::string(argv[1]) == "bossdbg") return bossdbg(atoi(argv[2]), atof(argv[3]));
     if (argc > 1 && std::string(argv[1]) == "bosses") return bosses(argc > 2 ? atof(argv[2]) : 1.0);
+    if (argc > 1 && std::string(argv[1]) == "ledger") return ledgerBal();
     if (argc > 1 && std::string(argv[1]) == "calib") return calib(argc > 2 ? atof(argv[2]) : 1.0);
     std::string err; if (!DB.load("data", err)) { puts(err.c_str()); return 1; }
     G.init();
@@ -133,5 +134,17 @@ int guardTiers() {
     auto minTier = [&](int s) { for (int t : tiers) { setMaxTeam(t, 5, 12); if (beats(s, 8, 7)) return t; } return 99; };
     printf("chapter  guardian-stage  mod        min tier (3 stages earlier)  ->  guardian\n");
     for (int c = 10; c < 25; c++) { int g = c * 16 + 15; printf("%5d    %4d            %-8s   %3d                          %3d\n", c + 1, g + 1, DB.stages[g].mod.c_str(), minTier(g - 3), minTier(g)); fflush(stdout); }
+    return 0;
+}
+
+// ledger: win rate in each Ledger Realm level by team power vs recommended (starter team scaled to the target power).
+int ledgerBal() {
+    std::string err; if (!DB.load("data", err)) { puts(err.c_str()); return 1; } G.init(); double ratios[] = {0.6, 0.8, 1.0, 1.3};
+    printf("%-30s", "level"); for (double r : ratios) printf("%12.1fx", r); puts("");
+    for (int lv = 1; lv <= (int)DB.ledgerStages.size(); lv++) {
+        auto mk = [&] { return E::ledger(lv, G.teams[0]); }; Encounter e0 = mk(); const StageDef& sd = DB.ledgerStages[lv - 1]; printf("%2d %-14s %-9s", lv, sd.name.substr(0, 14).c_str(), sd.type.c_str());
+        for (double r : ratios) { setTeamLevel(r * e0.recPower, mk); int wins = 0, N = 12; double rd = 0; for (int k = 0; k < N; k++) { Encounter e = mk(); e.setup.seed += k * 131; Battle b; b.init(e.setup); b.runToEnd(); wins += b.heroWin; rd += b.time; } printf("  %3d%%/%4.1fr ", wins * 100 / N, rd / N); }
+        puts("");
+    }
     return 0;
 }

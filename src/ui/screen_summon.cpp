@@ -98,7 +98,8 @@ struct Summon : Screen {
         pressA = std::max(0.f, pressA - dt * 3); pressX = std::max(0.f, pressX - dt * 3);
         if (pendT >= 0) { pendT -= dt; if (pendT < 0) { pendT = -1; doPull(pendN); } return; }
         if (input.pressed(B_B)) { Audio::play(SFX_BACK); done = true; return; } if (input.pressed(B_R)) { tab = (tab + 1) % count(); Audio::play(SFX_MOVE); } if (input.pressed(B_L)) { tab = (tab + count() - 1) % count(); Audio::play(SFX_MOVE); }
-        const PoolDef& P = DB.pools[pool()]; if (P.mode == "faction") { int f = facPick(); if (input.pressed(B_DOWN) || input.pressed(B_RIGHT)) f = (f + 1) % (int)DB.factions.size(); if (input.pressed(B_UP) || input.pressed(B_LEFT)) f = (f + (int)DB.factions.size() - 1) % (int)DB.factions.size(); (equip ? G.facEquipPick : G.facPick) = DB.factions[f].id; }
+        const PoolDef& P = DB.pools[pool()]; if (P.mode == "faction") { int f = facPick(); if (input.pressed(B_DOWN) || input.pressed(B_RIGHT)) f = (f + 1) % (int)DB.factions.size(); if (input.pressed(B_UP) || input.pressed(B_LEFT)) f = (f + (int)DB.factions.size() - 1) % (int)DB.factions.size(); if (!equip && DB.factions[f].id == "ledger") f = (input.pressed(B_DOWN) || input.pressed(B_RIGHT)) ? 0 : (int)DB.factions.size() - 2;   /* the Ledger Pantheon has its own banner */
+            (equip ? G.facEquipPick : G.facPick) = DB.factions[f].id; }
         if (P.mode == "limited" && !equip) { int d = (input.pressed(B_RIGHT) ? 1 : 0) - (input.pressed(B_LEFT) ? 1 : 0); if (d && Sm::bannersUnlocked() > 1) { Sm::stepBanner(d); Audio::play(SFX_MOVE); } }
         if (input.pressed(B_A)) startPull(1); if (input.pressed(B_X)) startPull(P.cost10 > 0 ? 10 : 1); if (input.pressed(B_Y)) app.push(makeOdds(pool())); if (input.pressed(B_SELECT)) app.push(makeHistory());
         if (input.pressed(B_START) && equip) { G.set.autoConvert ^= 1; ui::toast(G.set.autoConvert ? "Duplicates auto-convert to ore" : "Duplicates kept", ui::cGold); }

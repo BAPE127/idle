@@ -27,6 +27,9 @@ def main():
     en = {}; 
     for fn, boss in (('enemies.json', False), ('bosses.json', True)):
         for e in json.load(open(os.path.join(ROOT, 'data', fn))): en[e['id']] = (e, boss)
+    L = json.load(open(os.path.join(ROOT, 'data', 'ledger.json')))   # accounting enemies and bosses
+    for e in L['enemies']: en[e['id']] = (e, False)
+    for e in L['bosses']: en[e['id']] = (e, True)
     out = os.path.join(ROOT, 'data', 'art', 'ai', group); os.makedirs(out, exist_ok=True)
     pipe = StableDiffusionPipeline.from_pretrained("Lykon/dreamshaper-8-lcm", torch_dtype=torch.float32, safety_checker=None); pipe.scheduler = LCMScheduler.from_config(pipe.scheduler.config)
     for i in ids:

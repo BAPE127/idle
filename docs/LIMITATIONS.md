@@ -35,3 +35,10 @@ After Soul Dust the econ bot's wall moved from stage 74 to about stage 125 (hour
 Update: other kingdoms' essence now converts 2:1 into a short faction essence (spent own first, then largest stock). Idle crystals are 1 per 2h (was 4h) and campaign bosses/minis give more. Econ bot (no gear/artifacts/prestige): stage 140, ascension 11 at hour 400 (was 127 / 9); stones, essence and crystals are now actually consumed rather than one resource stalling. Awakening 2 (30 crystals per hero) is still slow.
 
 Soul Dust retune: income cut roughly 5x (idle 1.2/h + 0.08 per reward-stage, stages/tower/hunts/duplicates reduced). Econ bot reaches the same stage 140 / ascension 11 at hour 400 but ends with ~3k Soul Dust unspent instead of ~15k; the remainder is mostly awakening shards waiting on crystals. A player ascending many heroes will drain it faster than the 5-hero bot.
+
+## Ledger Pantheon
+
+* The eleven Ledger heroes are fantasy stylisations built from role and personality notes. Their kits are hand-written but only simulated, never played by a human, and balance comes from `./build/balance ledger`.
+* The rarity ladder tops out at Ascended, so there is no separate "Pantheon" rarity for Oberweisar; he is an Ascended with a much lower pull weight.
+* Weapons are item names and icons, not unique models. All Ledger art is AI-generated and subject to the same quality caveats as the rest (hands, weapons and props drift from the prompt).
+* The Ledger Realm is 24 levels and 5 runs a day. It has no story screens.

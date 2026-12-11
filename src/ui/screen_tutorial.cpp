@@ -64,6 +64,7 @@ const std::vector<Topic>& topics() {
         {"Modes and Idle", {
             {"Other ways to play", {"Tower: climb floors. Arena: endless waves. Boss Hunts: tough bosses for gems and materials.",
                                     "Faction Trials need heroes from one kingdom. Dungeons give crystals, stones and essence.",
+                                    "The Ledger Realm is an always-open accounting dungeon of 24 levels. It pays Ledger Seals, used on the Ledger tab of the summon screen.",
                                     "Daily tasks and the login calendar give extra rewards."}},
             {"Idle rewards", {"You earn rewards even when the game is closed, up to a storage cap (12 hours to start; Eternity perks raise it).",
                               "Collect with Y on the home screen. Better campaign progress means faster idle rewards.",

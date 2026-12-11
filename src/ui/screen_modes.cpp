@@ -165,9 +165,9 @@ struct Ledger : Screen {
         const StageDef& st = DB.ledgerStages[lv - 1]; gfx.text(strf("Level %d", lv), 60, 292, 44, ui::cGold); gfx.text(st.name, 60, 346, gfx.fitSize(st.name, 24, 520), c2);
         if (!e.modName.empty()) { gfx.rrect(56, 380, 524, 40, 8, C(90, 26, 26, 235)); gfx.wrap(e.modName + ": " + e.modDesc, 66, 383, 504, 14, C(255, 200, 160), 16, 2); }
         powerBar(60, 440, 420, e.teamPower, e.recPower);
-        gfx.text("Rewards", 60, 490, 22, ui::cGold); ui::curIcon(C_ESS11, 76, 534, 26); gfx.text(strf("%d Ledger Seals", DB.ledgerSeals[lv - 1]), 100, 522, 21, ui::cText); gfx.text("plus gold, EXP" + std::string(lv > G.ledgerDone ? " and first-clear gems" : ""), 100, 550, 17, ui::cDim);
-        gfx.text(lv <= G.ledgerDone ? "Cleared: Y sweeps instantly (uses a run)." : "First clear unlocks the next level.", 60, 584, 17, lv <= G.ledgerDone ? ui::cGood : ui::cDim);
-        teamStrip(60 + 230, 584 - 8);
+        gfx.text("Rewards", 60, 474, 22, ui::cGold); gfx.text(lv <= G.ledgerDone ? "Cleared: Y sweeps instantly (uses a run)." : "First clear unlocks the next level.", 170, 479, 16, lv <= G.ledgerDone ? ui::cGood : ui::cDim);
+        ui::curIcon(C_ESS11, 76, 518, 26); gfx.text(strf("%d Ledger Seals", DB.ledgerSeals[lv - 1]), 100, 506, 21, ui::cText); gfx.text("plus gold, EXP" + std::string(lv > G.ledgerDone ? " and first-clear gems" : ""), 100, 534, 16, ui::cDim);
+        teamStrip(60, 562);
         for (int i = 0; i < 7; i++) { int l = clampv(lv - 3, 1, std::max(1, (int)DB.ledgerStages.size() - 6)) + i; if (l > (int)DB.ledgerStages.size()) break; float y = 96 + i * 66; bool s = l == lv, open = l <= G.ledgerDone + 1; const StageDef& sd = DB.ledgerStages[l - 1];
             gfx.rrect(660, y, 560, 58, 8, s ? C(70, 58, 24, 240) : C(22, 22, 40, 210)); if (s) gfx.rrectLine(660, y, 560, 58, 8, ui::cGold, 2);
             gfx.text(strf("%d", l), 680, y + 14, 26, open ? ui::cText : ui::cDim); gfx.text(sd.name, 730, y + 8, gfx.fitSize(sd.name, 21, 380), open ? ui::cText : ui::cDim);
