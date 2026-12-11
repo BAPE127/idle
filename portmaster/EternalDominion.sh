@@ -14,6 +14,10 @@ cd "$GAMEDIR" || exit 1
 mkdir -p "$GAMEDIR/save"
 exec > >(tee "$GAMEDIR/log.txt") 2>&1
 
+echo "== Eternal Dominion launch $(date) =="
+echo "cfw=${CFW_NAME:-?} controlfolder=$controlfolder arch=$(uname -m) kernel=$(uname -r)"
+echo "SDL libs: $(ls /usr/lib/libSDL2* /usr/lib/aarch64-linux-gnu/libSDL2* /usr/lib64/libSDL2* 2>/dev/null | tr '\n' ' ')"
+echo "glibc: $(ldd --version 2>&1 | head -1)  video=${SDL_VIDEODRIVER:-unset}  gptokeyb=${GPTOKEYB:-unset}"
 export ED_HOME="$GAMEDIR"
 export ED_SAVE="$GAMEDIR/save"
 export LD_LIBRARY_PATH="$GAMEDIR/libs:$LD_LIBRARY_PATH"

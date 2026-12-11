@@ -12,7 +12,7 @@ LIBS      = $(shell $(SDLCFG) --libs) -lm
 SYSROOT  ?= $(CURDIR)/sysroot-arm64
 ifdef ARM64
 CXX      = aarch64-linux-gnu-g++
-CXXFLAGS = -std=c++17 -O2 -g0 -Wall -Wextra -Wno-unused-parameter -Wno-misleading-indentation -Wno-implicit-fallthrough --sysroot=$(SYSROOT) -mcpu=cortex-a53 -DED_GLIBC_COMPAT
+CXXFLAGS = -std=c++17 -O2 -g0 -Wall -Wextra -Wno-unused-parameter -Wno-misleading-indentation -Wno-implicit-fallthrough --sysroot=$(SYSROOT) -mcpu=cortex-a53 -fsigned-char -DED_GLIBC_COMPAT
 INC      = -Isrc -Ithird_party -I$(SYSROOT)/usr/include/SDL2 -I$(SYSROOT)/usr/include/aarch64-linux-gnu/SDL2 -D_REENTRANT
 LIBS     = -L$(SYSROOT)/usr/lib/aarch64-linux-gnu -lSDL2 -lm -lpthread
 LDFLAGS  = --sysroot=$(SYSROOT) -static-libstdc++ -static-libgcc -Wl,--allow-shlib-undefined -Wl,--as-needed -Wl,-rpath-link,$(SYSROOT)/lib/aarch64-linux-gnu

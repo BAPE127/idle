@@ -17,11 +17,14 @@ int main(int argc, char** argv) {
     if (data.empty()) { for (std::string d : {base + "/data", base + "/../data", std::string("data")}) if (exists(d + "/balance.json")) { data = d; break; } }
     assets = data.empty() ? "assets" : data + "/../assets"; if (!exists(assets + "/font.bmp")) for (std::string d : {base + "/assets", std::string("assets")}) if (exists(d + "/font.bmp")) { assets = d; break; }
     if (saveDir.empty()) saveDir = getenv("ED_SAVE") ? getenv("ED_SAVE") : base + "/save";
+    LOGF("boot: Eternal Dominion starting (data=%s, save=%s)", data.c_str(), saveDir.c_str()); fflush(stderr);
     std::string err; if (data.empty() || !DB.load(data, err)) { LOGF("Cannot load game data (%s): %s", data.c_str(), err.c_str()); return 2; }
+    LOGF("boot: game data loaded (%d heroes, %d enemies, %d stages)", (int)DB.heroes.size(), (int)DB.enemies.size(), (int)DB.stages.size());
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER | SDL_INIT_JOYSTICK) != 0) { LOGF("SDL_Init failed: %s", SDL_GetError()); return 3; }
+    { const char* vd = SDL_GetCurrentVideoDriver(); LOGF("boot: SDL initialised (video driver %s, SDL_VIDEODRIVER=%s)", vd ? vd : "?", getenv("SDL_VIDEODRIVER") ? getenv("SDL_VIDEODRIVER") : "(unset)"); }
     if (!gfx.init(!windowed && shotDir.empty(), soft, assets, err)) { LOGF("Graphics init failed: %s", err.c_str()); return 4; }
-    SDL_ShowCursor(SDL_DISABLE); input.init(); if (!noAudio) Audio::init(); signal(SIGTERM, onSig); signal(SIGINT, onSig);
-    g_rigRoot = data; app.dataDir = data; app.saveDir = saveDir; app.io.dir = saveDir;
+    LOGF("boot: window and renderer ready"); SDL_ShowCursor(SDL_DISABLE); input.init(); if (!noAudio) Audio::init(); signal(SIGTERM, onSig); signal(SIGINT, onSig);
+    LOGF("boot: input and audio ready"); g_rigRoot = data; app.dataDir = data; app.saveDir = saveDir; app.io.dir = saveDir;
     std::string info; if (!app.io.load(G, info)) { G.init(); LOGF("starting a new game (%s)", info.c_str()); } else LOGF("save: %s", info.c_str());
     if (g_devCleared >= 0) G.cleared = g_devCleared; input.swapAB = G.set.swapAB; Audio::setVolumes(G.set.music, G.set.sfx);
     // offline progression: reliable even if the device clock was reset (negative deltas are ignored)
@@ -54,6 +57,7 @@ int main(int argc, char** argv) {
         i64 t = ticksMs(); float dt = clampv((t - last) / 1000.f, 0.001f, 0.1f); last = t; if (!script.empty()) dt = 1.f / 30;
         if (!script.empty()) { input.resetInject(); if (hold > 0) { input.inject(heldB, true); hold--; } else if (wait > 0) wait--; else if (si < steps.size()) { std::string s = steps[si++].tok; Btn b; if (btnFrom(s, b)) { heldB = b; hold = 3; wait = 4; input.inject(b, true); } else if (s[0] == 'W') wait = atoi(s.c_str() + 1); else if (s[0] == 'S') { /* screenshot after this frame is drawn */ steps[si - 1].n = 1; } }
         }
+        if (frame == 0) { LOGF("boot: first frame"); fflush(stderr); } else if (frame == 60) LOGF("boot: 60 frames rendered, running normally");
         { Uint64 f0 = SDL_GetPerformanceCounter(); input.poll(dt); gfx.begin(C(0, 0, 0)); app.frame(dt); gfx.end(); g_perf.add(2, (SDL_GetPerformanceCounter() - f0) * 1000.0 / SDL_GetPerformanceFrequency()); }
         if (!script.empty() && si > 0 && steps[si - 1].n == 1 && steps[si - 1].tok[0] == 'S') { steps[si - 1].n = 2; gfx.begin(C(0, 0, 0)); gfx.trects.clear(); app.frame(0.0001f); if (gfx.trecord) { int nb = gfx.textReport(steps[si - 1].tok.substr(1)); printf("[%s] text check: %d issue(s)\n", steps[si - 1].tok.substr(1).c_str(), nb); } std::string f = shotDir + "/" + steps[si - 1].tok.substr(1) + ".bmp"; gfx.saveShot(f); gfx.end(); }
         if (input.screenshot) gfx.saveShot("shot_" + std::to_string(frame) + ".bmp");
