@@ -43,3 +43,5 @@ qemu-aarch64 -L /usr/aarch64-linux-gnu -E LD_LIBRARY_PATH=/tmp/stub2 build-arm64
 ```
 
 This takes about 30 seconds and caught a hang that never shows on x86: the glibc compatibility shim `__isoc23_strtoull` called `strtoull`, which the newer headers redirect straight back to the shim, so the first number the JSON parser read looped forever on the device.
+
+Run it twice: once with `-L /usr/aarch64-linux-gnu` (the host's newer glibc) and once with `-L $PWD/sysroot-arm64` (the device's glibc 2.31). Only the second run catches the second device bug: the binary was linked with the host's newer `crt1.o`, whose `_start` hands no init function to `__libc_start_main`. glibc 2.31 then never runs the program's static constructors, so every global `std::map` stayed zero-filled and the first insert segfaulted. The Makefile now passes `-B$(SYSROOT)/usr/lib/aarch64-linux-gnu/` so the sysroot's own `crt1.o` is used.
