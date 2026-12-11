@@ -155,7 +155,7 @@ ARTS = [  # id, name, artifact rarity, flavor, mods, trig, pr, fx, req
 ]
 
 # ---------------------------------------------------------------- enemies  id|name|role|element|art
-ENEMIES = """rogue_spreadsheet|Rogue Spreadsheet|MAG|light|a floating glowing spreadsheet grid of cells with red error markers and tiny arms, a flat rectangular object creature, no person, no human
+ENEMIES = """rogue_spreadsheet|Rogue Spreadsheet|MAG|light|a glowing holographic spreadsheet table floating in the air, a grid of cells with numbers and red error cells, a flat panel object, no character, no body
 shell_company|Shell Company|GUA|dark|hulking golem built from stacked empty filing boxes and padlocks with glowing yellow eyes
 bad_debt_collector|Bad Debt Collector|WAR|dark|grim debt collector in a long dark coat and cracked top hat carrying a huge ledger book like a club
 embezzler_imp|Embezzler Imp|ASN|dark|a small monstrous imp creature with pointed ears, horns and a tail, green eyeshade, stuffing glowing gold coins into a sack, not human, not a child
@@ -163,7 +163,7 @@ audit_wraith|Audit Wraith|CTL|light|pale ghost in a green visor holding a glowin
 ponzi_serpent|Ponzi Serpent|SUM|nature|a giant coiled snake made of folded green banknotes, golden coin eyes, pyramid-shaped head, a serpent with no arms and no legs, no person, no human
 tax_collector_golem|Tax Collector Golem|GUA|fire|bronze golem with a coin slot for a mouth and tax form scrolls hanging from its arms
 red_ink_elemental|Red Ink Elemental|MAG|fire|a living blob of dripping crimson ink with glowing eyes, ink tendrils holding flaming quill pens, a liquid monster, no skin, no human
-paper_jam_poltergeist|Paper Jam Poltergeist|CTL|storm|a swirling tornado of crumpled paper sheets with angry glowing eyes and a stapler for a jaw, a monster made of paper, no person, no human
+paper_jam_poltergeist|Paper Jam Poltergeist|CTL|storm|a spiral tornado vortex of flying paper documents and crumpled sheets, office papers swirling, with two angry glowing eyes in the middle, no character, no body
 calculator_construct|Calculator Construct|RNG|storm|clockwork robot with a calculator for a face shooting glowing numbers
 liquidity_sprite|Liquidity Sprite|CLR|water|a tiny cheerful floating water spirit wearing a blue hooded robe, made of flowing blue water and gold coins, wisp-like with no legs, fully clothed, chibi"""
 BOSSES = """boss_shellbaron|Baron Offshore, the Shell Company|dark|GUA|The baron who owns nothing and is owed everything. Every box he opens holds another box.|adds|towering baron in a black and gold tailcoat and top hat with a ring of floating empty filing cabinets, a padlock for a heart
