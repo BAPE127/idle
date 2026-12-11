@@ -31,8 +31,9 @@ static void finalize(Encounter& e, const TeamSave& t, double recFactor = 0.8) {
     e.enemyPower = powerOf(e.setup, 1); e.recPower = e.enemyPower * recFactor; e.teamPower = powerOf(e.setup, 0); (void)t;
     int ha = 0; for (auto& u : e.setup.units) if (u.side == 0) ha++; if (ha == 0) { e.valid = false; e.whyInvalid = "Your team has no heroes."; }
 }
+static bool g_pickLedger = false;   // Ledger faction trials draw only from the accounting enemies
 static const EnemyDef& pick(Rng& r, int maxRegion, int roleSet) {   // roleSet 0 front, 1 back, 2 any
-    std::vector<int> c; for (auto& e : DB.enemies) if (!e.boss && !e.ledger && e.region <= maxRegion) { bool fr = e.c == 0 || e.c == 1 || e.c == 2; if (roleSet == 2 || (roleSet == 0) == fr) c.push_back(e.idx); }
+    std::vector<int> c; for (auto& e : DB.enemies) if (!e.boss && e.ledger == g_pickLedger && (g_pickLedger || e.region <= maxRegion)) { bool fr = e.c == 0 || e.c == 1 || e.c == 2; if (roleSet == 2 || (roleSet == 0) == fr) c.push_back(e.idx); }
     return DB.enemies[c[r.range((int)c.size())]];
 }
 static void randomFormation(BattleSetup& s, Rng& r, int count, int maxRegion, double sEq, int tier, float mult, bool elite) {
@@ -89,8 +90,8 @@ TeamSave bestFactionTeam(int fac) {
 Encounter trial(int ti) {
     const TrialDef& d = DB.trials[ti]; Encounter e; e.kind = EK_TRIAL; e.id = ti; e.level = d.lv; e.title = d.name; e.subtitle = DB.factions[d.facIdx].name + " heroes only"; e.region = facReg(d.facIdx);
     TeamSave t = bestFactionTeam(d.facIdx); int have = 0; for (int i = 0; i < 5; i++) if (t.slot[i] >= 0) have++;
-    BattleSetup& s = e.setup; s.seed = 3000 + ti; Rng r(s.seed); addHeroes(s, t, d.facIdx); double sEq = 6 + d.lv * 7 + d.facIdx * 2; int maxReg = facReg(d.facIdx);
-    randomFormation(s, r, std::min(5, 3 + d.lv / 3), maxReg, sEq, clampv(d.lv / 3, 1, 3), 1.0f + 0.04f * d.lv, d.lv % 5 == 0);
+    BattleSetup& s = e.setup; s.seed = 3000 + ti; Rng r(s.seed); addHeroes(s, t, d.facIdx); double sEq = DB.factions[d.facIdx].id == "ledger" ? 6 + d.lv * 4.5 : 6 + d.lv * 7 + d.facIdx * 2; int maxReg = facReg(d.facIdx);   // Ledger trials stay in the Ledger Realm's difficulty band
+    g_pickLedger = DB.factions[d.facIdx].id == "ledger"; randomFormation(s, r, std::min(5, 3 + d.lv / 3), maxReg, sEq, clampv(d.lv / 3, 1, 3), 1.0f + 0.04f * d.lv, d.lv % 5 == 0); g_pickLedger = false;
     finalize(e, t); if (have < d.need) { e.valid = false; e.whyInvalid = strf("Requires %d %s heroes (you have %d).", d.need, DB.factions[d.facIdx].shortName.c_str(), have); } return e;
 }
 Encounter dungeon(int di, int lv, const TeamSave& t) {
@@ -104,7 +105,7 @@ Encounter ledger(int lv, const TeamSave& t) {
     e.region = clampv(st.region, 0, (int)DB.regions.size() - 1); e.title = st.name; e.subtitle = strf("The Ledger Realm - Level %d", lv);
     BattleSetup& s = e.setup; s.seed = 6000 + lv * 11 + G.stat("battles_won"); addHeroes(s, t);
     for (auto& r : st.ent) s.units.push_back(enemyUnit(DB.enemies[r.enemy], r.slot, st.s + (st.type == "elite" ? 1 : 0), r.mult, st.tier, st.type == "elite"));
-    applyMod(st.mod, e); finalize(e, t, st.mod.empty() ? 0.8 : 1.04); return e;
+    applyMod(st.mod, e); finalize(e, t, st.mod.empty() && lv < 15 && st.type != "mini" ? 0.8 : 1.12); return e;   // hard fights read "Strong enough" only where they win about 90%
 }
 int ledgerTries() { return std::max(0, 5 - G.daily["try_ledger"]); }
 int dungeonTries() { return std::max(0, 5 - G.daily["try_dungeon"]); }

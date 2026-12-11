@@ -1,6 +1,6 @@
 // Balance probe: win rate / duration of the active team at given levels vs campaign stages.
 #include "game/encounter.h"
-int econ(); int curve(); int ceiling(); int fitExt(); int guardTiers(); int calib(double K); int bosses(double K); int bossdbg(int stage, double ratio); int ledgerBal();
+int econ(); int curve(); int ceiling(); int fitExt(); int guardTiers(); int calib(double K); int bosses(double K); int bossdbg(int stage, double ratio); int ledgerBal(); int powers();
 int main(int argc, char** argv) {
     if (argc > 1 && std::string(argv[1]) == "econ") return econ();
     if (argc > 1 && std::string(argv[1]) == "curve") return curve();
@@ -10,6 +10,7 @@ int main(int argc, char** argv) {
     if (argc > 3 && std::string(argv[1]) == "bossdbg") return bossdbg(atoi(argv[2]), atof(argv[3]));
     if (argc > 1 && std::string(argv[1]) == "bosses") return bosses(argc > 2 ? atof(argv[2]) : 1.0);
     if (argc > 1 && std::string(argv[1]) == "ledger") return ledgerBal();
+    if (argc > 1 && std::string(argv[1]) == "powers") return powers();
     if (argc > 1 && std::string(argv[1]) == "calib") return calib(argc > 2 ? atof(argv[2]) : 1.0);
     std::string err; if (!DB.load("data", err)) { puts(err.c_str()); return 1; }
     G.init();
@@ -146,5 +147,14 @@ int ledgerBal() {
         for (double r : ratios) { setTeamLevel(r * e0.recPower, mk); int wins = 0, N = 12; double rd = 0; for (int k = 0; k < N; k++) { Encounter e = mk(); e.setup.seed += k * 131; Battle b; b.init(e.setup); b.runToEnd(); wins += b.heroWin; rd += b.time; } printf("  %3d%%/%4.1fr ", wins * 100 / N, rd / N); }
         puts("");
     }
+    return 0;
+}
+
+// powers: every hero at the same level/ascension, ranked by power (checks the top-rarity ordering).
+int powers() {
+    std::string err; if (!DB.load("data", err)) { puts(err.c_str()); return 1; } G.init(); std::vector<std::pair<double, int>> v;
+    for (size_t i = 0; i < DB.heroes.size(); i++) { G.heroes[i].owned = true; G.heroes[i].level = 100; G.heroes[i].asc = 6; v.push_back({R::heroCalc((int)i).power, (int)i}); }
+    std::sort(v.rbegin(), v.rend()); for (int k = 0; k < 14; k++) printf("%2d %-34s r%d %-9s %9.0f\n", k + 1, DB.heroes[v[k].second].name.c_str(), DB.heroes[v[k].second].rarity, DB.heroes[v[k].second].faction.c_str(), v[k].first);
+    for (auto& p : v) if (DB.heroes[p.second].faction == "ledger") { int rank = 1; for (auto& q : v) if (q.first > p.first) rank++; printf("  ledger %-30s rank %3d power %9.0f\n", DB.heroes[p.second].name.c_str(), rank, p.first); }
     return 0;
 }
