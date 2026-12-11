@@ -1,5 +1,8 @@
 #!/bin/bash
 # PortMaster launcher for Eternal Dominion (aarch64, SDL2, controller-only).
+# Diagnostic trace: every step of this script is written to ed_launch.log beside it, so a failed launch can be diagnosed.
+_EDLOG="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd)/ed_launch.log"
+exec 3>>"$_EDLOG"; BASH_XTRACEFD=3; PS4='+ $(date +%T) ${BASH_SOURCE##*/}:${LINENO}: '; echo "=== launch started $(date) args=$* user=$(id -u) ===" >&3; set -x
 XDG_DATA_HOME=${XDG_DATA_HOME:-$HOME/.local/share}
 if [ -d "/opt/system/Tools/PortMaster/" ]; then controlfolder="/opt/system/Tools/PortMaster"
 elif [ -d "/opt/tools/PortMaster/" ]; then controlfolder="/opt/tools/PortMaster"
@@ -33,6 +36,7 @@ export SDL_GAMECONTROLLERCONFIG="$sdl_controllerconfig"
 [ -n "$ED_SOFTWARE" ] && SOFT="--software"
 
 chmod +x ./eternaldominion
+set +x; echo "launcher: starting game binary" >&3
 $GPTOKEYB "eternaldominion" &   # provides the Select+Start (hotkey+start) emergency exit; the game itself reads the pad via SDL
 ./eternaldominion $SOFT
 RC=$?
